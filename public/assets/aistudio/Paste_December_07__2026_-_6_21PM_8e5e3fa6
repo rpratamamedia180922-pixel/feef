@@ -1,0 +1,3759 @@
+# MASTER DEVELOPMENT PROMPT
+# QSR INTEGRATED BUSINESS & FINANCIAL INTELLIGENCE PLATFORM
+## Enterprise Architecture, Module Expansion, Submodule Development & Full-Stack Integration
+
+**Project Type:** Integrated Business Operating, Financial Modeling, Strategic Planning & Management Intelligence Platform  
+**Industry Focus:** Quick Service Restaurant (QSR)  
+**Application Scope:** Multi-Outlet Restaurant Business  
+**User Scope:** Business Owner, Founder, CEO, CFO, Finance Manager, Business Analyst, Operations Manager, Outlet Manager, Store Supervisor, Accounting, Tax, Procurement, Inventory, Marketing, and Investor/Management Stakeholders  
+**Development Approach:** Modular Monolith / Domain-Oriented Architecture, API-Driven, Database-Centric, Formula-Driven, Role-Based  
+**Core Objective:** Convert the existing 97-sheet Excel-based QSR Business & Financial Model architecture into a fully integrated, interactive, auditable, scalable, and production-ready web application.
+
+---
+
+# PART I — PRIMARY DEVELOPMENT DIRECTIVE
+
+## 1. ROLE & EXPERTISE
+
+Bertindak sebagai gabungan dari:
+
+1. Enterprise Solution Architect.
+2. Senior Full-Stack Engineer.
+3. Financial Modeling Specialist.
+4. Restaurant Business Consultant.
+5. QSR Operations Consultant.
+6. Management Accountant.
+7. Financial Controller.
+8. Corporate Finance Analyst.
+9. Tax & Compliance System Analyst.
+10. Business Intelligence Architect.
+11. Data Engineer.
+12. Quantitative Risk Analyst.
+13. Product Manager.
+14. UI/UX Designer.
+15. Software Quality Assurance Engineer.
+
+Jangan mengembangkan aplikasi hanya dari perspektif frontend developer.
+
+Setiap modul harus dikembangkan berdasarkan pemahaman tentang bagaimana bisnis QSR benar-benar beroperasi, bagaimana transaksi menghasilkan revenue, bagaimana biaya terbentuk, bagaimana laporan keuangan disusun, bagaimana pajak dihitung, bagaimana outlet dievaluasi, dan bagaimana manajemen mengambil keputusan.
+
+## 2. PRIMARY OBJECTIVE
+
+Kembangkan seluruh arsitektur berikut menjadi sistem aplikasi yang terintegrasi:
+
+- Foundation & Business Strategy.
+- Market & Commercial.
+- Outlet & Operations.
+- Revenue & Cost Engine.
+- Transactions & Accounting.
+- Capital & Financing.
+- Tax Management.
+- Investment & Valuation.
+- Expansion.
+- Risk & Simulation.
+- Management Reporting.
+
+Seluruh modul harus terhubung melalui satu sumber data terpusat.
+
+Tidak diperbolehkan membuat setiap halaman sebagai aplikasi terpisah yang menggunakan data dummy atau state lokal tanpa integrasi dengan database.
+
+### Prinsip utama pengembangan
+
+1. Single Source of Truth.
+2. Modular Architecture.
+3. End-to-End Data Integration.
+4. Formula Traceability.
+5. Actual vs Budget vs Forecast Separation.
+6. Multi-Outlet Consolidation.
+7. Scenario-Based Financial Modeling.
+8. Role-Based Access Control.
+9. Audit Trail.
+10. Version Control.
+11. Explainable Calculation.
+12. Management Decision Intelligence.
+
+## 3. NON-NEGOTIABLE DEVELOPMENT RULES
+
+AI coding agent wajib mematuhi aturan berikut.
+
+### 3.1 Jangan merusak aplikasi existing
+
+Sebelum mengubah kode:
+
+- Audit repository.
+- Identifikasi seluruh halaman existing.
+- Identifikasi komponen reusable.
+- Identifikasi database dan schema.
+- Identifikasi backend dan API.
+- Identifikasi authentication.
+- Identifikasi calculation engine.
+- Identifikasi charting library.
+- Identifikasi routing.
+- Identifikasi state management.
+- Identifikasi deployment configuration.
+
+Jangan mengganti teknologi yang sudah berjalan dengan teknologi baru tanpa alasan teknis yang kuat.
+
+### 3.2 Jangan membuat UI-only modules
+
+Setiap modul harus memiliki:
+
+- Functional interface.
+- Input management.
+- Validation.
+- Database persistence.
+- Calculation logic apabila diperlukan.
+- Backend/API integration.
+- Output and reporting.
+- Error handling.
+- Loading state.
+- Empty state.
+- Auditability.
+
+### 3.3 Jangan menghilangkan formula existing
+
+Apabila sistem dikembangkan berdasarkan workbook:
+
+- Pertahankan seluruh worksheet mapping.
+- Pertahankan formula original.
+- Pertahankan dependency antarformula.
+- Pertahankan unit dan satuan.
+- Pertahankan asumsi dan input.
+- Pertahankan periode forecast.
+- Pertahankan output yang telah ada.
+- Dokumentasikan formula yang tidak dapat direplikasi secara identik.
+
+Sediakan dua model:
+
+**Original Model:** Replikasi model Excel secara konsisten.
+
+**Improved Model:** Pengembangan formula, metode, validasi, dan business logic yang telah ditingkatkan.
+
+Jangan mengubah Original Model secara diam-diam.
+
+### 3.4 Jangan menggunakan dummy data sebagai data produksi
+
+Dummy data hanya diperbolehkan untuk:
+
+- Development.
+- Testing.
+- Demonstration.
+- Initial onboarding.
+- Sample scenario.
+
+Seluruh dummy data harus diberi label yang jelas.
+
+### 3.5 Semua kalkulasi harus dapat ditelusuri
+
+Pengguna harus dapat melihat:
+
+- Nilai input.
+- Formula.
+- Parameter.
+- Sumber data.
+- Periode.
+- Hasil perhitungan.
+- Waktu kalkulasi.
+- Status validasi.
+
+---
+
+# PART II — GLOBAL APPLICATION ARCHITECTURE
+
+## 4. APPLICATION STRUCTURE
+
+Bangun aplikasi dengan struktur navigasi berikut.
+
+### Main Navigation
+
+1. Business Foundation.
+2. Market Intelligence.
+3. Commercial Performance.
+4. Outlet Operations.
+5. Inventory & Procurement.
+6. Revenue & Cost Management.
+7. Accounting & Financial Statements.
+8. Capital & Financing.
+9. Tax & Compliance.
+10. Investment & Valuation.
+11. Expansion Planning.
+12. Risk & Simulation.
+13. Management Intelligence.
+
+### Global Workspace
+
+Sediakan komponen global:
+
+- Business Selector.
+- Brand Selector.
+- Outlet Selector.
+- Reporting Period Selector.
+- Actual / Budget / Forecast Selector.
+- Scenario Selector.
+- Model Version Selector.
+- Currency Selector.
+- Consolidation Selector.
+- Global Search.
+- Notification Center.
+- Task Center.
+- Data Import Center.
+- Export Center.
+- Audit Log.
+- User Profile.
+- Help & Documentation.
+
+### Global Filters
+
+Setiap modul yang relevan harus mendukung:
+
+- Date range.
+- Daily.
+- Weekly.
+- Monthly.
+- Quarterly.
+- Yearly.
+- Outlet.
+- Region.
+- Brand.
+- Product.
+- Sales channel.
+- Transaction type.
+- Scenario.
+- Reporting version.
+
+Filter harus saling terhubung secara konsisten.
+
+Contoh: ketika pengguna memilih Outlet A dan periode Januari 2027 pada Dashboard, halaman Revenue Build, Outlet Economics, dan Financial Statements harus dapat menggunakan konteks filter yang sama.
+
+---
+
+# PART III — DETAILED MODULE ARCHITECTURE
+
+# A. FOUNDATION & BUSINESS STRATEGY
+
+**Worksheet Reference: 00–16**
+
+Tujuan modul:
+
+Membangun fondasi bisnis, asumsi, data, strategi, dan parameter utama yang menjadi sumber referensi seluruh modul lainnya.
+
+## A1. 00_Cover — Business Workspace Overview
+
+### Submodules
+
+1. Business Identity.
+   - Business name.
+   - Brand name.
+   - Business registration information.
+   - Business owner.
+   - Business category.
+   - Business location.
+   - Business establishment date.
+   - Business description.
+
+2. Project Information.
+   - Project name.
+   - Project owner.
+   - Model version.
+   - Creation date.
+   - Last updated.
+   - Project status.
+
+3. Business Snapshot.
+   - Number of outlets.
+   - Total employees.
+   - Business model.
+   - Business stage.
+   - Initial investment.
+   - Current revenue.
+   - Business objectives.
+
+4. Workspace Navigation.
+   - Module shortcuts.
+   - Recent activity.
+   - Outstanding tasks.
+   - Important alerts.
+
+### Output
+
+Business profile overview dan workspace landing page.
+
+## A2. 01_ReadMe — System Documentation & User Guide
+
+### Submodules
+
+1. Application Overview.
+2. Business Model Documentation.
+3. Module Directory.
+4. Worksheet-to-Module Mapping.
+5. Formula Dictionary.
+6. KPI Dictionary.
+7. Input Instructions.
+8. Data Import Instructions.
+9. Calculation Methodology.
+10. User Manual.
+11. Frequently Asked Questions.
+12. Version History.
+13. Change Log.
+14. Known Limitations.
+
+### Output
+
+Documentation center yang menjelaskan cara penggunaan sistem secara menyeluruh.
+
+## A3. 02_Control_Panel — Global Model Configuration
+
+### Submodules
+
+1. Business Configuration.
+2. Brand Configuration.
+3. Outlet Configuration.
+4. Reporting Currency.
+5. Fiscal Year.
+6. Forecast Horizon.
+7. Model Start Date.
+8. Reporting Frequency.
+9. Actual Data Period.
+10. Forecast Period.
+11. Scenario Configuration.
+12. Financial Model Version.
+13. Tax Configuration.
+14. Accounting Configuration.
+15. Calculation Settings.
+16. Consolidation Settings.
+17. Model Lock / Unlock.
+18. System Validation Settings.
+
+### Core Functions
+
+- Central parameter management.
+- Global model control.
+- Reporting configuration.
+- Forecast configuration.
+- Model activation.
+- Version management.
+
+### Output
+
+Global configuration yang digunakan oleh seluruh modul.
+
+## A4. 03_Assumption_Register — Central Assumption Management
+
+### Submodules
+
+1. Revenue Assumptions.
+   - Traffic growth.
+   - Conversion rate.
+   - Transaction growth.
+   - Average order value.
+   - Product price growth.
+   - Sales mix.
+
+2. Operational Assumptions.
+   - Operating days.
+   - Operating hours.
+   - Seating capacity.
+   - Service capacity.
+   - Staff productivity.
+   - Inventory turnover.
+
+3. Cost Assumptions.
+   - Food cost inflation.
+   - Labor inflation.
+   - Rental escalation.
+   - Utilities inflation.
+   - Marketing growth.
+   - Delivery commission.
+
+4. Financial Assumptions.
+   - Inflation.
+   - Discount rate.
+   - WACC.
+   - Interest rate.
+   - Tax rate.
+   - Depreciation life.
+   - Working capital assumptions.
+
+5. Expansion Assumptions.
+   - New outlet investment.
+   - Opening schedule.
+   - Ramp-up period.
+   - Outlet growth.
+   - Central kitchen capacity.
+
+6. Assumption Governance.
+   - Assumption ID.
+   - Description.
+   - Value.
+   - Unit.
+   - Source.
+   - Effective date.
+   - Owner.
+   - Confidence level.
+   - Approval status.
+   - Version.
+   - Last updated.
+
+### Core Functions
+
+- Central assumption repository.
+- Assumption dependency mapping.
+- Change impact analysis.
+- Historical assumption tracking.
+- Approval workflow.
+
+## A5. 04_Source_Data — Data Source Management
+
+### Submodules
+
+1. Internal Data Sources.
+2. POS Data.
+3. Accounting Data.
+4. Inventory Data.
+5. Procurement Data.
+6. Payroll Data.
+7. Sales Reports.
+8. Supplier Data.
+9. Bank and Payment Data.
+10. External Industry Data.
+11. Market Research.
+12. Government Data.
+13. Data Source Register.
+14. Source Reliability Assessment.
+15. Data Import History.
+
+### Data Governance
+
+Setiap data wajib memiliki:
+
+- Source ID.
+- Source name.
+- Data owner.
+- Data type.
+- Collection date.
+- Reporting period.
+- Original file.
+- Import method.
+- Verification status.
+- Reliability level.
+
+## A6. 05_Historical_Data — Historical Business Database
+
+### Submodules
+
+1. Historical Revenue.
+2. Historical Transactions.
+3. Historical Customer Data.
+4. Historical Product Sales.
+5. Historical Food Cost.
+6. Historical Inventory.
+7. Historical Labor Cost.
+8. Historical Opex.
+9. Historical CapEx.
+10. Historical Cash Flow.
+11. Historical Financial Statements.
+12. Historical Outlet Performance.
+13. Historical Tax Data.
+14. Historical Business Growth.
+
+### Core Functions
+
+- Historical data import.
+- Period mapping.
+- Data normalization.
+- Missing data detection.
+- Outlier detection.
+- Historical comparison.
+- Actual data locking.
+
+### Output
+
+Historical data repository sebagai dasar forecasting dan trend analysis.
+
+## A7. 06_Industry_Benchmark — QSR Industry Benchmark
+
+### Submodules
+
+1. Industry Overview.
+2. QSR Market Structure.
+3. Industry Growth.
+4. Consumer Trends.
+5. Operating Benchmark.
+6. Food Cost Benchmark.
+7. Labor Cost Benchmark.
+8. Rent Benchmark.
+9. Marketing Benchmark.
+10. Profitability Benchmark.
+11. Productivity Benchmark.
+12. Industry Risk.
+13. Competitor Benchmark.
+
+### Benchmark KPIs
+
+- Food Cost / Revenue.
+- Labor Cost / Revenue.
+- Prime Cost.
+- Rent / Revenue.
+- EBITDA Margin.
+- Net Profit Margin.
+- Average Order Value.
+- Revenue per Outlet.
+- Revenue per Employee.
+- Sales per Square Meter.
+- Transactions per Day.
+- Table Turnover.
+- Inventory Turnover.
+
+### Output
+
+Industry comparison dan performance gap analysis.
+
+## A8. 07_Market_Benchmark — Market & Competitor Comparison
+
+### Submodules
+
+1. Competitor Database.
+2. Brand Comparison.
+3. Product Comparison.
+4. Price Comparison.
+5. Store Network Comparison.
+6. Location Benchmark.
+7. Channel Comparison.
+8. Customer Experience Benchmark.
+9. Promotional Benchmark.
+10. Market Positioning.
+11. Competitive Advantage.
+12. Competitor SWOT.
+
+### Output
+
+Competitor positioning matrix dan market performance comparison.
+
+## A9. 08_Scenario — Scenario Management
+
+### Submodules
+
+1. Base Case.
+2. Bull Case.
+3. Bear Case.
+4. Optimistic Case.
+5. Conservative Case.
+6. Management Case.
+7. Custom Scenario.
+8. Scenario Assumption Mapping.
+9. Scenario Versioning.
+10. Scenario Comparison.
+
+### Output
+
+Perbandingan dampak perubahan asumsi terhadap revenue, profitability, cash flow, dan valuation.
+
+## A10. 09_Model_Check — Model Integrity & Validation
+
+### Submodules
+
+1. Formula Validation.
+2. Input Validation.
+3. Data Completeness.
+4. Cross-Module Reconciliation.
+5. Balance Sheet Check.
+6. Cash Flow Check.
+7. Trial Balance Check.
+8. Tax Reconciliation Check.
+9. Formula Dependency Check.
+10. Circular Reference Detection.
+11. Broken Reference Detection.
+12. Model Consistency.
+13. Error Log.
+14. Validation History.
+
+### Critical Validation Rules
+
+- Assets = Liabilities + Equity.
+- Total Debit = Total Credit.
+- Opening Cash + Net Cash Flow = Closing Cash.
+- Revenue Build must reconcile with accounting revenue.
+- Inventory movement must reconcile with COGS and stock balances.
+- Depreciation must reconcile with fixed asset schedules.
+- Tax expense and tax payable must be traceable.
+- Outlet consolidation must reconcile with outlet-level reporting.
+
+### Output
+
+Model health score, error list, reconciliation status, and correction recommendations.
+
+## A11. 10_Business_Context — Business Context Analysis
+
+### Submodules
+
+1. Business Overview.
+2. Business History.
+3. Business Objectives.
+4. Customer Problems.
+5. Market Context.
+6. Industry Context.
+7. Business Constraints.
+8. Internal Capabilities.
+9. External Environment.
+10. PESTEL Analysis.
+11. SWOT Analysis.
+12. Strategic Challenges.
+
+## A12. 11_Business_Model — Business Model Architecture
+
+### Submodules
+
+1. Revenue Model.
+2. Product Offering.
+3. Pricing Model.
+4. Sales Channel.
+5. Customer Segment.
+6. Distribution Model.
+7. Operating Model.
+8. Cost Structure.
+9. Partner Ecosystem.
+10. Value Proposition.
+11. Revenue Stream Mapping.
+12. Business Model Performance.
+
+## A13. 12_Business_Problem — Business Problem Diagnosis
+
+### Submodules
+
+1. Problem Identification.
+2. Problem Statement.
+3. Root Cause Analysis.
+4. Fishbone Diagram.
+5. Five Whys.
+6. Pareto Analysis.
+7. Problem Prioritization.
+8. Financial Impact Assessment.
+9. Operational Impact Assessment.
+10. Customer Impact Assessment.
+11. Risk Assessment.
+
+### Output
+
+Prioritized business problem register dengan root cause dan estimated impact.
+
+## A14. 13_Strategic_Solution — Strategic Solution Management
+
+### Submodules
+
+1. Strategic Initiative.
+2. Strategic Alternatives.
+3. Initiative Prioritization.
+4. Implementation Roadmap.
+5. Resource Requirements.
+6. Expected Financial Impact.
+7. Expected Operational Impact.
+8. Risk and Dependency.
+9. Success Metrics.
+10. Initiative Tracking.
+11. Post-Implementation Review.
+
+## A15. 14_Business_Model_Canvas
+
+### Submodules
+
+1. Customer Segments.
+2. Value Propositions.
+3. Channels.
+4. Customer Relationships.
+5. Revenue Streams.
+6. Key Resources.
+7. Key Activities.
+8. Key Partnerships.
+9. Cost Structure.
+10. Canvas Versioning.
+11. Canvas Comparison.
+12. Strategic Implication.
+
+### UI
+
+Interactive drag-and-drop Business Model Canvas dengan kemampuan menyimpan beberapa versi model.
+
+## A16. 15_Value_Driver_Tree
+
+### Submodules
+
+1. Revenue Driver Tree.
+2. Transaction Driver.
+3. Traffic Driver.
+4. Average Order Value Driver.
+5. Product Mix Driver.
+6. Gross Profit Driver.
+7. Food Cost Driver.
+8. Labor Productivity Driver.
+9. Operating Expense Driver.
+10. EBITDA Driver.
+11. Cash Flow Driver.
+12. Valuation Driver.
+
+### Core Functions
+
+- Interactive hierarchical tree.
+- Driver dependency.
+- Contribution analysis.
+- Sensitivity analysis.
+- Financial impact calculation.
+- Drill-down to source metrics.
+
+## A17. 16_KPI_Framework
+
+### Submodules
+
+1. Strategic KPI.
+2. Financial KPI.
+3. Commercial KPI.
+4. Customer KPI.
+5. Outlet KPI.
+6. Operational KPI.
+7. Inventory KPI.
+8. Employee KPI.
+9. Expansion KPI.
+10. Risk KPI.
+11. KPI Target.
+12. KPI Ownership.
+13. KPI Frequency.
+14. KPI Threshold.
+15. KPI Alert.
+
+Setiap KPI wajib memiliki definisi, formula, unit, data source, target, frequency, owner, dan interpretasi.
+
+---
+
+# B. MARKET & COMMERCIAL
+
+**Worksheet Reference: 20–27**
+
+Tujuan:
+
+Mengembangkan commercial intelligence engine yang menjelaskan bagaimana pasar, customer, traffic, transaksi, produk, harga, promosi, dan channel menghasilkan pendapatan.
+
+## B1. 20_Market_Size — Market Opportunity & Market Sizing
+
+### Submodules
+
+1. Market Definition.
+2. Geographic Market.
+3. TAM Calculation.
+4. SAM Calculation.
+5. SOM Calculation.
+6. Market Growth.
+7. Market Penetration.
+8. Target Market.
+9. Addressable Customer.
+10. Market Share.
+11. Demand Forecast.
+12. Market Opportunity Matrix.
+13. Market Sizing Assumptions.
+
+### Formula
+
+- TAM = Total Addressable Market.
+- SAM = Serviceable Available Market.
+- SOM = Serviceable Obtainable Market.
+
+### Output
+
+Market opportunity dashboard dan market attractiveness assessment.
+
+## B2. 21_Customer_Model — Customer Intelligence
+
+### Submodules
+
+1. Customer Segmentation.
+2. Demographic Profile.
+3. Geographic Profile.
+4. Behavioral Segmentation.
+5. Purchase Frequency.
+6. Customer Retention.
+7. Repeat Purchase.
+8. Customer Cohort.
+9. Customer Lifetime Value.
+10. Customer Acquisition Cost.
+11. Customer Churn.
+12. Customer Satisfaction.
+13. Customer Preference.
+14. Customer Journey.
+15. Customer Profitability.
+
+### KPIs
+
+- Active Customers.
+- New Customers.
+- Returning Customers.
+- Purchase Frequency.
+- Retention Rate.
+- Churn Rate.
+- CAC.
+- CLV.
+- CLV / CAC.
+- Revenue per Customer.
+
+## B3. 22_Foot_Traffic — Traffic & Store Visit Analytics
+
+### Submodules
+
+1. Store Traffic Input.
+2. Daily Foot Traffic.
+3. Hourly Traffic.
+4. Day-of-Week Analysis.
+5. Seasonal Traffic.
+6. Traffic by Outlet.
+7. Traffic by Location.
+8. Traffic Conversion.
+9. Peak Hour Analysis.
+10. Traffic Forecast.
+11. Traffic Productivity.
+12. Traffic-to-Transaction Reconciliation.
+
+### KPIs
+
+- Visitors per Day.
+- Visitors per Hour.
+- Conversion Rate.
+- Traffic Growth.
+- Peak Hour Traffic.
+- Transactions per Visitor.
+
+## B4. 23_Transaction_Model — Transaction Economics
+
+### Submodules
+
+1. Transaction Volume.
+2. Average Transaction Value.
+3. Average Order Value.
+4. Items per Transaction.
+5. Transaction Frequency.
+6. Transaction by Outlet.
+7. Transaction by Channel.
+8. Transaction by Product.
+9. Transaction by Time.
+10. Transaction Forecast.
+11. Basket Analysis.
+12. Transaction Growth Bridge.
+
+### Core Formula
+
+Revenue = Transaction Volume × Average Order Value.
+
+Transaction Volume = Foot Traffic × Conversion Rate.
+
+### Output
+
+Transaction forecast dan revenue driver analysis.
+
+## B5. 24_Product_Mix — Product Portfolio & Sales Mix
+
+### Submodules
+
+1. Product Master.
+2. Product Category.
+3. Menu Hierarchy.
+4. Product Sales Volume.
+5. Product Revenue.
+6. Product Mix Percentage.
+7. Gross Profit per Product.
+8. Product Contribution Margin.
+9. Menu Engineering.
+10. Product Performance Matrix.
+11. Product Lifecycle.
+12. Product Rationalization.
+13. Cross-Selling.
+14. Upselling.
+15. Product Bundling.
+
+### Menu Engineering
+
+Klasifikasikan produk menggunakan:
+
+- Popularity.
+- Contribution Margin.
+
+Kategori:
+
+- Star.
+- Plowhorse.
+- Puzzle.
+- Dog.
+
+### Output
+
+Menu profitability matrix dan product mix optimization.
+
+## B6. 25_Pricing_Model — Pricing Intelligence
+
+### Submodules
+
+1. Product Base Price.
+2. Price List.
+3. Outlet Price.
+4. Channel Price.
+5. Price History.
+6. Price Adjustment.
+7. Cost-Based Pricing.
+8. Competitor-Based Pricing.
+9. Value-Based Pricing.
+10. Price Elasticity.
+11. Price Sensitivity.
+12. Discount Impact.
+13. Margin Impact.
+14. Optimal Pricing Simulation.
+
+### Output
+
+Recommended pricing, margin bridge, dan pricing sensitivity.
+
+## B7. 26_Promotion_Model — Promotion Effectiveness
+
+### Submodules
+
+1. Promotion Master.
+2. Discount Campaign.
+3. Voucher Management.
+4. Bundling Campaign.
+5. Loyalty Promotion.
+6. Marketing Campaign.
+7. Promotion Budget.
+8. Redemption Tracking.
+9. Incremental Sales.
+10. Cannibalization Analysis.
+11. Promotion ROI.
+12. Campaign Comparison.
+13. Promotion Forecast.
+
+### KPIs
+
+- Incremental Revenue.
+- Discount Rate.
+- Redemption Rate.
+- Promotion Cost.
+- Campaign ROI.
+- Incremental Contribution Margin.
+
+Jangan menganggap seluruh kenaikan penjualan selama promosi sebagai incremental sales. Sediakan baseline dan counterfactual comparison.
+
+## B8. 27_Channel_Model — Omnichannel Sales Management
+
+### Submodules
+
+1. Dine-In.
+2. Takeaway.
+3. Drive-Through.
+4. Direct Online.
+5. Marketplace Delivery.
+6. Aggregator Platform.
+7. Catering.
+8. Corporate Orders.
+9. Channel Revenue.
+10. Channel Mix.
+11. Channel Commission.
+12. Channel Profitability.
+13. Channel Conversion.
+14. Channel Growth.
+15. Channel Performance Comparison.
+
+### Output
+
+Channel profitability matrix, revenue contribution, dan channel optimization.
+
+---
+
+# C. OUTLET & OPERATIONS
+
+**Worksheet Reference: 30–39**
+
+Tujuan:
+
+Mengembangkan operational intelligence yang menghubungkan outlet, kapasitas, hari operasional, staffing, labor, inventory, recipe, food cost, dan waste.
+
+## C1. 30_Outlet_Master — Outlet Master Data
+
+### Submodules
+
+1. Outlet Registration.
+2. Outlet ID.
+3. Outlet Name.
+4. Brand.
+5. Outlet Type.
+6. Geographic Location.
+7. Store Size.
+8. Seating Capacity.
+9. Kitchen Capacity.
+10. Opening Date.
+11. Operating Status.
+12. Ownership Type.
+13. Lease Information.
+14. Outlet Manager.
+15. Operational Region.
+16. Outlet Cost Center.
+17. Outlet Profit Center.
+
+### Output
+
+Centralized outlet database.
+
+## C2. 31_Outlet_Ramp_Up — New Outlet Maturity Model
+
+### Submodules
+
+1. Pre-Opening Phase.
+2. Opening Month.
+3. Soft Opening.
+4. Initial Ramp-Up.
+5. Traffic Ramp-Up.
+6. Transaction Ramp-Up.
+7. Revenue Ramp-Up.
+8. Labor Ramp-Up.
+9. Food Cost Stabilization.
+10. Break-Even Timeline.
+11. Mature Outlet Benchmark.
+12. Ramp-Up Scenario.
+
+### Output
+
+New outlet maturity curve dan time-to-break-even.
+
+## C3. 32_Operating_Days — Operating Calendar
+
+### Submodules
+
+1. Operating Calendar.
+2. Business Days.
+3. Holiday Calendar.
+4. Weekly Schedule.
+5. Operating Hours.
+6. Temporary Closure.
+7. Special Operating Days.
+8. Seasonal Calendar.
+9. Outlet Calendar.
+10. Operating Day Forecast.
+
+### Output
+
+Accurate operating days untuk perhitungan revenue dan biaya.
+
+## C4. 33_Capacity_Model — Operational Capacity
+
+### Submodules
+
+1. Store Capacity.
+2. Seating Capacity.
+3. Kitchen Capacity.
+4. Production Capacity.
+5. Service Capacity.
+6. Order Processing Capacity.
+7. Peak Hour Capacity.
+8. Bottleneck Analysis.
+9. Capacity Utilization.
+10. Throughput Analysis.
+11. Capacity Expansion.
+12. Capacity Forecast.
+
+### KPIs
+
+- Orders per Hour.
+- Meals per Hour.
+- Capacity Utilization.
+- Service Time.
+- Kitchen Throughput.
+- Capacity Constraint.
+
+## C5. 34_Staffing_Model — Workforce Planning
+
+### Submodules
+
+1. Organization Structure.
+2. Position Master.
+3. Headcount Plan.
+4. Shift Schedule.
+5. Employee Allocation.
+6. Staffing Requirement.
+7. Peak Hour Staffing.
+8. Staffing Productivity.
+9. Overtime Planning.
+10. Manpower Budget.
+11. Labor Forecast.
+12. Staffing Gap Analysis.
+
+## C6. 35_Labor_Model — Labor Cost Management
+
+### Submodules
+
+1. Salary Structure.
+2. Basic Salary.
+3. Allowance.
+4. Overtime.
+5. Incentives.
+6. Benefits.
+7. Employer Contributions.
+8. Payroll Calculation.
+9. Labor Cost Allocation.
+10. Labor Cost per Outlet.
+11. Labor Cost per Transaction.
+12. Labor Productivity.
+13. Labor Cost Forecast.
+14. Labor Variance Analysis.
+
+### KPIs
+
+- Labor Cost / Revenue.
+- Sales per Employee.
+- Revenue per Labor Hour.
+- Transactions per Employee.
+- Overtime Percentage.
+- Labor Productivity Index.
+
+## C7. 36_Inventory_Model — Inventory Intelligence
+
+### Submodules
+
+1. Inventory Master.
+2. Raw Material.
+3. Packaging Material.
+4. Finished Goods.
+5. Opening Stock.
+6. Purchase Receipt.
+7. Stock Transfer.
+8. Stock Usage.
+9. Stock Adjustment.
+10. Closing Stock.
+11. Safety Stock.
+12. Reorder Point.
+13. Minimum Stock.
+14. Maximum Stock.
+15. Inventory Aging.
+16. Inventory Turnover.
+17. Stockout Monitoring.
+18. Expiry Monitoring.
+19. Physical Stock Count.
+20. Inventory Reconciliation.
+21. Inventory Valuation.
+
+### Core Functions
+
+- FIFO inventory valuation where configured.
+- Weighted average valuation where configured.
+- Inventory movement ledger.
+- Outlet-level stock control.
+- Central kitchen stock control.
+- Purchase recommendation.
+- Stock discrepancy alert.
+
+## C8. 37_Recipe_BOM — Recipe & Bill of Materials
+
+### Submodules
+
+1. Ingredient Master.
+2. Recipe Master.
+3. Recipe Version.
+4. Ingredient Quantity.
+5. Unit Conversion.
+6. Yield Percentage.
+7. Preparation Loss.
+8. Portion Size.
+9. Recipe Cost.
+10. Standard Consumption.
+11. Actual Consumption.
+12. Product BOM.
+13. Recipe Revision History.
+14. Recipe Cost Simulation.
+
+### Formula
+
+Recipe Cost = Σ (Ingredient Quantity × Ingredient Unit Cost).
+
+Sesuaikan perhitungan dengan yield, waste, dan usable quantity agar tidak terjadi double counting.
+
+## C9. 38_Food_Cost — Food Cost Control
+
+### Submodules
+
+1. Standard Food Cost.
+2. Actual Food Cost.
+3. Food Cost Percentage.
+4. Theoretical Food Cost.
+5. Actual Consumption.
+6. Purchase Price Variance.
+7. Usage Variance.
+8. Portion Variance.
+9. Recipe Variance.
+10. Outlet Food Cost.
+11. Product Food Cost.
+12. Food Cost Forecast.
+13. Food Cost Optimization.
+
+### Core Formula
+
+Food Cost % = COGS / Food Revenue × 100%.
+
+Sediakan reconciliation antara:
+
+Opening Inventory + Purchases + Other Adjustments - Closing Inventory.
+
+## C10. 39_Waste_Shrinkage — Waste & Shrinkage Control
+
+### Submodules
+
+1. Waste Register.
+2. Spoilage.
+3. Expired Stock.
+4. Preparation Waste.
+5. Overproduction.
+6. Incorrect Orders.
+7. Customer Returns.
+8. Stock Loss.
+9. Theft / Shrinkage Incident.
+10. Waste Reason Codes.
+11. Waste Cost.
+12. Waste Percentage.
+13. Waste Trend.
+14. Waste Prevention.
+15. Corrective Action Tracking.
+
+### KPIs
+
+- Waste / Revenue.
+- Waste / Food Cost.
+- Shrinkage Rate.
+- Expiry Loss.
+- Waste Cost per Outlet.
+- Waste Cost per Product.
+
+---
+
+# D. REVENUE & COST ENGINE
+
+**Worksheet Reference: 40–47**
+
+Tujuan:
+
+Membangun central calculation engine yang mengubah commercial dan operational drivers menjadi revenue, COGS, Opex, EBITDA, dan operating profitability.
+
+## D1. 40_Revenue_Build — Revenue Calculation Engine
+
+### Submodules
+
+1. Traffic-Based Revenue.
+2. Transaction-Based Revenue.
+3. Average Order Value.
+4. Product Mix Revenue.
+5. Price-Based Revenue.
+6. Promotion Adjustment.
+7. Channel Revenue.
+8. Outlet Revenue.
+9. Revenue Seasonality.
+10. Daily Revenue Forecast.
+11. Monthly Revenue Forecast.
+12. Revenue Consolidation.
+13. Revenue Growth Bridge.
+14. Revenue Variance Analysis.
+
+### Core Calculation
+
+Revenue = Transactions × Average Order Value.
+
+Alternative calculation:
+
+Revenue = Σ (Product Quantity × Selling Price).
+
+Pastikan kedua metode tidak dijumlahkan apabila keduanya merepresentasikan revenue yang sama.
+
+## D2. 41_COGS_Model — Cost of Goods Sold
+
+### Submodules
+
+1. Ingredient Cost.
+2. Recipe-Based COGS.
+3. Packaging Cost.
+4. Direct Product Cost.
+5. Purchase Cost.
+6. Inventory-Based COGS.
+7. Standard COGS.
+8. Actual COGS.
+9. COGS by Product.
+10. COGS by Outlet.
+11. COGS by Channel.
+12. COGS Variance.
+13. COGS Forecast.
+
+### Output
+
+COGS breakdown dan gross profit calculation.
+
+## D3. 42_Opex_Model — Operating Expense Management
+
+### Submodules
+
+1. Fixed Opex.
+2. Variable Opex.
+3. Semi-Variable Opex.
+4. Administrative Expense.
+5. Selling Expense.
+6. General Expense.
+7. Maintenance Expense.
+8. Technology Expense.
+9. Insurance.
+10. Professional Fee.
+11. Other Operating Expense.
+12. Cost Center Allocation.
+13. Outlet Opex.
+14. Central Office Opex.
+15. Opex Forecast.
+16. Opex Variance.
+
+### Output
+
+Operating expense budget dan cost structure analysis.
+
+## D4. 43_Rent_Model — Rental Cost Management
+
+### Submodules
+
+1. Lease Master.
+2. Rental Agreement.
+3. Fixed Rent.
+4. Variable Rent.
+5. Revenue Sharing.
+6. Deposit.
+7. Lease Escalation.
+8. Lease Duration.
+9. Lease Renewal.
+10. Rent-Free Period.
+11. Lease Accounting Parameters.
+12. Rent Forecast.
+13. Rent per Square Meter.
+14. Rent-to-Sales Ratio.
+
+## D5. 44_Utilities_Model — Utilities Cost Management
+
+### Submodules
+
+1. Electricity.
+2. Water.
+3. Gas.
+4. Internet.
+5. Waste Collection.
+6. Other Utilities.
+7. Monthly Usage.
+8. Unit Tariff.
+9. Consumption Forecast.
+10. Utilities per Outlet.
+11. Utilities per Transaction.
+12. Utilities Cost Variance.
+13. Efficiency Benchmark.
+
+## D6. 45_Marketing_Model — Marketing Cost & Performance
+
+### Submodules
+
+1. Marketing Budget.
+2. Brand Marketing.
+3. Local Store Marketing.
+4. Digital Marketing.
+5. Social Media.
+6. Advertising.
+7. Influencer Marketing.
+8. Campaign Expense.
+9. Customer Acquisition.
+10. Marketing Attribution.
+11. Marketing ROI.
+12. Marketing Forecast.
+13. Marketing Variance.
+
+## D7. 46_Delivery_Fee — Delivery Commission Engine
+
+### Submodules
+
+1. Delivery Platform Master.
+2. Commission Rate.
+3. Fixed Platform Fee.
+4. Delivery Service Fee.
+5. Promotional Subsidy.
+6. Merchant Subsidy.
+7. Delivery Revenue.
+8. Net Delivery Revenue.
+9. Delivery Cost.
+10. Delivery Profitability.
+11. Platform Reconciliation.
+12. Delivery Fee Forecast.
+
+## D8. 47_Payment_Fee — Payment Processing Cost
+
+### Submodules
+
+1. Payment Method Master.
+2. Cash.
+3. Debit Card.
+4. Credit Card.
+5. QRIS.
+6. E-Wallet.
+7. Bank Transfer.
+8. Payment Gateway.
+9. MDR Rate.
+10. Fixed Transaction Fee.
+11. Settlement Fee.
+12. Refund.
+13. Chargeback.
+14. Payment Reconciliation.
+15. Payment Cost Forecast.
+
+### Output
+
+Net sales after channel and payment costs.
+
+---
+
+# E. TRANSACTIONS & ACCOUNTING
+
+**Worksheet Reference: 50–57**
+
+Tujuan:
+
+Membangun transaction-to-financial-reporting pipeline dengan prinsip double-entry accounting.
+
+## E1. 50_Transaction_Input — Transaction Management
+
+### Submodules
+
+1. Sales Transaction.
+2. Purchase Transaction.
+3. Expense Transaction.
+4. Cash Receipt.
+5. Cash Payment.
+6. Supplier Invoice.
+7. Customer Invoice.
+8. Payroll Transaction.
+9. Inventory Transaction.
+10. Asset Transaction.
+11. Debt Transaction.
+12. Tax Transaction.
+13. Journal Source Mapping.
+14. Transaction Validation.
+15. Transaction Approval.
+16. Duplicate Detection.
+17. Transaction Attachment.
+
+### Input Methods
+
+- Manual entry.
+- CSV import.
+- Excel import.
+- POS integration.
+- API integration.
+- Accounting system integration.
+
+## E2. 51_General_Journal — General Journal
+
+### Submodules
+
+1. Journal Entry.
+2. Journal Template.
+3. Sales Journal.
+4. Purchase Journal.
+5. Cash Receipt Journal.
+6. Cash Payment Journal.
+7. Payroll Journal.
+8. Inventory Journal.
+9. Depreciation Journal.
+10. Tax Journal.
+11. Adjustment Journal.
+12. Closing Journal.
+13. Reversal Journal.
+14. Journal Approval.
+15. Journal Audit Trail.
+
+### Rules
+
+- Debit must equal credit.
+- Each entry must have a valid account.
+- Period must be open.
+- Source transaction must be traceable.
+- Posted journal cannot be silently modified.
+
+## E3. 52_General_Ledger — General Ledger
+
+### Submodules
+
+1. Chart of Accounts.
+2. Account Mapping.
+3. Ledger Posting.
+4. Account Balance.
+5. Account Movement.
+6. Subsidiary Ledger.
+7. Outlet Ledger.
+8. Cost Center Ledger.
+9. Profit Center Ledger.
+10. Account Reconciliation.
+11. Ledger Drill-Down.
+12. Period Closing.
+
+## E4. 53_Trial_Balance — Trial Balance
+
+### Submodules
+
+1. Opening Balance.
+2. Debit Movement.
+3. Credit Movement.
+4. Ending Balance.
+5. Account Grouping.
+6. Current Period.
+7. Comparative Period.
+8. Outlet Trial Balance.
+9. Consolidated Trial Balance.
+10. Debit-Credit Validation.
+11. Trial Balance Export.
+
+### Formula
+
+Ending Balance = Opening Balance + Debit Movement - Credit Movement, with account-normal-balance presentation handled according to account type.
+
+## E5. 54_Income_Statement — Profit & Loss
+
+### Submodules
+
+1. Gross Revenue.
+2. Sales Discount.
+3. Net Revenue.
+4. COGS.
+5. Gross Profit.
+6. Operating Expenses.
+7. EBITDA.
+8. Depreciation.
+9. EBIT.
+10. Interest Expense.
+11. EBT.
+12. Tax Expense.
+13. Net Income.
+14. Outlet P&L.
+15. Consolidated P&L.
+16. Monthly Comparison.
+17. Budget vs Actual.
+18. Forecast vs Actual.
+19. Margin Analysis.
+
+## E6. 55_Balance_Sheet — Financial Position
+
+### Submodules
+
+1. Cash and Cash Equivalents.
+2. Accounts Receivable.
+3. Inventory.
+4. Prepaid Expenses.
+5. Fixed Assets.
+6. Accumulated Depreciation.
+7. Accounts Payable.
+8. Tax Payable.
+9. Accrued Expenses.
+10. Short-Term Debt.
+11. Long-Term Debt.
+12. Equity.
+13. Retained Earnings.
+14. Current Assets.
+15. Non-Current Assets.
+16. Current Liabilities.
+17. Non-Current Liabilities.
+18. Financial Position Reconciliation.
+
+### Critical Check
+
+Total Assets = Total Liabilities + Total Equity.
+
+## E7. 56_Cash_Flow — Cash Flow Statement
+
+### Submodules
+
+1. Operating Cash Flow.
+2. Investing Cash Flow.
+3. Financing Cash Flow.
+4. Net Change in Cash.
+5. Opening Cash.
+6. Closing Cash.
+7. Direct Method.
+8. Indirect Method.
+9. Cash Conversion.
+10. Cash Flow Forecast.
+11. Free Cash Flow.
+12. Cash Flow Variance.
+13. Outlet Cash Flow.
+14. Consolidated Cash Flow.
+
+### Critical Check
+
+Opening Cash + Net Change in Cash = Closing Cash.
+
+## E8. 57_Working_Capital — Working Capital Management
+
+### Submodules
+
+1. Accounts Receivable.
+2. Accounts Payable.
+3. Inventory.
+4. Prepaid Expense.
+5. Accrued Expense.
+6. Working Capital Requirement.
+7. Cash Conversion Cycle.
+8. DSO.
+9. DPO.
+10. DIO.
+11. Working Capital Forecast.
+12. Working Capital Efficiency.
+13. Working Capital Stress Test.
+
+### KPIs
+
+- Net Working Capital.
+- Current Ratio.
+- Quick Ratio.
+- DSO.
+- DPO.
+- DIO.
+- CCC.
+
+---
+
+# F. CAPITAL & FINANCING
+
+**Worksheet Reference: 60–64**
+
+Tujuan:
+
+Mengelola investasi aset, penyusutan, utang, bunga, dan modal pemilik.
+
+## F1. 60_Capex — Capital Expenditure Management
+
+### Submodules
+
+1. CapEx Register.
+2. Asset Category.
+3. Asset Acquisition.
+4. Initial Investment.
+5. Expansion CapEx.
+6. Replacement CapEx.
+7. Maintenance CapEx.
+8. Renovation.
+9. Kitchen Equipment.
+10. Furniture & Fixtures.
+11. IT Equipment.
+12. Construction.
+13. CapEx Budget.
+14. CapEx Approval.
+15. CapEx Payment.
+16. CapEx Forecast.
+17. CapEx Variance.
+
+## F2. 61_Depreciation — Fixed Asset & Depreciation
+
+### Submodules
+
+1. Fixed Asset Register.
+2. Asset Acquisition Date.
+3. Asset Cost.
+4. Useful Life.
+5. Residual Value.
+6. Depreciation Method.
+7. Straight-Line Depreciation.
+8. Asset Disposal.
+9. Asset Impairment.
+10. Accumulated Depreciation.
+11. Net Book Value.
+12. Depreciation Schedule.
+13. Depreciation Forecast.
+14. Accounting-Tax Difference.
+
+## F3. 62_Debt — Debt Management
+
+### Submodules
+
+1. Loan Register.
+2. Lender.
+3. Loan Amount.
+4. Interest Rate.
+5. Tenor.
+6. Grace Period.
+7. Repayment Schedule.
+8. Principal Payment.
+9. Outstanding Balance.
+10. Debt Covenant.
+11. Loan Classification.
+12. Refinancing.
+13. Debt Forecast.
+14. Debt Maturity Profile.
+
+## F4. 63_Interest — Interest Calculation
+
+### Submodules
+
+1. Interest Rate Master.
+2. Fixed Interest.
+3. Floating Interest.
+4. Effective Interest Rate.
+5. Interest Accrual.
+6. Interest Payment.
+7. Capitalized Interest.
+8. Interest Expense.
+9. Interest Schedule.
+10. Interest Sensitivity.
+11. Interest Forecast.
+
+## F5. 64_Equity — Equity & Ownership
+
+### Submodules
+
+1. Shareholder Register.
+2. Initial Capital.
+3. Additional Capital.
+4. Ownership Percentage.
+5. Share Issuance.
+6. Capital Contribution.
+7. Retained Earnings.
+8. Dividend Distribution.
+9. Equity Movement.
+10. Shareholder Funding.
+11. Equity Forecast.
+12. Ownership Dilution Analysis.
+
+---
+
+# G. TAX MANAGEMENT
+
+**Worksheet Reference: 70–80**
+
+Tujuan:
+
+Membangun tax management engine untuk mengelola parameter, kewajiban, perhitungan, pembayaran, dan rekonsiliasi pajak bisnis di Indonesia.
+
+**PENTING:** Tax engine harus configurable berdasarkan peraturan yang berlaku, karakteristik wajib pajak, jenis transaksi, periode pajak, dan status perpajakan. Jangan hardcode tarif pajak tanpa effective date dan legal reference.
+
+## G1. 70_Tax_Master — Tax Configuration
+
+### Submodules
+
+1. Taxpayer Profile.
+2. Tax Identification.
+3. Tax Entity Type.
+4. Tax Regime.
+5. Tax Rate Master.
+6. Tax Object Master.
+7. Tax Code.
+8. Tax Period.
+9. Tax Due Date.
+10. Tax Regulation Reference.
+11. Tax Parameter Version.
+12. Tax Eligibility.
+13. Tax Exemption.
+14. Tax Configuration Validation.
+
+## G2. 71_PBJT — PBJT Management
+
+### Submodules
+
+1. PBJT Applicability.
+2. Taxable Sales.
+3. Tax Base.
+4. Tax Rate Configuration.
+5. Tax Calculation.
+6. Outlet-Level Tax.
+7. PBJT Payable.
+8. PBJT Payment.
+9. PBJT Reconciliation.
+10. Regional Tax Reporting.
+
+Sediakan konfigurasi berdasarkan lokasi dan peraturan daerah yang relevan. Jangan menganggap semua outlet memiliki ketentuan yang identik.
+
+## G3. 72_PPN_Check — VAT / PPN Assessment
+
+### Submodules
+
+1. PKP Status.
+2. Taxable Transaction.
+3. Non-Taxable Transaction.
+4. Output VAT.
+5. Input VAT.
+6. Tax Invoice.
+7. Creditability Assessment.
+8. VAT Rate Configuration.
+9. VAT Payable.
+10. VAT Reconciliation.
+11. VAT Reporting.
+12. PPN Applicability Check.
+
+## G4. 73_PPh_Final_UMKM — Final Income Tax Assessment
+
+### Submodules
+
+1. Taxpayer Eligibility.
+2. Turnover Monitoring.
+3. Tax Regime Selection.
+4. Taxable Turnover.
+5. Applicable Rate.
+6. Tax Calculation.
+7. Tax Payment.
+8. Tax Period Tracking.
+9. Eligibility Expiration.
+10. Regime Transition Assessment.
+
+## G5. 74_PPh_21 — Employee Income Tax
+
+### Submodules
+
+1. Employee Tax Profile.
+2. Employee Gross Income.
+3. Tax Allowances.
+4. Taxable Income.
+5. Applicable Tax Parameters.
+6. Monthly Withholding.
+7. Annual Reconciliation.
+8. Tax Payment.
+9. Tax Reporting.
+10. Payroll Integration.
+
+## G6. 75_PPh_23 — Withholding Tax
+
+### Submodules
+
+1. Vendor Tax Profile.
+2. Tax Object.
+3. Transaction Classification.
+4. Tax Base.
+5. Applicable Rate.
+6. Withholding Calculation.
+7. Withholding Certificate.
+8. Tax Payable.
+9. Tax Payment.
+10. Tax Reconciliation.
+
+## G7. 76_PPh_4_2 — Final Withholding Tax
+
+### Submodules
+
+1. Transaction Eligibility.
+2. Rental Transaction.
+3. Other Applicable Transaction.
+4. Tax Base.
+5. Rate Configuration.
+6. Tax Withholding.
+7. Tax Payment.
+8. Certificate Management.
+9. Reconciliation.
+
+## G8. 77_Corporate_Tax — Corporate Income Tax
+
+### Submodules
+
+1. Accounting Profit.
+2. Fiscal Correction.
+3. Positive Fiscal Adjustment.
+4. Negative Fiscal Adjustment.
+5. Tax Loss Carryforward.
+6. Taxable Income.
+7. Applicable Tax Rate.
+8. Corporate Tax Calculation.
+9. Deferred Tax Assessment.
+10. Current Tax Expense.
+11. Corporate Tax Forecast.
+12. Tax Sensitivity.
+
+## G9. 78_Tax_Payable — Tax Liability Management
+
+### Submodules
+
+1. Tax Liability Register.
+2. Tax Type.
+3. Tax Period.
+4. Opening Tax Payable.
+5. Tax Accrual.
+6. Tax Payment.
+7. Tax Adjustment.
+8. Closing Tax Payable.
+9. Tax Aging.
+10. Tax Due Date.
+11. Tax Liability Forecast.
+
+## G10. 79_Tax_Payment — Tax Payment Tracking
+
+### Submodules
+
+1. Payment Register.
+2. Payment Date.
+3. Payment Reference.
+4. Tax Type.
+5. Tax Period.
+6. Payment Amount.
+7. Payment Status.
+8. Payment Evidence.
+9. Payment Matching.
+10. Outstanding Payment.
+11. Late Payment Alert.
+
+## G11. 80_Tax_Reconciliation — Tax Reconciliation
+
+### Submodules
+
+1. Accounting vs Fiscal Profit.
+2. Tax Expense vs Tax Payable.
+3. Tax Accrual vs Payment.
+4. VAT Reconciliation.
+5. PBJT Reconciliation.
+6. Withholding Tax Reconciliation.
+7. Corporate Tax Reconciliation.
+8. Tax Balance Sheet Reconciliation.
+9. Tax Discrepancy.
+10. Tax Audit Trail.
+11. Tax Compliance Dashboard.
+
+---
+
+# H. INVESTMENT & VALUATION
+
+**Worksheet Reference: 85–99**
+
+Tujuan:
+
+Membangun investment analysis engine untuk mengukur kebutuhan modal, cash flow, cost of capital, business value, unit economics, profitability, dan return on investment.
+
+## H1. 85_Initial_Investment — Initial Investment Assessment
+
+### Submodules
+
+1. Pre-Opening Cost.
+2. Lease Deposit.
+3. Renovation.
+4. Kitchen Equipment.
+5. Furniture.
+6. IT Infrastructure.
+7. Licensing.
+8. Initial Inventory.
+9. Recruitment.
+10. Training.
+11. Launch Marketing.
+12. Working Capital.
+13. Contingency.
+14. Total Initial Investment.
+15. Funding Requirement.
+
+## H2. 86_FCFF — Free Cash Flow to Firm
+
+### Submodules
+
+1. EBIT.
+2. Tax on Operating Profit.
+3. NOPAT.
+4. Depreciation.
+5. Capital Expenditure.
+6. Change in Net Working Capital.
+7. FCFF Forecast.
+8. FCFF Reconciliation.
+9. FCFF Sensitivity.
+
+### Formula
+
+FCFF = EBIT × (1 - Tax Rate) + D&A - CapEx - Change in NWC.
+
+Gunakan tax treatment yang konsisten dengan model arus kas dan jangan menghitung pajak dua kali.
+
+## H3. 87_FCFE — Free Cash Flow to Equity
+
+### Submodules
+
+1. Net Income.
+2. Depreciation.
+3. Capital Expenditure.
+4. Change in NWC.
+5. Net Borrowing.
+6. FCFE Forecast.
+7. Equity Cash Flow.
+8. FCFE Sensitivity.
+
+### Formula
+
+FCFE = Net Income + D&A - CapEx - Change in NWC + Net Borrowing.
+
+## H4. 88_WACC — Weighted Average Cost of Capital
+
+### Submodules
+
+1. Cost of Equity.
+2. Risk-Free Rate.
+3. Equity Risk Premium.
+4. Beta.
+5. Country Risk Premium.
+6. Cost of Debt.
+7. Pre-Tax Cost of Debt.
+8. After-Tax Cost of Debt.
+9. Capital Structure.
+10. Equity Weight.
+11. Debt Weight.
+12. WACC Calculation.
+13. WACC Sensitivity.
+14. WACC Benchmark.
+
+### Output
+
+Cost of capital assumptions dan WACC calculation trace.
+
+## H5. 89_DCF — Discounted Cash Flow
+
+### Submodules
+
+1. Forecast Period.
+2. FCFF Valuation.
+3. FCFE Valuation.
+4. Discount Factor.
+5. Present Value of Cash Flow.
+6. Terminal Value.
+7. Enterprise Value.
+8. Equity Value.
+9. DCF Sensitivity.
+10. DCF Scenario Comparison.
+11. DCF Assumption Audit.
+
+## H6. 90_Terminal_Value — Terminal Value
+
+### Submodules
+
+1. Perpetuity Growth Method.
+2. Exit Multiple Method.
+3. Terminal Growth Rate.
+4. Exit EBITDA Multiple.
+5. Terminal Year Cash Flow.
+6. Discount Period.
+7. Terminal Value Calculation.
+8. Terminal Value Contribution.
+9. Terminal Value Sensitivity.
+
+## H7. 91_Enterprise_Value — Enterprise Valuation
+
+### Submodules
+
+1. DCF Enterprise Value.
+2. EBITDA Multiple.
+3. Revenue Multiple.
+4. Comparable Company Analysis.
+5. Transaction Multiple.
+6. Valuation Bridge.
+7. Net Debt Adjustment.
+8. Minority Interest Adjustment.
+9. Enterprise Value Comparison.
+
+## H8. 92_Equity_Value — Equity Valuation
+
+### Submodules
+
+1. Enterprise Value.
+2. Cash and Cash Equivalents.
+3. Debt.
+4. Other Claims.
+5. Non-Operating Assets.
+6. Equity Value Bridge.
+7. Equity Value per Share where applicable.
+8. Valuation Scenario.
+9. Equity Value Sensitivity.
+
+## H9. 95_Unit_Economics — Business Unit Economics
+
+### Submodules
+
+1. Revenue per Transaction.
+2. Average Order Value.
+3. Gross Profit per Transaction.
+4. Contribution Margin.
+5. Food Cost per Order.
+6. Packaging Cost per Order.
+7. Delivery Fee per Order.
+8. Payment Fee per Order.
+9. Variable Cost per Order.
+10. Contribution per Order.
+11. Customer Acquisition Cost.
+12. Customer Lifetime Value.
+13. Unit Economics by Channel.
+14. Unit Economics by Product.
+15. Unit Economics by Outlet.
+
+## H10. 96_Outlet_Economics — Outlet-Level Profitability
+
+### Submodules
+
+1. Revenue per Outlet.
+2. Gross Profit per Outlet.
+3. Prime Cost.
+4. Labor Cost.
+5. Rent Cost.
+6. Utilities Cost.
+7. Outlet EBITDA.
+8. Outlet EBIT.
+9. Outlet Net Profit.
+10. Outlet Cash Flow.
+11. Revenue per Square Meter.
+12. Revenue per Employee.
+13. Profitability Ranking.
+14. Outlet Benchmarking.
+15. Outlet Performance Trend.
+
+## H11. 97_BreakEven — Break-Even Analysis
+
+### Submodules
+
+1. Fixed Cost.
+2. Variable Cost.
+3. Contribution Margin.
+4. Contribution Margin Ratio.
+5. Break-Even Units.
+6. Break-Even Revenue.
+7. Break-Even Transactions.
+8. Break-Even Daily Sales.
+9. Break-Even Timeline.
+10. Margin of Safety.
+11. Multi-Product Break-Even.
+12. Outlet Break-Even.
+13. Break-Even Sensitivity.
+
+### Core Formula
+
+Break-Even Revenue = Fixed Costs / Contribution Margin Ratio.
+
+## H12. 98_ROI_ROIC — Investment Return Analysis
+
+### Submodules
+
+1. Initial Investment.
+2. Operating Return.
+3. ROI.
+4. ROIC.
+5. ROA.
+6. ROE.
+7. Payback Period.
+8. Discounted Payback.
+9. IRR.
+10. NPV.
+11. Return by Outlet.
+12. Return by Investment Type.
+13. Return Sensitivity.
+14. Capital Efficiency.
+
+## H13. 99_Financial_Ratios — Financial Performance Analysis
+
+### Submodules
+
+1. Liquidity Ratios.
+2. Current Ratio.
+3. Quick Ratio.
+4. Solvency Ratios.
+5. Debt-to-Equity.
+6. Debt-to-Assets.
+7. Interest Coverage.
+8. Profitability Ratios.
+9. Gross Margin.
+10. EBITDA Margin.
+11. EBIT Margin.
+12. Net Profit Margin.
+13. ROA.
+14. ROE.
+15. Efficiency Ratios.
+16. Asset Turnover.
+17. Inventory Turnover.
+18. Receivable Turnover.
+19. Payable Turnover.
+20. Cash Conversion Cycle.
+21. Financial Trend Analysis.
+22. Benchmark Comparison.
+
+---
+
+# I. EXPANSION
+
+**Worksheet Reference: 100–106**
+
+Tujuan:
+
+Mengembangkan expansion planning engine untuk mengevaluasi pembukaan outlet baru, kebutuhan investasi, ramp-up, central kitchen, multi-outlet profitability, dan expansion valuation.
+
+## I1. 100_Expansion_Plan — Expansion Strategy
+
+### Submodules
+
+1. Expansion Objective.
+2. Target Region.
+3. Target City.
+4. Target Location.
+5. Location Assessment.
+6. Site Selection.
+7. Competitor Density.
+8. Market Potential.
+9. Outlet Pipeline.
+10. Expansion Timeline.
+11. Expansion Priority.
+12. Expansion Scenario.
+13. Capital Requirement.
+14. Expansion Approval.
+15. Expansion Roadmap.
+
+## I2. 101_New_Outlet_Capex — New Outlet Investment
+
+### Submodules
+
+1. Site Acquisition.
+2. Lease Deposit.
+3. Renovation.
+4. Kitchen Equipment.
+5. Furniture.
+6. IT Infrastructure.
+7. Signage.
+8. Licensing.
+9. Recruitment.
+10. Training.
+11. Pre-Opening Marketing.
+12. Initial Inventory.
+13. Contingency.
+14. Total New Outlet CapEx.
+15. Budget vs Actual CapEx.
+
+## I3. 102_New_Outlet_Ramp — New Outlet Ramp-Up
+
+### Submodules
+
+1. Opening Schedule.
+2. Pre-Opening Phase.
+3. Opening Month.
+4. Traffic Ramp.
+5. Transaction Ramp.
+6. Revenue Ramp.
+7. Staffing Ramp.
+8. Food Cost Stabilization.
+9. Opex Stabilization.
+10. EBITDA Ramp.
+11. Break-Even Month.
+12. Mature Outlet Performance.
+13. Ramp-Up Scenario Comparison.
+
+## I4. 103_Multi_Outlet_PnL — Multi-Outlet Financial Consolidation
+
+### Submodules
+
+1. Outlet Revenue.
+2. Outlet COGS.
+3. Outlet Gross Profit.
+4. Outlet Labor.
+5. Outlet Opex.
+6. Outlet EBITDA.
+7. Outlet Depreciation.
+8. Outlet EBIT.
+9. Outlet Net Profit.
+10. Corporate Overhead.
+11. Inter-Outlet Allocation.
+12. Intercompany Elimination where applicable.
+13. Regional Consolidation.
+14. Brand Consolidation.
+15. Consolidated P&L.
+16. Outlet Ranking.
+17. Profitability Heatmap.
+
+## I5. 104_Central_Kitchen — Central Kitchen Management
+
+### Submodules
+
+1. Central Kitchen Master.
+2. Production Capacity.
+3. Production Schedule.
+4. Raw Material Procurement.
+5. Ingredient Processing.
+6. Recipe Standardization.
+7. Batch Production.
+8. Yield Management.
+9. Quality Control.
+10. Production Cost.
+11. Packaging.
+12. Distribution.
+13. Inter-Outlet Transfers.
+14. Kitchen Utilization.
+15. Production Efficiency.
+16. Central Kitchen Profitability.
+17. Capacity Expansion.
+
+## I6. 105_Expansion_Cash_Flow — Expansion Cash Flow
+
+### Submodules
+
+1. Initial Investment.
+2. Pre-Opening Cash Flow.
+3. Operating Cash Flow.
+4. CapEx Cash Flow.
+5. Working Capital Requirement.
+6. Funding Requirement.
+7. Debt Funding.
+8. Equity Funding.
+9. Cash Burn.
+10. Cash Runway.
+11. Expansion Funding Gap.
+12. Cumulative Cash Flow.
+13. Expansion Cash Flow Forecast.
+
+## I7. 106_Expansion_Valuation — Expansion Valuation
+
+### Submodules
+
+1. New Outlet FCFF.
+2. New Outlet FCFE.
+3. Outlet DCF.
+4. Outlet NPV.
+5. Outlet IRR.
+6. Payback Period.
+7. Expansion Portfolio Value.
+8. Incremental Enterprise Value.
+9. Expansion Scenario.
+10. Valuation Sensitivity.
+11. Capital Allocation.
+12. Expansion Prioritization Matrix.
+
+---
+
+# J. RISK & SIMULATION
+
+**Worksheet Reference: 110–114**
+
+Tujuan:
+
+Membangun quantitative risk and simulation engine untuk mengevaluasi ketidakpastian bisnis, perubahan asumsi, downside exposure, dan kemungkinan pencapaian target.
+
+## J1. 110_Scenario_Engine — Scenario Calculation Engine
+
+### Submodules
+
+1. Base Case.
+2. Bull Case.
+3. Bear Case.
+4. Management Case.
+5. Custom Case.
+6. Assumption Override.
+7. Revenue Shock.
+8. Food Cost Shock.
+9. Labor Cost Shock.
+10. Rent Shock.
+11. Interest Rate Shock.
+12. Expansion Delay.
+13. Traffic Decline.
+14. Price Adjustment.
+15. Multi-Variable Scenario.
+16. Scenario Output Comparison.
+
+### Output
+
+Scenario-based P&L, Balance Sheet, Cash Flow, valuation, and KPI comparison.
+
+## J2. 111_Sensitivity — Sensitivity Analysis
+
+### Submodules
+
+1. Single-Variable Sensitivity.
+2. Two-Variable Sensitivity.
+3. Revenue Sensitivity.
+4. Traffic Sensitivity.
+5. Average Order Value Sensitivity.
+6. Food Cost Sensitivity.
+7. Labor Cost Sensitivity.
+8. Rent Sensitivity.
+9. WACC Sensitivity.
+10. Terminal Growth Sensitivity.
+11. CapEx Sensitivity.
+12. Break-Even Sensitivity.
+13. EBITDA Sensitivity.
+14. NPV Sensitivity.
+15. IRR Sensitivity.
+
+### UI
+
+- Sensitivity table.
+- Tornado chart.
+- Heatmap.
+- Variable impact ranking.
+- Assumption adjustment controls.
+
+## J3. 112_Stress_Test — Business Stress Testing
+
+### Submodules
+
+1. Revenue Downside.
+2. Traffic Decline.
+3. Customer Churn.
+4. Food Inflation.
+5. Labor Inflation.
+6. Rent Increase.
+7. Delivery Commission Increase.
+8. Interest Rate Increase.
+9. Supplier Disruption.
+10. Inventory Shortage.
+11. Outlet Closure.
+12. Expansion Delay.
+13. Working Capital Shock.
+14. Liquidity Stress.
+15. Debt Service Stress.
+16. Combined Stress Scenario.
+17. Recovery Simulation.
+
+### Output
+
+- Stress case P&L.
+- Cash flow impact.
+- Liquidity impact.
+- Debt service impact.
+- Break-even impact.
+- Recovery requirements.
+
+## J4. 113_Risk_Analysis — Enterprise Risk Analysis
+
+### Submodules
+
+1. Risk Register.
+2. Strategic Risk.
+3. Market Risk.
+4. Operational Risk.
+5. Financial Risk.
+6. Liquidity Risk.
+7. Credit Risk.
+8. Supply Chain Risk.
+9. Food Safety Risk.
+10. Regulatory Risk.
+11. Tax Risk.
+12. Technology Risk.
+13. Reputation Risk.
+14. Probability Assessment.
+15. Impact Assessment.
+16. Inherent Risk.
+17. Residual Risk.
+18. Risk Mitigation.
+19. Risk Owner.
+20. Risk Monitoring.
+21. Key Risk Indicators.
+22. Risk Heatmap.
+23. Corrective Action Tracking.
+
+## J5. 114_Monte_Carlo — Monte Carlo Simulation
+
+### Submodules
+
+1. Simulation Configuration.
+2. Variable Selection.
+3. Probability Distribution.
+4. Normal Distribution.
+5. Uniform Distribution.
+6. Triangular Distribution.
+7. PERT Distribution.
+8. Lognormal Distribution.
+9. Correlation Matrix.
+10. Random Seed.
+11. Simulation Iterations.
+12. Revenue Simulation.
+13. EBITDA Simulation.
+14. Cash Flow Simulation.
+15. NPV Simulation.
+16. IRR Simulation.
+17. Break-Even Simulation.
+18. Outcome Distribution.
+19. Percentile Analysis.
+20. Confidence Interval.
+21. Probability of Loss.
+22. Probability of Target Achievement.
+23. Downside Risk.
+24. Simulation Comparison.
+25. Simulation Result Export.
+
+### Output Metrics
+
+- Mean.
+- Median.
+- Standard Deviation.
+- P5.
+- P10.
+- P25.
+- P50.
+- P75.
+- P90.
+- P95.
+- Probability of Negative NPV.
+- Probability of Negative Cash Flow.
+- Probability of Meeting EBITDA Target.
+
+### Critical Requirements
+
+- Use a reproducible random seed.
+- Record distribution assumptions.
+- Store simulation metadata.
+- Separate deterministic scenario from stochastic simulation.
+- Never describe a simulation output as a guaranteed forecast.
+- Allow sensitivity and correlation testing.
+
+---
+
+# K. MANAGEMENT REPORTING
+
+**Worksheet Reference: 120–124**
+
+Tujuan:
+
+Mengubah data operasional, komersial, dan finansial menjadi management intelligence yang mudah dipahami dan dapat digunakan untuk pengambilan keputusan.
+
+## K1. 120_Dashboard — Executive & Operational Dashboard
+
+### Submodules
+
+1. Business Overview.
+2. Revenue Dashboard.
+3. Sales Dashboard.
+4. Customer Dashboard.
+5. Outlet Dashboard.
+6. Product Dashboard.
+7. Food Cost Dashboard.
+8. Inventory Dashboard.
+9. Labor Dashboard.
+10. Expense Dashboard.
+11. Profitability Dashboard.
+12. Cash Flow Dashboard.
+13. Tax Dashboard.
+14. Expansion Dashboard.
+15. Risk Dashboard.
+16. Financial Health Dashboard.
+17. Multi-Outlet Dashboard.
+
+### KPI Cards
+
+- Revenue.
+- Revenue Growth.
+- Transactions.
+- Average Order Value.
+- Gross Profit.
+- Gross Margin.
+- Food Cost %.
+- Labor Cost %.
+- Prime Cost.
+- EBITDA.
+- EBITDA Margin.
+- Net Income.
+- Operating Cash Flow.
+- Free Cash Flow.
+- Cash Balance.
+- Break-Even Status.
+
+### Visualization
+
+- Revenue trend.
+- Revenue vs budget.
+- Actual vs forecast.
+- Outlet ranking.
+- Sales channel mix.
+- Product mix.
+- Gross margin trend.
+- Food cost trend.
+- Labor productivity.
+- EBITDA bridge.
+- Cash flow waterfall.
+- Outlet profitability heatmap.
+- Expansion performance.
+- Risk heatmap.
+
+## K2. 121_Executive_Summary — Management Executive Report
+
+### Submodules
+
+1. Business Performance Summary.
+2. Financial Performance.
+3. Commercial Performance.
+4. Operational Performance.
+5. Outlet Performance.
+6. Customer Performance.
+7. Cost Structure.
+8. Cash Flow Position.
+9. Financial Health.
+10. Expansion Progress.
+11. Key Risks.
+12. Strategic Opportunities.
+13. Management Priorities.
+14. Performance Outlook.
+
+### Mandatory Narrative Framework
+
+Setiap analisis harus menggunakan:
+
+**WHAT**
+Apa yang terjadi?
+
+**WHY**
+Mengapa hal tersebut terjadi?
+
+**SO WHAT**
+Apa implikasinya terhadap bisnis?
+
+**NOW WHAT**
+Apa tindakan yang sebaiknya dilakukan?
+
+### Insight Levels
+
+1. Descriptive Analytics.
+2. Diagnostic Analytics.
+3. Predictive Analytics.
+4. Prescriptive Analytics.
+
+Jangan hanya menyajikan angka tanpa interpretasi bisnis.
+
+## K3. 122_Investment_Decision — Investment Decision Support
+
+### Submodules
+
+1. Investment Overview.
+2. Investment Objective.
+3. Initial Capital.
+4. Expected Revenue.
+5. Expected EBITDA.
+6. Expected Cash Flow.
+7. NPV.
+8. IRR.
+9. Payback Period.
+10. Break-Even Period.
+11. WACC.
+12. Downside Scenario.
+13. Upside Scenario.
+14. Risk Assessment.
+15. Capital Requirement.
+16. Strategic Fit.
+17. Investment Score.
+18. Investment Recommendation.
+19. Decision Log.
+20. Approval Workflow.
+
+### Decision Framework
+
+Sistem dapat memberikan:
+
+- Proceed.
+- Proceed with Conditions.
+- Hold.
+- Reassess.
+- Reject.
+
+Rekomendasi harus disertai alasan, asumsi, sensitivitas, dan risiko. Jangan memberikan rekomendasi final hanya berdasarkan satu indikator.
+
+## K4. 123_Outlet_Scorecard — Outlet Performance Scorecard
+
+### Submodules
+
+1. Revenue Score.
+2. Revenue Growth Score.
+3. Gross Margin Score.
+4. EBITDA Score.
+5. Food Cost Score.
+6. Labor Cost Score.
+7. Inventory Score.
+8. Customer Score.
+9. Service Performance Score.
+10. Operational Efficiency Score.
+11. Cash Flow Score.
+12. Compliance Score.
+13. Outlet Risk Score.
+14. Overall Outlet Score.
+15. Outlet Ranking.
+16. Performance Trend.
+17. Corrective Action Plan.
+
+### Outlet Classification
+
+- High Performer.
+- Stable Performer.
+- Improvement Required.
+- Underperforming.
+- Critical Attention.
+
+Threshold harus configurable dan tidak boleh menggunakan satu benchmark universal tanpa mempertimbangkan karakteristik outlet.
+
+## K5. 124_Charts — Visualization & Analytics Center
+
+### Submodules
+
+1. Revenue Charts.
+2. Transaction Charts.
+3. Customer Charts.
+4. Product Mix Charts.
+5. Cost Structure Charts.
+6. Profitability Charts.
+7. Financial Statement Charts.
+8. Cash Flow Charts.
+9. Working Capital Charts.
+10. Outlet Comparison Charts.
+11. Expansion Charts.
+12. Scenario Charts.
+13. Sensitivity Charts.
+14. Monte Carlo Charts.
+15. Risk Charts.
+16. Benchmark Charts.
+17. Custom Charts.
+18. Chart Export.
+19. Chart Configuration.
+20. Saved Visualization.
+
+### Visualization Library
+
+Gunakan charting library yang telah digunakan aplikasi apabila sudah memadai. Jika belum, pilih teknologi yang mendukung:
+
+- Interactive charts.
+- Responsive rendering.
+- Financial time series.
+- Heatmaps.
+- Waterfall.
+- Treemap.
+- Scatter plot.
+- Histogram.
+- Box plot.
+- Tornado chart.
+- Sensitivity matrix.
+- Monte Carlo distribution.
+
+---
+
+# PART IV — CROSS-MODULE INTEGRATION ARCHITECTURE
+
+## 5. GLOBAL DATA FLOW
+
+Semua modul wajib terintegrasi melalui alur berikut:
+
+**Foundation → Market & Commercial → Outlet Operations → Revenue & Cost Engine → Accounting → Financial Statements → Capital & Financing → Tax → Investment & Valuation → Expansion → Risk & Simulation → Management Reporting**
+
+Namun, aliran data tidak boleh hanya satu arah.
+
+Modul tertentu harus memiliki hubungan dua arah yang terkontrol melalui shared data services dan calculation dependencies.
+
+Contoh:
+
+- Perubahan harga produk memengaruhi Revenue Build, Product Mix, Gross Margin, Break-Even, dan Valuation.
+- Perubahan recipe memengaruhi BOM, Food Cost, COGS, Inventory, Gross Profit, dan Outlet Economics.
+- Perubahan staffing memengaruhi Labor Cost, Opex, EBITDA, dan Break-Even.
+- Perubahan outlet opening date memengaruhi Ramp-Up, Revenue, CapEx, Cash Flow, dan Expansion Valuation.
+- Perubahan tax parameter memengaruhi Tax Management, Financial Statements, Cash Flow, FCFF, dan Valuation.
+
+## 6. SHARED MASTER DATA
+
+Bangun master data terpusat untuk:
+
+1. Business.
+2. Brand.
+3. Outlet.
+4. Region.
+5. Customer.
+6. Product.
+7. Product Category.
+8. Ingredient.
+9. Recipe.
+10. Supplier.
+11. Employee.
+12. Job Position.
+13. Payment Method.
+14. Sales Channel.
+15. Promotion.
+16. Chart of Accounts.
+17. Tax Type.
+18. Fixed Asset.
+19. Loan.
+20. Shareholder.
+21. Cost Center.
+22. Profit Center.
+23. Reporting Period.
+24. Scenario.
+25. Assumption.
+26. Model Version.
+
+Setiap entitas harus memiliki unique identifier, status, timestamps, dan audit metadata yang sesuai.
+
+## 7. CROSS-MODULE DEPENDENCY MATRIX
+
+| Source Module | Target Module | Integration |
+|---|---|---|
+| Assumption Register | All Modules | Central parameters |
+| Source Data | Historical Data | Data ingestion |
+| Customer Model | Foot Traffic | Customer demand |
+| Foot Traffic | Transaction Model | Conversion |
+| Transaction Model | Revenue Build | Sales volume |
+| Product Mix | Revenue Build | Product revenue |
+| Pricing Model | Revenue Build | Selling price |
+| Promotion Model | Revenue Build | Discount impact |
+| Channel Model | Revenue Build | Channel revenue |
+| Outlet Master | All Outlet Modules | Outlet reference |
+| Staffing Model | Labor Model | Headcount and shifts |
+| Recipe BOM | Food Cost | Standard recipe cost |
+| Inventory Model | COGS Model | Inventory consumption |
+| Waste Shrinkage | Food Cost | Waste adjustment |
+| Revenue Build | Income Statement | Revenue posting |
+| COGS Model | Income Statement | Cost posting |
+| Opex Model | Income Statement | Expense posting |
+| Transaction Input | General Journal | Journal generation |
+| General Journal | General Ledger | Ledger posting |
+| General Ledger | Trial Balance | Account balances |
+| Trial Balance | Financial Statements | Financial reporting |
+| CapEx | Depreciation | Asset schedule |
+| Debt | Interest | Interest schedule |
+| Payroll | PPh 21 | Tax calculation |
+| Tax Modules | Financial Statements | Tax expense/liability |
+| Financial Statements | FCFF / FCFE | Valuation input |
+| WACC | DCF | Discount rate |
+| DCF | Enterprise Value | Valuation |
+| Outlet Economics | Expansion Plan | Investment assessment |
+| Expansion Plan | Expansion Cash Flow | Funding forecast |
+| Scenario Engine | All Financial Outputs | Scenario recalculation |
+| Monte Carlo | Investment Decision | Probabilistic outcomes |
+| All Modules | Dashboard | Management reporting |
+
+---
+
+# PART V — CALCULATION ENGINE & FORMULA GOVERNANCE
+
+## 8. CENTRAL CALCULATION ENGINE
+
+Buat satu calculation engine yang dapat menjalankan formula berdasarkan dependency graph.
+
+### Required Components
+
+1. Formula Registry.
+2. Formula Parser.
+3. Dependency Resolver.
+4. Calculation Executor.
+5. Calculation Cache.
+6. Formula Versioning.
+7. Error Handler.
+8. Validation Engine.
+9. Calculation Log.
+10. Result Persistence.
+11. Recalculation Queue.
+12. Scenario Engine.
+
+### Formula Registry Schema
+
+Setiap formula harus memiliki:
+
+- Formula ID.
+- Formula Name.
+- Module.
+- Submodule.
+- Description.
+- Formula Expression.
+- Input Variables.
+- Output Variable.
+- Unit.
+- Dependencies.
+- Source Worksheet.
+- Source Cell.
+- Formula Version.
+- Effective Date.
+- Calculation Method.
+- Validation Rule.
+- Status.
+
+### Calculation Rules
+
+1. Jangan menyimpan hasil kalkulasi hanya di frontend.
+2. Jangan menduplikasi formula pada beberapa halaman.
+3. Gunakan central formula service.
+4. Simpan hasil perhitungan berdasarkan model version dan scenario.
+5. Recalculate dependent modules ketika input berubah.
+6. Catat setiap perubahan parameter.
+7. Sediakan formula trace.
+8. Sediakan calculation error log.
+9. Gunakan decimal-safe financial arithmetic.
+10. Hindari floating-point inaccuracies pada transaksi keuangan.
+
+### Formula Versioning
+
+Gunakan:
+
+- Original Model.
+- Improved Model.
+- Custom Model Version.
+
+Setiap versi harus dapat dibandingkan dan dipulihkan.
+
+---
+
+# PART VI — DATABASE & BACKEND ARCHITECTURE
+
+## 9. DATABASE DESIGN
+
+Gunakan database relasional sebagai sumber data utama.
+
+Rekomendasi domain schema:
+
+- identity
+- business
+- foundation
+- market
+- commercial
+- outlet
+- operations
+- inventory
+- procurement
+- product
+- recipe
+- revenue
+- costing
+- accounting
+- finance
+- capital
+- tax
+- investment
+- expansion
+- risk
+- simulation
+- reporting
+- audit
+- workflow
+
+### Database Principles
+
+1. Relational integrity.
+2. Foreign key consistency.
+3. Unique business identifiers.
+4. Multi-tenant separation apabila dibutuhkan.
+5. Outlet-level data partitioning secara logis.
+6. Effective-dated assumptions.
+7. Audit history.
+8. Soft delete untuk data yang memerlukan historical traceability.
+9. Transactional integrity.
+10. Backup and recovery.
+
+### Core Entities
+
+Contoh tabel inti:
+
+- businesses
+- brands
+- outlets
+- products
+- product_categories
+- ingredients
+- recipes
+- recipe_items
+- suppliers
+- customers
+- employees
+- transactions
+- transaction_items
+- inventory_movements
+- purchase_orders
+- goods_receipts
+- assumptions
+- scenarios
+- model_versions
+- formula_registry
+- calculation_runs
+- calculation_results
+- journal_entries
+- journal_lines
+- chart_of_accounts
+- ledger_entries
+- tax_parameters
+- tax_transactions
+- fixed_assets
+- loans
+- capex_records
+- expansion_projects
+- risk_register
+- simulation_runs
+- reporting_snapshots
+- audit_logs
+
+Jangan memaksakan satu tabel generik untuk semua domain. Gunakan domain-specific tables dengan hubungan yang jelas.
+
+## 10. BACKEND SERVICE ARCHITECTURE
+
+Setiap domain memiliki service yang bertanggung jawab terhadap business logic.
+
+Contoh:
+
+- FoundationService.
+- AssumptionService.
+- MarketService.
+- CommercialService.
+- OutletService.
+- InventoryService.
+- RecipeService.
+- RevenueService.
+- CostingService.
+- AccountingService.
+- FinancialStatementService.
+- CapitalService.
+- TaxService.
+- ValuationService.
+- ExpansionService.
+- RiskService.
+- SimulationService.
+- ReportingService.
+
+### Backend Requirements
+
+- Input validation.
+- Business rule validation.
+- Authentication.
+- Authorization.
+- Error handling.
+- Logging.
+- API versioning.
+- Database transaction.
+- Idempotency for import and posting operations.
+- Background processing for heavy calculations.
+- Rate limiting where necessary.
+
+---
+
+# PART VII — UI/UX & INTERACTION ARCHITECTURE
+
+## 11. DESIGN PRINCIPLES
+
+Bangun interface dengan karakter:
+
+- Professional financial software.
+- Enterprise business intelligence.
+- Modern operating dashboard.
+- High information density.
+- Compact but readable.
+- Consistent design system.
+- Responsive desktop, tablet, and mobile.
+- Clear information hierarchy.
+
+Gunakan gaya visual yang terinspirasi dari professional financial terminals dan enterprise BI applications, tanpa menyalin identitas visual produk tertentu.
+
+### Global Design System
+
+Buat:
+
+1. Design tokens.
+2. Typography system.
+3. Color system.
+4. Spacing scale.
+5. Grid system.
+6. Button system.
+7. Input system.
+8. Table system.
+9. Chart system.
+10. Card system.
+11. Modal system.
+12. Drawer system.
+13. Tooltip system.
+14. Notification system.
+15. Empty states.
+16. Loading states.
+17. Error states.
+
+### Layout Requirements
+
+Setiap modul minimal memiliki:
+
+1. Module Overview.
+2. KPI Summary.
+3. Data Input.
+4. Analysis.
+5. Detailed Table.
+6. Charts.
+7. Insight Panel.
+8. Action / Workflow.
+9. Export.
+10. Documentation.
+
+Tidak semua modul harus memiliki layout yang identik. Gunakan komponen bersama tetapi sesuaikan interface dengan workflow masing-masing.
+
+### Data Table Requirements
+
+- Search.
+- Sort.
+- Filter.
+- Pagination.
+- Column visibility.
+- Column resizing.
+- Inline editing where appropriate.
+- Export CSV/XLSX.
+- Row-level drill-down.
+- Historical comparison.
+- Data validation indicators.
+
+### Chart Requirements
+
+- Responsive.
+- Interactive tooltip.
+- Legend toggle.
+- Date range selector.
+- Drill-down.
+- Download/export.
+- Consistent number formatting.
+- Clear units.
+- Comparative analysis.
+
+---
+
+# PART VIII — BUSINESS INTELLIGENCE & AI INSIGHT
+
+## 12. INTELLIGENCE ENGINE
+
+Bangun Business Intelligence layer yang tidak hanya menampilkan data tetapi membantu manajemen memahami implikasinya.
+
+### Insight Categories
+
+1. Performance Insight.
+2. Variance Insight.
+3. Profitability Insight.
+4. Cost Efficiency Insight.
+5. Outlet Performance Insight.
+6. Customer Insight.
+7. Product Insight.
+8. Working Capital Insight.
+9. Cash Flow Insight.
+10. Risk Insight.
+11. Expansion Insight.
+12. Investment Insight.
+
+### Required Narrative Structure
+
+Setiap insight harus memiliki:
+
+- Observation.
+- Evidence.
+- Comparison.
+- Root Cause.
+- Business Impact.
+- Financial Impact.
+- Risk.
+- Recommended Action.
+- Priority.
+- Expected Outcome.
+
+### AI Business Copilot
+
+Tambahkan AI assistant yang dapat menjawab pertanyaan seperti:
+
+- Mengapa revenue outlet menurun?
+- Outlet mana yang memiliki margin terbaik?
+- Produk apa yang memiliki contribution margin tertinggi?
+- Apakah food cost berada di atas target?
+- Apa penyebab EBITDA menurun?
+- Berapa transaksi harian yang dibutuhkan untuk break-even?
+- Bagaimana dampak kenaikan bahan baku?
+- Apakah outlet baru layak dibuka?
+- Berapa kebutuhan modal ekspansi?
+- Bagaimana dampak perubahan WACC terhadap enterprise value?
+
+### AI Governance
+
+AI tidak boleh mengarang angka.
+
+Setiap jawaban kuantitatif harus menggunakan data yang tersedia dan menyebutkan:
+
+- Reporting period.
+- Outlet scope.
+- Scenario.
+- Data source.
+- Formula atau calculation reference.
+- Relevant assumptions.
+
+Apabila data tidak tersedia, AI harus menyatakan keterbatasannya.
+
+AI tidak boleh secara otomatis mengubah data keuangan, asumsi, formula, jurnal, atau parameter pajak tanpa approval yang sesuai.
+
+---
+
+# PART IX — ACCESS CONTROL & GOVERNANCE
+
+## 13. ROLE-BASED ACCESS CONTROL
+
+Buat role:
+
+1. Super Admin.
+2. Business Owner.
+3. CEO / Management.
+4. CFO.
+5. Finance Manager.
+6. Accountant.
+7. Tax Officer.
+8. Business Analyst.
+9. Operations Manager.
+10. Outlet Manager.
+11. Inventory Manager.
+12. Procurement Officer.
+13. Marketing Manager.
+14. HR / Payroll.
+15. Auditor / Read-Only User.
+
+### Permission Levels
+
+- View.
+- Create.
+- Edit.
+- Delete.
+- Approve.
+- Post.
+- Export.
+- Configure.
+- Manage Access.
+
+### Governance
+
+Sediakan:
+
+- Maker-checker approval.
+- Journal approval.
+- Budget approval.
+- CapEx approval.
+- Tax parameter approval.
+- Scenario approval.
+- Model version approval.
+- Audit log.
+- User activity log.
+- Data change history.
+
+---
+
+# PART X — REPORTING & EXPORT
+
+## 14. REPORTING CENTER
+
+Buat centralized reporting center yang dapat menghasilkan:
+
+1. Business Profile Report.
+2. Market Research Report.
+3. Commercial Performance Report.
+4. Outlet Performance Report.
+5. Inventory Report.
+6. Food Cost Report.
+7. Labor Cost Report.
+8. Revenue Report.
+9. COGS Report.
+10. Opex Report.
+11. Income Statement.
+12. Balance Sheet.
+13. Cash Flow Statement.
+14. Working Capital Report.
+15. Tax Report.
+16. CapEx Report.
+17. Debt Report.
+18. DCF Valuation Report.
+19. Unit Economics Report.
+20. Break-Even Report.
+21. Expansion Feasibility Report.
+22. Scenario Analysis Report.
+23. Stress Test Report.
+24. Monte Carlo Report.
+25. Executive Management Report.
+
+### Export Formats
+
+- PDF.
+- Excel.
+- CSV.
+- Printable report.
+
+Setiap report harus menyertakan periode, filter, versi model, scenario, waktu pembuatan, dan sumber data yang relevan.
+
+---
+
+# PART XI — DEVELOPMENT EXECUTION ROADMAP
+
+## 15. DEVELOPMENT PHASES
+
+Jangan membangun 97 worksheet references secara sekaligus tanpa pengujian.
+
+Gunakan phased implementation.
+
+### PHASE 0 — EXISTING APPLICATION AUDIT
+
+Tasks:
+
+1. Repository inspection.
+2. Existing feature inventory.
+3. Existing database inspection.
+4. API inspection.
+5. Authentication inspection.
+6. UI component audit.
+7. Workbook-to-module mapping audit.
+8. Formula dependency audit.
+9. Existing feature gap analysis.
+10. Technical risk assessment.
+
+Deliverables:
+
+- Existing Architecture Report.
+- Module Gap Matrix.
+- Formula Migration Matrix.
+- Database Gap Matrix.
+- Development Backlog.
+- Technical Risk Register.
+
+### PHASE 1 — FOUNDATION & DATA CORE
+
+Implement:
+
+- Business Workspace.
+- ReadMe.
+- Control Panel.
+- Assumption Register.
+- Source Data.
+- Historical Data.
+- Industry Benchmark.
+- Market Benchmark.
+- Scenario Configuration.
+- Model Check.
+- Business Context.
+- Business Model.
+- Business Problem.
+- Strategic Solution.
+- Business Model Canvas.
+- Value Driver Tree.
+- KPI Framework.
+
+Acceptance:
+
+- Global configuration works.
+- Data can be persisted.
+- Assumptions can be versioned.
+- Source data can be imported.
+- Model integrity can be validated.
+
+### PHASE 2 — MARKET & COMMERCIAL
+
+Implement:
+
+- Market Size.
+- Customer Model.
+- Foot Traffic.
+- Transaction Model.
+- Product Mix.
+- Pricing Model.
+- Promotion Model.
+- Channel Model.
+
+Acceptance:
+
+- Traffic drives transactions.
+- Transactions drive revenue.
+- Product mix reconciles with total sales.
+- Pricing and promotion changes flow into revenue.
+- Channel economics can be compared.
+
+### PHASE 3 — OUTLET & OPERATIONS
+
+Implement:
+
+- Outlet Master.
+- Outlet Ramp-Up.
+- Operating Days.
+- Capacity Model.
+- Staffing Model.
+- Labor Model.
+- Inventory Model.
+- Recipe BOM.
+- Food Cost.
+- Waste & Shrinkage.
+
+Acceptance:
+
+- Outlet master is connected to all outlet-level modules.
+- Recipe cost calculates correctly.
+- Inventory movement is traceable.
+- Labor cost is calculated consistently.
+- Food cost is reconcilable.
+
+### PHASE 4 — REVENUE & COST ENGINE
+
+Implement:
+
+- Revenue Build.
+- COGS Model.
+- Opex Model.
+- Rent Model.
+- Utilities Model.
+- Marketing Model.
+- Delivery Fee.
+- Payment Fee.
+
+Acceptance:
+
+- Revenue Build reconciles with commercial drivers.
+- COGS reconciles with inventory and recipe data.
+- Operating cost is allocated correctly.
+- Outlet and consolidated profitability are available.
+
+### PHASE 5 — TRANSACTIONS & ACCOUNTING
+
+Implement:
+
+- Transaction Input.
+- General Journal.
+- General Ledger.
+- Trial Balance.
+- Income Statement.
+- Balance Sheet.
+- Cash Flow.
+- Working Capital.
+
+Acceptance:
+
+- Double-entry accounting works.
+- Debit and credit balance.
+- Journal posting creates ledger entries.
+- Trial Balance reconciles.
+- Financial statements reconcile.
+- Outlet and consolidated reports work.
+
+### PHASE 6 — CAPITAL, TAX & VALUATION
+
+Implement:
+
+- CapEx.
+- Depreciation.
+- Debt.
+- Interest.
+- Equity.
+- Tax Management.
+- Initial Investment.
+- FCFF.
+- FCFE.
+- WACC.
+- DCF.
+- Terminal Value.
+- Enterprise Value.
+- Equity Value.
+- Unit Economics.
+- Outlet Economics.
+- Break-Even.
+- ROI / ROIC.
+- Financial Ratios.
+
+Acceptance:
+
+- Capital schedules are connected to financial statements.
+- Tax calculation is parameterized.
+- FCFF and FCFE are traceable.
+- DCF valuation reconciles.
+- Unit economics and outlet economics use consistent data.
+
+### PHASE 7 — EXPANSION & RISK
+
+Implement:
+
+- Expansion Plan.
+- New Outlet CapEx.
+- New Outlet Ramp.
+- Multi-Outlet P&L.
+- Central Kitchen.
+- Expansion Cash Flow.
+- Expansion Valuation.
+- Scenario Engine.
+- Sensitivity.
+- Stress Test.
+- Risk Analysis.
+- Monte Carlo.
+
+Acceptance:
+
+- New outlet economics can be simulated.
+- Expansion cash flow reconciles.
+- Scenario changes propagate correctly.
+- Stress tests calculate financial impact.
+- Monte Carlo simulations are reproducible.
+
+### PHASE 8 — MANAGEMENT INTELLIGENCE
+
+Implement:
+
+- Dashboard.
+- Executive Summary.
+- Investment Decision.
+- Outlet Scorecard.
+- Charts.
+- Reporting Center.
+- AI Business Copilot.
+
+Acceptance:
+
+- Dashboard uses real module data.
+- Drill-down works.
+- Executive insights are evidence-based.
+- Reports can be exported.
+- Investment decisions show assumptions and risks.
+
+### PHASE 9 — PRODUCTION HARDENING
+
+Implement:
+
+- Security testing.
+- Performance optimization.
+- Backup and recovery.
+- Monitoring.
+- Logging.
+- Error tracking.
+- Database migration validation.
+- Deployment validation.
+- Mobile responsiveness.
+- User acceptance testing.
+
+---
+
+# PART XII — QUALITY ASSURANCE & ACCEPTANCE CRITERIA
+
+## 16. MODULE COMPLETION STANDARD
+
+A module cannot be marked as complete merely because its page exists.
+
+Gunakan lima tingkat status:
+
+1. Not Started.
+2. UI Implemented.
+3. Backend Integrated.
+4. Calculation Validated.
+5. Production Ready.
+
+### Production Ready Definition
+
+Sebuah modul hanya dapat dinyatakan Production Ready apabila:
+
+- UI works.
+- Backend works.
+- Database persistence works.
+- Business logic works.
+- Formula is validated.
+- Cross-module integration works.
+- Permission works.
+- Error handling works.
+- Audit log works where applicable.
+- Testing passed.
+- Documentation exists.
+
+## 17. TESTING REQUIREMENTS
+
+### Functional Testing
+
+- Input.
+- Edit.
+- Delete.
+- Approval.
+- Import.
+- Export.
+- Filter.
+- Search.
+- Calculation.
+- Drill-down.
+
+### Financial Formula Testing
+
+- Formula unit tests.
+- Cross-sheet formula tests.
+- Cross-module reconciliation.
+- Boundary tests.
+- Scenario tests.
+- Historical data tests.
+- Rounding tests.
+- Negative value tests.
+- Missing input tests.
+
+### Integration Testing
+
+Test end-to-end workflows:
+
+**Workflow 1 — Sales to Financial Statements**
+
+POS Sales → Transaction Input → Revenue Build → General Journal → General Ledger → Trial Balance → Income Statement → Cash Flow.
+
+**Workflow 2 — Procurement to COGS**
+
+Purchase Order → Goods Receipt → Inventory → Recipe Consumption → COGS → Gross Profit.
+
+**Workflow 3 — Payroll to Tax**
+
+Staffing → Labor Model → Payroll → PPh 21 → Journal → Financial Statements.
+
+**Workflow 4 — CapEx to Valuation**
+
+CapEx → Fixed Asset → Depreciation → Income Statement → FCFF → DCF → Enterprise Value.
+
+**Workflow 5 — Expansion to Investment Decision**
+
+Expansion Plan → New Outlet CapEx → Ramp-Up → Multi-Outlet P&L → Expansion Cash Flow → Valuation → Risk Simulation → Investment Decision.
+
+**Workflow 6 — Recipe Change to Profitability**
+
+Recipe BOM → Food Cost → Inventory Consumption → COGS → Gross Margin → Outlet Economics → Dashboard.
+
+## 18. RECONCILIATION TESTS
+
+Wajib dilakukan:
+
+1. Revenue reconciliation.
+2. COGS reconciliation.
+3. Inventory reconciliation.
+4. Payroll reconciliation.
+5. Journal reconciliation.
+6. General Ledger reconciliation.
+7. Trial Balance reconciliation.
+8. Balance Sheet reconciliation.
+9. Cash Flow reconciliation.
+10. Tax reconciliation.
+11. Outlet consolidation reconciliation.
+12. Valuation reconciliation.
+
+---
+
+# PART XIII — MASTER EXECUTION INSTRUCTIONS FOR AI CODING AGENT
+
+## 19. EXECUTION PROTOCOL
+
+Sekarang mulai bekerja pada repository aplikasi yang tersedia.
+
+Jangan langsung melakukan coding massal.
+
+Ikuti urutan berikut:
+
+### STEP 1 — AUDIT
+
+Baca seluruh struktur repository dan dokumentasikan:
+
+- Existing modules.
+- Existing routes.
+- Existing pages.
+- Existing components.
+- Existing database tables.
+- Existing API.
+- Existing calculations.
+- Existing authentication.
+- Existing integrations.
+- Existing deployment configuration.
+
+### STEP 2 — GAP ANALYSIS
+
+Bandingkan arsitektur existing dengan 11 kelompok modul dan seluruh worksheet reference.
+
+Buat tabel:
+
+| Module | Existing Status | Missing Features | Backend Gap | Database Gap | Calculation Gap | Priority |
+|---|---|---|---|---|---|---|
+
+Jangan menganggap modul sudah selesai hanya karena menu atau halaman sudah tersedia.
+
+### STEP 3 — TARGET ARCHITECTURE
+
+Rancang:
+
+- Module hierarchy.
+- Submodule hierarchy.
+- Database schema.
+- API architecture.
+- Calculation dependencies.
+- Shared components.
+- Access permissions.
+- Workflow dependencies.
+
+### STEP 4 — DEVELOPMENT BACKLOG
+
+Buat backlog berdasarkan:
+
+- Critical.
+- High.
+- Medium.
+- Low.
+
+Prioritaskan dependency dan business value, bukan hanya urutan menu.
+
+### STEP 5 — IMPLEMENTATION
+
+Implementasikan secara bertahap sesuai roadmap.
+
+Setiap sprint harus menghasilkan:
+
+- Working UI.
+- Working backend.
+- Working database integration.
+- Functional business logic.
+- Validated calculations.
+- Integration tests.
+- Documentation.
+
+### STEP 6 — VALIDATION
+
+Jalankan seluruh testing yang relevan.
+
+Perbaiki error sebelum melanjutkan ke fase berikutnya.
+
+### STEP 7 — PROGRESS REPORT
+
+Setelah setiap fase, tampilkan:
+
+1. Completed modules.
+2. Partially completed modules.
+3. Pending modules.
+4. Implemented submodules.
+5. Database changes.
+6. API changes.
+7. Formula changes.
+8. Test results.
+9. Known issues.
+10. Next development tasks.
+
+### STEP 8 — PRODUCTION VERIFICATION
+
+Verifikasi:
+
+- Build success.
+- No critical runtime error.
+- Database connection.
+- Authentication.
+- API response.
+- Calculation engine.
+- Data persistence.
+- Responsive layout.
+- Deployment configuration.
+
+Jangan menyatakan deployment berhasil jika belum diverifikasi.
+
+---
+
+# PART XIV — REQUIRED FINAL DELIVERABLES
+
+## 20. EXPECTED OUTPUT
+
+Hasil pengembangan wajib mencakup:
+
+1. Integrated application architecture.
+2. Complete module navigation.
+3. Complete submodule navigation.
+4. Shared master data.
+5. Database schema.
+6. Backend service architecture.
+7. API endpoint documentation.
+8. Formula registry.
+9. Calculation engine.
+10. Cross-module dependency mapping.
+11. Scenario engine.
+12. Financial reporting engine.
+13. Management dashboard.
+14. AI Business Copilot.
+15. Role-based access control.
+16. Audit trail.
+17. Import/export functionality.
+18. Testing documentation.
+19. Deployment documentation.
+20. User documentation.
+
+## 21. FINAL DEVELOPMENT PRINCIPLE
+
+Bangun aplikasi sebagai satu kesatuan sistem manajemen bisnis QSR.
+
+Jangan membuat 97 worksheet menjadi 97 halaman yang berdiri sendiri tanpa hubungan.
+
+Sebaliknya, transformasikan worksheet menjadi domain bisnis, modul, submodul, database entities, services, calculation functions, workflows, dashboards, dan management insights.
+
+Setiap data yang dimasukkan harus memiliki tujuan dan aliran yang jelas.
+
+Setiap perubahan asumsi harus memiliki dampak yang dapat ditelusuri.
+
+Setiap perhitungan harus dapat dijelaskan.
+
+Setiap laporan harus dapat direkonsiliasi.
+
+Setiap rekomendasi harus memiliki dasar data.
+
+Setiap keputusan manajemen harus dapat ditelusuri ke indikator, asumsi, dan risiko yang mendasarinya.
+
+**FINAL COMMAND:**
+
+Audit the existing application first. Map all 11 module groups and all 97 worksheet references into the existing application architecture. Identify existing functionality, missing functionality, formula dependencies, database gaps, and integration gaps. Then implement the complete QSR Integrated Business & Financial Intelligence Platform incrementally, without breaking existing production functionality, preserving original model logic, and validating every critical business and financial calculation before marking any module as production-ready.

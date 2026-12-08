@@ -1,0 +1,2917 @@
+# MASTER PRODUCT REQUIREMENTS DOCUMENT (PRD)
+# INTEGRATED BUSINESS OPERATING & FINANCIAL INTELLIGENCE PLATFORM
+## Excel-to-Full-Stack Enterprise Application Transformation
+
+**Project Code:** IBOFIP-QSR-001  
+**Product Category:** Integrated Business Management, Financial Planning & Analysis, Operational Management, Accounting & Business Intelligence  
+**Initial Industry:** Quick Service Restaurant (QSR) / Food & Beverage  
+**Architecture:** Fully Integrated Full-Stack Architecture  
+**Migration Source:** UMKM_QSR_Integrated_Business_Financial_Model.xlsx  
+**Source Workbook Scope:** 97 Worksheets  
+**Detected Excel Formulas:** 3,854  
+**Initial Forecast Horizon:** 36 Months  
+**Initial Expansion Model:** 5 Outlets  
+**Monte Carlo Reference:** 1,000 Simulations  
+**Migration Strategy:** Preserve Original + Improved Calculation Version  
+**Document Type:** Master PRD + Technical Architecture + Master Development Prompt
+
+---
+
+# PART I — PRODUCT VISION & STRATEGIC OBJECTIVES
+
+## 1. PROJECT VISION
+
+Build a fully integrated Business Operating & Financial Intelligence Platform that transforms the existing Integrated Business & Financial Model Excel workbook into a production-grade, database-driven, full-stack web application.
+
+The platform must connect the entire business lifecycle:
+
+1. Business strategy and business model design.
+2. Market research and business feasibility.
+3. Customer segmentation and demand forecasting.
+4. Commercial and revenue management.
+5. Daily restaurant and outlet operations.
+6. Point of Sale (POS) and sales transactions.
+7. Inventory, procurement, recipe and food cost management.
+8. Workforce and labor management.
+9. Accounting and financial control.
+10. Integrated financial statements.
+11. Tax calculation and compliance management.
+12. Investment analysis and financial valuation.
+13. Scenario planning and risk analysis.
+14. Multi-outlet expansion.
+15. Executive reporting and business intelligence.
+
+The platform must not function as a collection of disconnected modules.
+
+Every operational activity must be capable of generating financial consequences, every financial transaction must have traceable accounting treatment, and every financial output must be available for business performance analysis.
+
+### Core Product Philosophy
+
+PLAN → OPERATE → RECORD → ACCOUNT → ANALYZE → OPTIMIZE → INVEST → EXPAND.
+
+The system must establish one integrated business data ecosystem.
+
+## 2. PRIMARY PRODUCT OBJECTIVES
+
+### 2.1 Replace Static Excel Financial Modeling
+
+Transform spreadsheet-based assumptions, formulas, financial projections, and reports into an interactive financial modeling application.
+
+Requirements:
+
+- Preserve all 97 source worksheets.
+- Identify and migrate all 3,854 detected formulas.
+- Preserve formula dependencies.
+- Preserve historical data and assumptions.
+- Preserve existing scenario logic.
+- Preserve the 36-month forecast horizon.
+- Preserve investment and valuation methodologies.
+- Preserve the five-outlet expansion model.
+- Preserve the existing Monte Carlo reference dataset.
+- Provide formula-level validation.
+
+### 2.2 Integrate Financial Planning with Actual Operations
+
+The financial model must be connected to operational data.
+
+Examples:
+
+- POS transactions update actual sales.
+- Sales update revenue reporting.
+- Product sales trigger recipe-based inventory consumption.
+- Inventory movements update inventory balances.
+- Purchases update supplier liabilities and inventory.
+- Payroll updates labor expense.
+- Operational expenses update financial records.
+- Accounting entries update financial statements.
+- Financial statements update business dashboards.
+- Actual results are compared against budgets and forecasts.
+
+### 2.3 Establish a Single Source of Truth
+
+The system must eliminate unnecessary duplicate data entry.
+
+The same transaction must not be independently entered into multiple modules.
+
+Every record must have a unique identifier and appropriate relationships to:
+
+- Organization.
+- Outlet.
+- User.
+- Business period.
+- Transaction.
+- Product.
+- Account.
+- Supplier.
+- Customer, where applicable.
+- Source document.
+- Approval record.
+
+### 2.4 Support Business Expansion
+
+The application must support:
+
+- One outlet.
+- Multiple outlets.
+- Five initial modeled outlets.
+- Additional dynamically configured outlets.
+- Central kitchen.
+- Consolidated reporting.
+- Outlet-level profitability.
+- Expansion investment analysis.
+- Expansion valuation.
+- Cash requirement planning.
+
+There must be no hard-coded five-outlet limitation in the final application.
+
+---
+
+# PART II — SOURCE WORKBOOK MIGRATION REQUIREMENTS
+
+## 3. SOURCE WORKBOOK PROFILE
+
+The original workbook contains 97 worksheets and 3,854 detected formulas.
+
+The source workbook must be treated as the authoritative reference for the original model's structure and calculation logic.
+
+The migration process must distinguish:
+
+A. Original source content.
+B. Original calculation logic.
+C. Existing illustrative assumptions.
+D. Improved calculation logic.
+E. Additional operational functionality.
+
+Do not silently replace any of these categories.
+
+### 3.1 Dual Calculation Version Strategy
+
+Implement two calculation versions.
+
+#### VERSION A — ORIGINAL MODEL
+
+Purpose: Preserve the existing Excel methodology.
+
+Requirements:
+
+- Retain original formula expressions.
+- Retain original input assumptions.
+- Retain original scenario factors.
+- Retain original forecast periods.
+- Retain original model relationships.
+- Retain original output definitions.
+- Preserve original formula references and worksheet coordinates.
+- Provide a formula-level audit registry.
+- Reproduce the original model output using the same inputs.
+
+The Original Model must be immutable after migration certification.
+
+#### VERSION B — IMPROVED MODEL
+
+Purpose: Introduce better calculation methodology, operational integration, and improved financial controls.
+
+Potential improvements:
+
+- More detailed actual revenue recognition.
+- SKU-level and channel-level COGS.
+- Dynamic outlet-level cost allocation.
+- Double-entry accounting.
+- Improved working capital calculations.
+- Improved cash flow modeling.
+- Advanced tax configuration.
+- Improved WACC and DCF handling.
+- Improved Monte Carlo methodology.
+- Improved expansion valuation.
+- Dynamic multi-outlet consolidation.
+- More comprehensive financial ratios.
+
+Every improvement must be documented.
+
+Required metadata:
+
+- Formula ID.
+- Original expression.
+- Improved expression.
+- Reason for change.
+- Financial impact.
+- Effective version.
+- Validation status.
+- Approval record.
+
+The user must be able to compare Original Model and Improved Model outputs.
+
+### 3.2 Formula Registry
+
+Create a dedicated Formula Migration Registry.
+
+Required fields:
+
+- formula_id
+- workbook_name
+- source_sheet
+- source_cell
+- original_formula
+- original_cached_value
+- input_dependencies
+- output_metric
+- calculation_category
+- original_python_function
+- improved_python_function
+- validation_case
+- expected_result
+- actual_result
+- difference
+- difference_percentage
+- migration_status
+- verification_status
+- version_number
+- created_at
+- updated_at
+
+Formula statuses:
+
+- DISCOVERED
+- MAPPED
+- IMPLEMENTED
+- TESTING
+- VERIFIED
+- REVIEW_REQUIRED
+- BLOCKED
+
+No formula may be marked VERIFIED without passing its required tests.
+
+### 3.3 Excel Formula Migration Rules
+
+The migration engine must support the formula types identified in the workbook, including:
+
+- Direct cell references.
+- Cross-sheet references.
+- Relative references.
+- Absolute references.
+- SUM.
+- AVERAGE.
+- SUMPRODUCT.
+- IF.
+- IFERROR.
+- MIN.
+- MAX.
+- Arithmetic expressions.
+- Percentage calculations.
+- Period-based calculations.
+- Rolling forecast calculations.
+- Financial roll-forward calculations.
+
+Do not use unsafe evaluation of arbitrary Excel expressions.
+
+Build a controlled formula parser or explicitly mapped calculation functions.
+
+### 3.4 Formula Validation Rules
+
+For identical input assumptions:
+
+Original Excel output must be compared against Original Application output.
+
+Validation must include:
+
+- Exact formula dependency checks.
+- Numerical comparison.
+- Currency precision.
+- Percentage precision.
+- Rounding methodology.
+- Period alignment.
+- Missing values.
+- Divide-by-zero handling.
+- Negative value handling.
+- Error propagation.
+
+Default numerical tolerance:
+
+- Currency: IDR 1, subject to documented rounding policy.
+- Percentages: 0.0001 percentage points.
+- Ratios: 0.000001.
+- Dates: exact period matching.
+
+Tolerance must be configurable and documented.
+
+The system must not hide formula differences by rounding outputs prematurely.
+
+---
+
+# PART III — MASTER MODULE ARCHITECTURE
+
+## 4. MODULE 01 — BUSINESS FOUNDATION & STRATEGY
+
+### Source Worksheets
+
+- 00_Cover
+- 01_ReadMe
+- 02_Control_Panel
+- 03_Assumption_Register
+- 04_Source_Data
+- 05_Historical_Data
+- 06_Industry_Benchmark
+- 07_Market_Benchmark
+- 08_Scenario
+- 09_Model_Check
+- 10_Business_Context
+- 11_Business_Model
+- 12_Business_Problem
+- 13_Strategic_Solution
+- 14_Business_Model_Canvas
+- 15_Value_Driver_Tree
+- 16_KPI_Framework
+
+### Submodules
+
+1. Organization Management.
+2. Business Profile.
+3. Business Configuration.
+4. Business Model Designer.
+5. Business Model Canvas.
+6. Business Context.
+7. Business Problem Analysis.
+8. Strategic Solution Mapping.
+9. Value Driver Tree.
+10. KPI Framework.
+11. Assumption Register.
+12. Historical Data Management.
+13. Source Registry.
+14. Industry Benchmark.
+15. Market Benchmark.
+16. Scenario Control.
+17. Model Integrity Dashboard.
+
+### Functional Requirements
+
+Users must be able to configure:
+
+- Business identity.
+- Legal entity.
+- Business category.
+- Restaurant concept.
+- Business model.
+- Revenue streams.
+- Cost structure.
+- Operational model.
+- Business lifecycle.
+- Forecast start date.
+- Forecast duration.
+- Currency.
+- Financial reporting period.
+- Business assumptions.
+
+Every assumption must have:
+
+- Parameter name.
+- Parameter value.
+- Unit.
+- Source.
+- Assumption category.
+- Effective period.
+- Responsible user.
+- Verification status.
+- Version history.
+
+---
+
+## 5. MODULE 02 — BUSINESS FEASIBILITY & MARKET INTELLIGENCE
+
+### Source Worksheets
+
+- 20_Market_Size
+- 21_Customer_Model
+
+Additional shared dependencies:
+
+- 03_Assumption_Register
+- 04_Source_Data
+- 05_Historical_Data
+- 06_Industry_Benchmark
+- 07_Market_Benchmark
+
+### Submodules
+
+A. Market Research
+
+- Market overview.
+- Market size.
+- TAM.
+- SAM.
+- SOM.
+- Market penetration.
+- Market growth.
+- Geographic opportunity.
+- Demand estimation.
+- Competitor analysis.
+
+B. Customer Intelligence
+
+- Customer segments.
+- Customer profiles.
+- Customer behavior.
+- Customer purchasing frequency.
+- Average order value.
+- Customer acquisition cost.
+- Repeat purchase rate.
+- Customer lifetime value.
+- Customer segment profitability.
+
+C. Location Feasibility
+
+Additional application functionality:
+
+- Location master.
+- Geographic market.
+- Estimated foot traffic.
+- Accessibility.
+- Target customer concentration.
+- Competitor proximity.
+- Rental assumptions.
+- Location comparison.
+- Location feasibility score.
+
+D. Benchmark Management
+
+- Industry benchmark.
+- Market benchmark.
+- Competitor benchmark.
+- Pricing benchmark.
+- Food cost benchmark.
+- Labor benchmark.
+- Rent benchmark.
+
+E. Feasibility Decision
+
+- Demand feasibility.
+- Commercial feasibility.
+- Operational feasibility.
+- Financial feasibility.
+- Liquidity feasibility.
+- Investment readiness.
+- Risk assessment.
+
+All feasibility outputs must be linked to the financial modeling engine.
+
+---
+
+## 6. MODULE 03 — COMMERCIAL, SALES & REVENUE MANAGEMENT
+
+### Source Worksheets
+
+- 22_Foot_Traffic
+- 23_Transaction_Model
+- 24_Product_Mix
+- 25_Pricing_Model
+- 26_Promotion_Model
+- 27_Channel_Model
+
+Additional shared dependency:
+
+- 08_Scenario
+
+### Submodules
+
+1. Foot Traffic Management.
+2. Customer Conversion.
+3. Transaction Forecasting.
+4. Sales Management.
+5. Product Mix.
+6. Menu Management.
+7. Pricing Management.
+8. Weighted Average Selling Price.
+9. Discount Management.
+10. Promotion Management.
+11. Promotion ROI.
+12. Sales Channel Management.
+13. Dine-in.
+14. Takeaway.
+15. Own Delivery.
+16. Aggregator.
+17. Catering.
+18. Corporate Sales.
+19. Revenue Mix.
+20. Commercial Performance Analytics.
+
+### Revenue Logic
+
+Preserve the original relationship:
+
+Revenue = Transactions × AOV.
+
+Net Sales = Gross Sales − Discounts.
+
+The system must support detailed revenue attribution by:
+
+- Date.
+- Outlet.
+- Product.
+- SKU.
+- Channel.
+- Customer segment.
+- Promotion.
+- Cashier.
+- Transaction.
+
+The improved version must distinguish gross sales, discounts, refunds, cancellations, tax treatment, and recognized net revenue.
+
+---
+
+## 7. MODULE 04 — OUTLET & DAILY OPERATIONS MANAGEMENT
+
+### Source Worksheets
+
+- 30_Outlet_Master
+- 31_Outlet_Ramp_Up
+- 32_Operating_Days
+- 33_Capacity_Model
+- 34_Staffing_Model
+- 35_Labor_Model
+
+### Submodules
+
+A. Outlet Management
+
+- Outlet master.
+- Outlet profile.
+- Outlet location.
+- Opening date.
+- Outlet status.
+- Operating hours.
+- Outlet manager.
+- Outlet configuration.
+- Outlet-specific assumptions.
+- Outlet financial profile.
+
+B. Daily Operations
+
+- Opening checklist.
+- Closing checklist.
+- Daily sales summary.
+- Daily cash reconciliation.
+- Shift handover.
+- Daily expenses.
+- Operational incidents.
+- Equipment maintenance.
+- Food quality checklist.
+- Service quality checklist.
+- Operational task assignment.
+- Manager approval.
+
+C. Capacity Management
+
+- Seating capacity.
+- Table turnover.
+- Kitchen capacity.
+- Service capacity.
+- Maximum transactions.
+- Actual transactions.
+- Capacity utilization.
+- Bottleneck identification.
+
+D. Ramp-up Management
+
+- Opening period.
+- Ramp-up month.
+- Monthly performance factor.
+- Mature performance.
+- Outlet-specific ramp-up.
+- Ramp-up variance.
+
+E. Staffing and Labor
+
+- Employee master.
+- Position management.
+- Headcount.
+- Salary.
+- Employer load.
+- Shift scheduling.
+- Attendance.
+- Overtime.
+- Labor productivity.
+- Labor per transaction.
+- Labor per sales.
+- Labor growth.
+
+Every operational record must be linked to an outlet and business period.
+
+---
+
+## 8. MODULE 05 — INVENTORY, PROCUREMENT & FOOD COST
+
+### Source Worksheets
+
+- 36_Inventory_Model
+- 37_Recipe_BOM
+- 38_Food_Cost
+- 39_Waste_Shrinkage
+
+### Submodules
+
+A. Inventory
+
+- Ingredient master.
+- Inventory master.
+- Opening stock.
+- Stock receiving.
+- Stock issuing.
+- Stock adjustment.
+- Stock transfer.
+- Stock opname.
+- Closing inventory.
+- Inventory valuation.
+- Inventory turnover.
+- Reorder point.
+- Safety stock.
+- Stock aging.
+
+B. Procurement
+
+- Supplier master.
+- Supplier pricing.
+- Purchase requisition.
+- Purchase order.
+- Purchase approval.
+- Goods received note.
+- Supplier invoice.
+- Purchase return.
+- Supplier performance.
+
+C. Recipe & BOM
+
+- Recipe master.
+- Recipe version.
+- SKU mapping.
+- Ingredient quantity.
+- Unit conversion.
+- Yield.
+- Waste factor.
+- Portion size.
+- Recipe cost.
+- Theoretical food cost.
+- Actual food cost.
+
+D. Waste & Shrinkage
+
+- Waste recording.
+- Shrinkage.
+- Spoilage.
+- Expired stock.
+- Damaged stock.
+- Production variance.
+- Waste reason.
+- Responsible employee.
+- Financial loss.
+
+E. Food Cost Intelligence
+
+Preserve the original logic:
+
+Weighted Theoretical Food Cost.
+
+Waste Rate.
+
+Adjusted Food Cost.
+
+Food Cost Percentage.
+
+The improved version must calculate actual ingredient consumption from POS sales and approved recipes, subject to documented yield, waste, transfer, and stock-adjustment rules.
+
+---
+
+## 9. MODULE 06 — REVENUE, COGS & OPERATING EXPENSE ENGINE
+
+### Source Worksheets
+
+- 40_Revenue_Build
+- 41_COGS_Model
+- 42_Opex_Model
+- 43_Rent_Model
+- 44_Utilities_Model
+- 45_Marketing_Model
+- 46_Delivery_Fee
+- 47_Payment_Fee
+
+### Submodules
+
+Revenue Engine:
+
+- Gross sales.
+- Discount.
+- Net sales.
+- Delivery revenue.
+- Aggregator revenue.
+- Catering revenue.
+- Corporate revenue.
+- Total revenue.
+
+COGS Engine:
+
+- Food cost.
+- Packaging.
+- Channel cost.
+- Aggregator cost.
+- Payment fee.
+- Total COGS.
+- Gross profit.
+- Gross margin.
+
+Opex Engine:
+
+- Labor.
+- Rent.
+- Utilities.
+- Marketing.
+- Maintenance.
+- Corporate Opex.
+- Total Opex.
+- Store EBITDA.
+- Consolidated EBITDA.
+
+Additional cost analytics:
+
+- Fixed cost.
+- Variable cost.
+- Semi-variable cost.
+- Cost per transaction.
+- Cost per outlet.
+- Cost per channel.
+- Cost variance.
+- Cost trend.
+- Expense ratio.
+
+The improved engine must support detailed actual expenses while preserving the original simplified financial model.
+
+---
+
+## 10. MODULE 07 — TRANSACTION MANAGEMENT & ACCOUNTING
+
+### Source Worksheets
+
+- 50_Transaction_Input
+- 51_General_Journal
+- 52_General_Ledger
+- 53_Trial_Balance
+
+### Submodules
+
+A. Transaction Management
+
+- Transaction ID.
+- Transaction date.
+- Outlet ID.
+- Cashier.
+- Product.
+- SKU.
+- Quantity.
+- Unit price.
+- Discount.
+- Payment method.
+- Sales channel.
+- Tax classification.
+- Transaction status.
+- Refund.
+- Void.
+- Cancellation.
+
+B. General Journal
+
+- Chart of Accounts.
+- Journal entry.
+- Journal lines.
+- Automatic posting.
+- Manual journal.
+- Adjustment journal.
+- Reversal journal.
+- Recurring journal.
+- Journal attachment.
+- Journal approval.
+- Posting date.
+- Accounting period.
+
+C. General Ledger
+
+- Account master.
+- Account classification.
+- Opening balance.
+- Debit movement.
+- Credit movement.
+- Closing balance.
+- Account detail.
+- Account reconciliation.
+
+D. Trial Balance
+
+- Trial balance generation.
+- Debit balance.
+- Credit balance.
+- Unbalanced detection.
+- Period comparison.
+- Reconciliation status.
+
+### Accounting Requirements
+
+The improved accounting engine must implement double-entry bookkeeping.
+
+Each posted journal must satisfy:
+
+Total Debit = Total Credit.
+
+Posted accounting records must be immutable.
+
+Corrections must use adjustment or reversal entries.
+
+Do not allow deletion of posted accounting records without an auditable reversal procedure.
+
+---
+
+## 11. MODULE 08 — FINANCIAL STATEMENTS & WORKING CAPITAL
+
+### Source Worksheets
+
+- 54_Income_Statement
+- 55_Balance_Sheet
+- 56_Cash_Flow
+- 57_Working_Capital
+
+### Submodules
+
+Income Statement:
+
+- Revenue.
+- COGS.
+- Gross Profit.
+- Labor.
+- Rent.
+- Utilities.
+- Marketing.
+- Maintenance.
+- Corporate Opex.
+- EBITDA.
+- Depreciation.
+- EBIT.
+- Interest.
+- Profit Before Tax.
+- Tax.
+- Net Income.
+
+Balance Sheet:
+
+- Cash.
+- Inventory.
+- Accounts Receivable.
+- Fixed Assets.
+- Total Assets.
+- Debt.
+- Accounts Payable.
+- Tax Payable.
+- Equity.
+- Retained Earnings.
+- Total Liabilities and Equity.
+
+Cash Flow:
+
+- Net Income.
+- Depreciation and Amortization.
+- Change in Working Capital.
+- Cash Flow from Operations.
+- Capital Expenditure.
+- Cash Flow from Investing.
+- Debt Proceeds.
+- Debt Repayment.
+- Equity Injection.
+- Cash Flow from Financing.
+- Net Change in Cash.
+- Opening Cash.
+- Closing Cash.
+
+Working Capital:
+
+- DSO.
+- DIO.
+- DPO.
+- Accounts Receivable.
+- Inventory.
+- Accounts Payable.
+- Net Working Capital.
+
+### Reporting Modes
+
+- Actual.
+- Budget.
+- Original Forecast.
+- Improved Forecast.
+- Variance.
+- Variance Percentage.
+
+All financial statements must support period-level and outlet-level analysis.
+
+---
+
+## 12. MODULE 09 — CAPEX, DEPRECIATION, DEBT & EQUITY
+
+### Source Worksheets
+
+- 60_Capex
+- 61_Depreciation
+- 62_Debt
+- 63_Interest
+- 64_Equity
+
+### Submodules
+
+Capital Expenditure:
+
+- Renovation.
+- Kitchen equipment.
+- Furniture.
+- POS/IT.
+- Signage/CCTV.
+- Smallwares.
+- Initial inventory.
+- Licensing.
+- Pre-opening expense.
+- Deposit.
+- Asset acquisition.
+- CapEx approval.
+- CapEx budget.
+- Actual CapEx.
+
+Depreciation:
+
+- Asset master.
+- Asset category.
+- Useful life.
+- Depreciation method.
+- Straight-line depreciation.
+- Monthly depreciation.
+- Accumulated depreciation.
+- Net book value.
+- Asset disposal.
+
+Debt:
+
+- Loan master.
+- Lender.
+- Principal.
+- Interest rate.
+- Tenor.
+- Repayment schedule.
+- Principal repayment.
+- Interest expense.
+- Closing debt.
+
+Equity:
+
+- Initial capital.
+- Additional capital.
+- Shareholder contribution.
+- Equity allocation.
+- Retained earnings.
+
+Preserve original straight-line depreciation and debt schedule assumptions in the Original Model.
+
+---
+
+## 13. MODULE 10 — TAX MANAGEMENT & COMPLIANCE
+
+### Source Worksheets
+
+- 70_Tax_Master
+- 71_PBJT
+- 72_PPN_Check
+- 73_PPh_Final_UMKM
+- 74_PPh_21
+- 75_PPh_23
+- 76_PPh_4_2
+- 77_Corporate_Tax
+- 78_Tax_Payable
+- 79_Tax_Payment
+- 80_Tax_Reconciliation
+
+### Submodules
+
+1. Tax Master.
+2. Taxpayer Profile.
+3. PBJT.
+4. PPN Applicability.
+5. PPh Final UMKM.
+6. PPh 21.
+7. PPh 23.
+8. PPh 4(2).
+9. Corporate Tax.
+10. Tax Payable.
+11. Tax Payment.
+12. Tax Reconciliation.
+13. Tax Calendar.
+14. Tax Documentation.
+15. Tax Reporting.
+16. Tax Verification.
+
+### Critical Tax Rules
+
+Do not hardcode tax rates, thresholds, eligibility rules, or legal interpretations.
+
+The system must support:
+
+- Effective date.
+- Jurisdiction.
+- Taxpayer type.
+- Tax object.
+- Tax base.
+- Tax rate.
+- Exemption.
+- Eligibility.
+- Applicability.
+- Verification status.
+- Regulatory source.
+- Rule version.
+
+Preserve the source workbook's tax verification flags.
+
+PPN applicability must not be automatically assumed for restaurant food and beverage transactions.
+
+PBJT applicability must be verified against relevant local regulations.
+
+PPh Final UMKM eligibility must be verified against taxpayer status, applicable turnover criteria, entity conditions, and relevant tax year.
+
+Tax calculation must have a REVIEW or PENDING status if its legal applicability is unverified.
+
+Tax modules must be independently testable.
+
+---
+
+## 14. MODULE 11 — INVESTMENT ANALYSIS, VALUATION & FINANCIAL RETURNS
+
+### Source Worksheets
+
+- 85_Initial_Investment
+- 86_FCFF
+- 87_FCFE
+- 88_WACC
+- 89_DCF
+- 90_Terminal_Value
+- 91_Enterprise_Value
+- 92_Equity_Value
+- 95_Unit_Economics
+- 96_Outlet_Economics
+- 97_BreakEven
+- 98_ROI_ROIC
+- 99_Financial_Ratios
+
+### Submodules
+
+A. Initial Investment
+
+- Outlet CapEx.
+- Initial inventory.
+- Deposit.
+- Pre-opening marketing.
+- Working capital buffer.
+- Total initial investment.
+
+B. Unit Economics
+
+- AOV.
+- Food cost per transaction.
+- Packaging per transaction.
+- Channel cost per transaction.
+- Contribution per transaction.
+- Contribution margin.
+- CAC.
+- Repeat rate.
+- Purchase frequency.
+- LTV.
+
+C. Break-even
+
+- Variable cost per transaction.
+- Contribution per transaction.
+- Monthly fixed cost.
+- Break-even transactions per month.
+- Break-even transactions per day.
+- Break-even revenue.
+- Margin of safety.
+- Accounting break-even.
+- Cash break-even.
+
+D. Outlet Economics
+
+- Monthly revenue.
+- Gross profit.
+- Store EBITDA.
+- Store EBITDA margin.
+- CapEx.
+- Monthly free cash flow.
+- Payback period.
+
+E. Financial Modeling
+
+- FCFF.
+- FCFE.
+- EBIT.
+- NOPAT.
+- D&A.
+- CapEx.
+- Change in NWC.
+- Cost of Equity.
+- Cost of Debt.
+- CAPM.
+- WACC.
+- Discount Factor.
+- Present Value.
+- Terminal Value.
+- Enterprise Value.
+- Equity Value.
+
+F. Return Metrics
+
+- ROI.
+- ROIC.
+- Payback.
+- Profitability ratios.
+- Liquidity ratios.
+- Leverage ratios.
+
+### DCF Requirements
+
+The original model must preserve the original valuation methodology.
+
+The improved model must support:
+
+- Explicit forecast period.
+- Period-specific FCFF.
+- Correct discount-period treatment.
+- Terminal growth.
+- WACC.
+- Terminal value.
+- Present value of terminal value.
+- Enterprise-to-equity bridge.
+- Debt adjustment.
+- Cash adjustment.
+- Other relevant non-operating adjustments where supported.
+
+Avoid mixing FCFF valuation and equity valuation.
+
+All DCF outputs must identify their methodology and assumptions.
+
+---
+
+## 15. MODULE 12 — BUSINESS EXPANSION & MULTI-OUTLET MANAGEMENT
+
+### Source Worksheets
+
+- 100_Expansion_Plan
+- 101_New_Outlet_Capex
+- 102_New_Outlet_Ramp
+- 103_Multi_Outlet_PnL
+- 104_Central_Kitchen
+- 105_Expansion_Cash_Flow
+- 106_Expansion_Valuation
+
+### Submodules
+
+A. Expansion Planning
+
+- Outlet opening schedule.
+- Outlet opening date.
+- Outlet location.
+- Outlet CapEx.
+- Ramp-up period.
+- Operational readiness.
+- Financial readiness.
+- Liquidity gate.
+- Expansion approval.
+
+B. New Outlet Economics
+
+- Location-specific revenue.
+- Foot traffic.
+- Transactions.
+- AOV.
+- Product mix.
+- Food cost.
+- Labor.
+- Rent.
+- Utilities.
+- Marketing.
+- CapEx.
+- Ramp-up.
+- Break-even.
+- Payback.
+
+C. Multi-Outlet P&L
+
+- Outlet-level revenue.
+- Outlet-level COGS.
+- Outlet-level gross profit.
+- Outlet-level Opex.
+- Outlet-level EBITDA.
+- Corporate Opex.
+- Consolidated EBITDA.
+- Consolidated financial statements.
+
+D. Central Kitchen
+
+- Activation.
+- CapEx.
+- Monthly Opex.
+- Production capacity.
+- Food preparation.
+- Procurement.
+- Distribution.
+- Food cost savings.
+- Cost allocation.
+- Central kitchen economics.
+
+E. Expansion Cash Flow
+
+- Incremental CapEx.
+- Incremental revenue.
+- Incremental EBITDA.
+- Incremental tax.
+- Incremental FCF.
+- Cash requirements.
+
+F. Expansion Valuation
+
+- Incremental FCF.
+- WACC.
+- Incremental NPV.
+- Expansion CapEx.
+- Expansion return.
+- Investment readiness.
+
+### Expansion Gate Framework
+
+An outlet must pass configurable requirements before approval:
+
+- Existing outlet stability.
+- Cash buffer.
+- Operating readiness.
+- Management capacity.
+- Financial performance.
+- Expansion NPV.
+- Funding availability.
+- Risk assessment.
+
+The system must support approval, rejection, and conditional approval.
+
+---
+
+## 16. MODULE 13 — SCENARIO, SENSITIVITY, STRESS TEST & RISK
+
+### Source Worksheets
+
+- 110_Scenario_Engine
+- 111_Sensitivity
+- 112_Stress_Test
+- 113_Risk_Analysis
+- 114_Monte_Carlo
+
+### Scenario Drivers
+
+Preserve:
+
+- Transactions.
+- AOV.
+- Food Cost.
+- Labor.
+- Rent.
+- CapEx.
+- WACC.
+
+Scenario types:
+
+- Base.
+- Upside.
+- Downside.
+- Stress.
+- Custom.
+
+### Sensitivity Analysis
+
+- Transaction sensitivity.
+- Food cost sensitivity.
+- Revenue sensitivity.
+- EBITDA sensitivity.
+- NPV sensitivity.
+- CapEx sensitivity.
+- WACC sensitivity.
+
+### Stress Testing
+
+- Sales decline.
+- Food cost increase.
+- Rent increase.
+- WACC increase.
+- Combined stress.
+- Cash shortfall.
+- EBITDA impact.
+- FCFF impact.
+- NPV impact.
+
+### Risk Register
+
+Preserve the source risks:
+
+1. Low demand.
+2. Food quality.
+3. Staff turnover.
+4. Input price.
+5. Aggregator dependency.
+6. Cash shortage.
+7. Over-expansion.
+
+Additional fields:
+
+- Risk ID.
+- Risk owner.
+- Probability.
+- Impact.
+- Exposure.
+- Mitigation.
+- Action plan.
+- Due date.
+- Status.
+- Residual risk.
+
+### Monte Carlo Engine
+
+Preserve the original 1,000-simulation snapshot as source reference data.
+
+Implement a separate executable Monte Carlo engine.
+
+Required variables:
+
+- Transaction factor.
+- AOV factor.
+- Food factor.
+- Rent factor.
+- CapEx factor.
+
+Required outputs:
+
+- NPV distribution.
+- IRR distribution.
+- Cash shortfall.
+- P5.
+- P10.
+- P25.
+- Median.
+- P75.
+- P90.
+- P95.
+- Probability NPV below zero.
+- Probability cash shortfall.
+
+Additional requirements:
+
+- Configurable simulation count.
+- Random seed.
+- Distribution selection.
+- Parameter calibration.
+- Correlation assumptions.
+- Reproducible simulation.
+- Simulation history.
+- Scenario comparison.
+
+The system must clearly distinguish a historical snapshot from a newly executed simulation.
+
+---
+
+## 17. MODULE 14 — EXECUTIVE DASHBOARD & BUSINESS INTELLIGENCE
+
+### Source Worksheets
+
+- 120_Dashboard
+- 121_Executive_Summary
+- 122_Investment_Decision
+- 123_Outlet_Scorecard
+- 124_Charts
+
+### Dashboard Sections
+
+1. Executive Overview.
+2. Business Performance.
+3. Financial Performance.
+4. Revenue Performance.
+5. Product Performance.
+6. Customer Performance.
+7. Inventory Performance.
+8. Food Cost.
+9. Labor Productivity.
+10. Outlet Performance.
+11. Cash Flow.
+12. Working Capital.
+13. Investment Performance.
+14. Expansion Performance.
+15. Tax Dashboard.
+16. Risk Dashboard.
+17. Forecast vs Actual.
+
+### Executive KPI
+
+- Revenue.
+- Gross Profit.
+- Gross Margin.
+- EBITDA.
+- EBITDA Margin.
+- Net Income.
+- Closing Cash.
+- Transactions.
+- AOV.
+- Food Cost Percentage.
+- Labor Percentage.
+- Rent Percentage.
+- Break-even Transactions.
+- Initial Investment.
+- Enterprise Value.
+- Equity Value.
+
+### Outlet Scorecard
+
+Every outlet must have independent calculations.
+
+Metrics:
+
+- Revenue.
+- Transactions.
+- AOV.
+- Food Cost.
+- Labor.
+- Rent.
+- EBITDA.
+- EBITDA Margin.
+- Cash Contribution.
+- Capacity Utilization.
+- Break-even Achievement.
+
+Outlet statuses must be configurable.
+
+### Business Intelligence Reporting
+
+- Daily Sales Report.
+- Daily Cash Report.
+- Daily Inventory Report.
+- Weekly Operations Report.
+- Monthly Management Report.
+- Income Statement.
+- Balance Sheet.
+- Cash Flow.
+- Trial Balance.
+- General Ledger.
+- Tax Report.
+- Outlet Scorecard.
+- Consolidated Financial Report.
+- Investment Report.
+- Expansion Feasibility Report.
+
+Export formats:
+
+- PDF.
+- XLSX.
+- CSV.
+
+---
+
+## 18. MODULE 15 — GOVERNANCE, SECURITY & MODEL INTEGRITY
+
+This is a cross-platform foundation.
+
+### Security
+
+- Authentication.
+- Role-based access.
+- Organization-level permissions.
+- Outlet-level permissions.
+- Data isolation.
+- Secure API.
+- Session management.
+- Audit logs.
+
+### User Roles
+
+OWNER:
+- Full organization visibility.
+- Financial model configuration.
+- Business decisions.
+- Expansion approval.
+
+MANAGEMENT:
+- Business-wide performance.
+- Budget and forecast.
+- Outlet performance.
+- Operational monitoring.
+- Reporting.
+
+FINANCE:
+- Accounting.
+- Financial statements.
+- Tax.
+- Cash flow.
+- Financial modeling.
+- Reconciliation.
+
+OUTLET MANAGER:
+- Outlet transactions.
+- Daily operations.
+- Inventory.
+- Staff.
+- Daily reporting.
+- Outlet expenses.
+
+CASHIER:
+- POS transactions.
+- Refund requests.
+- Cash closing.
+- Shift records.
+
+OPERATIONAL STAFF:
+- Assigned operational tasks.
+- Inventory usage.
+- Stock receiving.
+- Attendance.
+- Operational checklists.
+
+Permissions must be configurable and enforced on the backend.
+
+### Model Integrity
+
+Preserve and expand the original checks:
+
+- Balance Sheet Check.
+- Cash Reconciliation.
+- Debt Reconciliation.
+- Revenue Link.
+- EBITDA Link.
+- Tax Reconciliation.
+
+Additional checks:
+
+- Journal Debit = Credit.
+- Trial Balance Balance.
+- Inventory Roll-forward.
+- Fixed Asset Roll-forward.
+- Debt Roll-forward.
+- Equity Reconciliation.
+- Revenue Reconciliation.
+- Tax Payable Reconciliation.
+- Formula Dependency Validation.
+
+---
+
+# PART IV — TECHNICAL ARCHITECTURE
+
+## 19. SYSTEM ARCHITECTURE
+
+Use a modular monolith architecture with independently testable application domains.
+
+Do not prematurely introduce complex microservices.
+
+### Frontend
+
+- Next.js.
+- React.
+- TypeScript.
+- Tailwind CSS.
+- shadcn/ui.
+- React Hook Form.
+- Zod.
+- TanStack Query.
+- Apache ECharts.
+- Recharts.
+
+### Backend
+
+- Python.
+- FastAPI.
+- Pydantic.
+- SQLAlchemy.
+- Alembic.
+- NumPy.
+- Pandas.
+- SciPy.
+- pytest.
+
+### Database
+
+- PostgreSQL.
+- Supabase PostgreSQL.
+- Supabase Auth.
+- Supabase Storage.
+
+### Background Processing
+
+- Redis.
+- Celery or equivalent task queue.
+- Scheduled jobs.
+- Long-running financial simulations.
+
+### Deployment
+
+- Frontend: Vercel or equivalent.
+- Backend: Python-compatible container hosting.
+- Database: PostgreSQL/Supabase.
+- File storage: Supabase Storage or compatible object storage.
+
+Do not assume a frontend deployment platform automatically executes long-running Python calculations.
+
+## 20. DATABASE DESIGN
+
+Build the relational database based on business entities, not worksheet count.
+
+Recommended database domains:
+
+### Organization
+
+- organizations
+- legal_entities
+- business_profiles
+- business_settings
+
+### Identity
+
+- profiles
+- roles
+- permissions
+- user_organizations
+- user_outlets
+
+### Business Foundation
+
+- business_models
+- business_assumptions
+- assumption_versions
+- data_sources
+- historical_records
+- industry_benchmarks
+- market_benchmarks
+
+### Market
+
+- market_segments
+- market_sizes
+- customer_segments
+- location_candidates
+- competitor_records
+
+### Commercial
+
+- products
+- product_categories
+- product_prices
+- product_mix
+- sales_channels
+- promotions
+- promotion_results
+
+### Outlet
+
+- outlets
+- outlet_types
+- outlet_schedules
+- outlet_capacity
+- outlet_ramp_profiles
+
+### Workforce
+
+- employees
+- positions
+- employee_outlets
+- attendance
+- shifts
+- payroll_records
+
+### Inventory
+
+- ingredients
+- inventory_items
+- inventory_balances
+- stock_movements
+- stock_adjustments
+- stock_counts
+- waste_records
+
+### Recipe
+
+- recipes
+- recipe_versions
+- recipe_ingredients
+- units_of_measure
+- unit_conversions
+
+### Procurement
+
+- suppliers
+- supplier_products
+- purchase_requisitions
+- purchase_orders
+- goods_receipts
+- supplier_invoices
+
+### Sales
+
+- sales_transactions
+- sales_items
+- payments
+- refunds
+- transaction_adjustments
+
+### Accounting
+
+- chart_of_accounts
+- accounting_periods
+- journal_entries
+- journal_lines
+- ledger_entries
+- trial_balances
+
+### Financial Statements
+
+- financial_statement_versions
+- income_statement_lines
+- balance_sheet_lines
+- cash_flow_lines
+- financial_snapshots
+
+### Assets and Financing
+
+- fixed_assets
+- depreciation_schedules
+- capex_records
+- loans
+- debt_schedules
+- equity_transactions
+
+### Tax
+
+- tax_rules
+- tax_rule_versions
+- tax_calculations
+- tax_liabilities
+- tax_payments
+- tax_reconciliations
+
+### Financial Modeling
+
+- financial_models
+- model_versions
+- model_assumptions
+- forecast_periods
+- calculation_runs
+- formula_registry
+- formula_dependencies
+- model_validation_results
+
+### Investment
+
+- investment_models
+- unit_economics
+- break_even_models
+- valuation_models
+- dcf_periods
+- valuation_results
+
+### Expansion
+
+- expansion_plans
+- expansion_outlets
+- expansion_gates
+- central_kitchens
+- expansion_cash_flows
+- expansion_valuations
+
+### Risk and Simulation
+
+- risk_register
+- risk_actions
+- scenario_definitions
+- scenario_parameters
+- sensitivity_runs
+- stress_test_runs
+- monte_carlo_runs
+- monte_carlo_results
+
+### Governance
+
+- audit_logs
+- approval_records
+- document_attachments
+- notifications
+- report_exports
+
+All tables must have appropriate primary keys, foreign keys, unique constraints, timestamps, indexes, and tenant isolation rules.
+
+Do not create one generic JSON table as a substitute for relational business data.
+
+JSONB may be used for flexible configuration and versioned snapshots where appropriate.
+
+---
+
+# PART V — API SPECIFICATION
+
+## 21. BACKEND API DOMAINS
+
+Use REST APIs with consistent response structures and versioning.
+
+Base path:
+
+/api/v1
+
+### Business
+
+- GET /business
+- POST /business
+- PATCH /business/{id}
+- GET /business/{id}/assumptions
+
+### Feasibility
+
+- GET /feasibility/market-size
+- POST /feasibility/market-size
+- GET /feasibility/customers
+- POST /feasibility/locations
+- GET /feasibility/benchmark
+
+### Commercial
+
+- GET /products
+- POST /products
+- GET /pricing
+- POST /promotions
+- GET /sales/channels
+
+### Operations
+
+- GET /outlets
+- POST /outlets
+- GET /outlets/{id}/performance
+- POST /operations/opening-checklist
+- POST /operations/closing-checklist
+- POST /operations/daily-report
+
+### POS
+
+- POST /transactions
+- GET /transactions
+- GET /transactions/{id}
+- POST /transactions/{id}/refund
+- POST /transactions/{id}/void
+- POST /transactions/reconcile
+
+### Inventory
+
+- GET /inventory
+- POST /inventory/movements
+- POST /inventory/counts
+- POST /inventory/transfers
+- GET /inventory/valuation
+
+### Procurement
+
+- POST /purchase-requisitions
+- POST /purchase-orders
+- POST /goods-receipts
+- GET /suppliers
+
+### Accounting
+
+- GET /accounts
+- POST /journals
+- GET /journals
+- POST /journals/{id}/post
+- GET /general-ledger
+- GET /trial-balance
+
+### Financial Statements
+
+- GET /financial-statements/income-statement
+- GET /financial-statements/balance-sheet
+- GET /financial-statements/cash-flow
+- GET /financial-statements/working-capital
+
+### Tax
+
+- GET /tax/rules
+- POST /tax/calculations
+- GET /tax/payables
+- POST /tax/payments
+- GET /tax/reconciliation
+
+### Financial Modeling
+
+- GET /models
+- POST /models
+- GET /models/{id}
+- POST /models/{id}/calculate
+- POST /models/{id}/scenario
+- GET /models/{id}/results
+
+### Valuation
+
+- POST /valuation/wacc
+- POST /valuation/dcf
+- GET /valuation/results
+
+### Expansion
+
+- GET /expansion/plans
+- POST /expansion/plans
+- POST /expansion/gates/evaluate
+- GET /expansion/consolidated-pnl
+- POST /expansion/valuation
+
+### Risk
+
+- POST /risk/sensitivity
+- POST /risk/stress-test
+- POST /risk/monte-carlo
+- GET /risk/monte-carlo/{run_id}
+
+### Dashboard
+
+- GET /dashboard/executive
+- GET /dashboard/financial
+- GET /dashboard/outlets
+- GET /dashboard/operations
+- GET /dashboard/risk
+
+### Formula Migration
+
+- GET /migration/formulas
+- GET /migration/formulas/{id}
+- POST /migration/formulas/{id}/validate
+- GET /migration/validation-summary
+
+All APIs must implement authorization, validation, error handling, pagination, filtering, and structured logging.
+
+---
+
+# PART VI — CALCULATION ENGINE SPECIFICATION
+
+## 22. FINANCIAL CALCULATION ENGINE
+
+The financial calculation engine is the core of the entire application.
+
+It must be independent from the user interface.
+
+Frontend components must never independently implement authoritative financial calculations.
+
+### Calculation Engine Components
+
+1. Input Resolver.
+2. Assumption Resolver.
+3. Formula Registry.
+4. Dependency Graph.
+5. Calculation Executor.
+6. Financial Period Manager.
+7. Scenario Resolver.
+8. Calculation Version Manager.
+9. Output Registry.
+10. Validation Engine.
+11. Audit Logger.
+
+### Dependency Management
+
+Every calculation must identify:
+
+- Input parameters.
+- Source records.
+- Dependencies.
+- Formula version.
+- Calculation method.
+- Output metric.
+- Result period.
+- Calculation timestamp.
+
+The engine must support dependency-based recalculation.
+
+A change in transactions or AOV must trigger relevant downstream calculations.
+
+The system must not recalculate unrelated domains unnecessarily.
+
+### Calculation Execution
+
+Support:
+
+- Synchronous calculations for small interactive models.
+- Asynchronous calculations for heavy simulations.
+- Batch calculations.
+- Historical recalculations.
+- Scenario calculations.
+- Version comparison.
+- Calculation snapshots.
+
+### Financial Model Versions
+
+Each calculation result must be associated with:
+
+- Organization.
+- Financial model.
+- Model version.
+- Calculation version.
+- Scenario.
+- Period.
+- Input snapshot.
+
+Never overwrite previous certified results without preserving historical versions.
+
+---
+
+# PART VII — FINANCIAL DATA FLOW
+
+## 23. INTEGRATED DATA FLOW
+
+The target business flow is:
+
+BUSINESS CONFIGURATION
+↓
+MARKET FEASIBILITY
+↓
+COMMERCIAL FORECAST
+↓
+OUTLET PLANNING
+↓
+DAILY OPERATIONS
+↓
+POS TRANSACTIONS
+↓
+INVENTORY CONSUMPTION
+↓
+PROCUREMENT AND PAYROLL
+↓
+ACCOUNTING JOURNALS
+↓
+GENERAL LEDGER
+↓
+TRIAL BALANCE
+↓
+FINANCIAL STATEMENTS
+↓
+FINANCIAL ANALYTICS
+↓
+INVESTMENT ANALYSIS
+↓
+EXPANSION DECISION
+↓
+CONSOLIDATED BUSINESS INTELLIGENCE
+
+### Actual vs Forecast
+
+Maintain two separate data contexts.
+
+ACTUAL:
+- POS transactions.
+- Purchase records.
+- Stock movements.
+- Payroll.
+- Expenses.
+- Journal entries.
+- Tax records.
+
+FORECAST:
+- Assumptions.
+- Forecast drivers.
+- Scenario factors.
+- Ramp-up factors.
+- Growth rates.
+- Financial projections.
+
+The system must not overwrite actual financial data with forecast values.
+
+---
+
+# PART VIII — USER EXPERIENCE & DESIGN SYSTEM
+
+## 24. UI/UX DESIGN REQUIREMENTS
+
+Design an enterprise-grade business management application.
+
+Visual direction:
+
+- Modern financial management software.
+- Professional ERP interface.
+- Bloomberg-inspired information density where appropriate.
+- Clean executive dashboard.
+- Strong data hierarchy.
+- Compact but readable tables.
+- Responsive layout.
+- Minimal decorative elements.
+- Consistent visual language.
+
+### Design Principles
+
+1. Information density without visual clutter.
+2. Consistent spacing.
+3. Readable financial numbers.
+4. Clear table hierarchy.
+5. Predictable navigation.
+6. Fast filtering.
+7. Persistent business and outlet context.
+8. Contextual actions.
+9. Clear error states.
+10. Accessible interaction.
+
+### Main Navigation
+
+1. Executive Overview.
+2. Business Strategy.
+3. Feasibility & Market.
+4. Commercial & Sales.
+5. Daily Operations.
+6. Inventory & Procurement.
+7. Workforce Management.
+8. Accounting & Finance.
+9. Financial Statements.
+10. Tax Management.
+11. Investment & Valuation.
+12. Expansion Management.
+13. Scenario & Risk Lab.
+14. Business Intelligence.
+15. Reports & Documents.
+16. Administration.
+
+### Dashboard Requirements
+
+Every dashboard must have:
+
+- Reporting period.
+- Outlet selector.
+- Scenario selector where relevant.
+- Actual / Budget / Forecast selector.
+- KPI cards.
+- Trend charts.
+- Variance analysis.
+- Drill-down.
+- Export capability.
+- Data freshness indicator.
+
+### Table Requirements
+
+- Search.
+- Sorting.
+- Filtering.
+- Pagination.
+- Column selection.
+- Column resizing where appropriate.
+- Export.
+- Row-level action.
+- Bulk action.
+- Empty state.
+- Loading state.
+- Error state.
+
+### Charting
+
+Use Apache ECharts for advanced financial visualization.
+
+Required chart types:
+
+- Line.
+- Bar.
+- Stacked bar.
+- Area.
+- Waterfall.
+- Pie/donut where suitable.
+- Heatmap.
+- Tornado.
+- Scatter.
+- Histogram.
+- Sensitivity matrix.
+- Monte Carlo distribution.
+- Cash flow bridge.
+
+Charts must support period filtering, tooltip, legend, drill-down where relevant, and responsive rendering.
+
+---
+
+# PART IX — AI BUSINESS INTELLIGENCE
+
+## 25. AI BUSINESS COPILOT
+
+The AI assistant must use verified application data.
+
+It must not fabricate financial figures or make unauthorized changes.
+
+### Capabilities
+
+- Explain revenue changes.
+- Explain EBITDA variance.
+- Identify high food cost outlets.
+- Detect unusual expenses.
+- Explain inventory variance.
+- Analyze break-even performance.
+- Evaluate cash buffer.
+- Compare outlets.
+- Explain financial ratios.
+- Summarize stress-test results.
+- Explain Monte Carlo outcomes.
+- Evaluate expansion readiness.
+
+### Required Answer Format
+
+WHAT HAPPENED:
+Describe the observed business result.
+
+WHY IT HAPPENED:
+Identify the relevant drivers.
+
+FINANCIAL IMPACT:
+Quantify the financial consequence.
+
+SO WHAT:
+Explain business implications.
+
+RECOMMENDED ACTION:
+Provide actionable management options.
+
+EXPECTED IMPACT:
+Explain expected effects and relevant assumptions.
+
+### AI Governance
+
+- Read-only by default.
+- Financial source citations.
+- Data period identification.
+- Calculation version identification.
+- No invented data.
+- No automatic journal posting.
+- No automatic tax filing.
+- No unapproved financial model changes.
+- Human approval for consequential actions.
+
+---
+
+# PART X — DEVELOPMENT ROADMAP
+
+## 26. PHASE 1 — WORKBOOK AUDIT & SYSTEM FOUNDATION
+
+Deliverables:
+
+- Complete workbook inventory.
+- Formula inventory.
+- Source cell mapping.
+- Formula dependency map.
+- Database architecture.
+- Authentication.
+- Role-based access.
+- Business configuration.
+- Assumption register.
+- Source registry.
+- Original calculation engine foundation.
+- Model integrity checks.
+
+Acceptance:
+
+All 97 worksheets are accounted for and all detected formulas are registered.
+
+## 27. PHASE 2 — FEASIBILITY & FINANCIAL MODELING
+
+Deliverables:
+
+- Market sizing.
+- Customer model.
+- Revenue forecasting.
+- Product mix.
+- Pricing.
+- Promotion.
+- Channel model.
+- Cost model.
+- Initial investment.
+- Unit economics.
+- Break-even.
+- WACC.
+- FCFF.
+- FCFE.
+- DCF.
+- Enterprise value.
+- Equity value.
+- ROI/ROIC.
+- Financial ratios.
+
+Acceptance:
+
+Original model outputs reconcile against Excel for certified test scenarios.
+
+## 28. PHASE 3 — COMMERCIAL & DAILY OPERATIONS
+
+Deliverables:
+
+- Outlet management.
+- Operating calendar.
+- Capacity.
+- POS.
+- Transaction management.
+- Daily opening and closing.
+- Sales channels.
+- Promotions.
+- Customer management.
+- Operational reports.
+
+Acceptance:
+
+Actual transactions can be entered, stored, queried, and associated with the correct outlet and business period.
+
+## 29. PHASE 4 — INVENTORY & PROCUREMENT
+
+Deliverables:
+
+- Ingredient master.
+- Recipe/BOM.
+- Stock movement.
+- Inventory count.
+- Procurement.
+- Goods receiving.
+- Waste management.
+- Food cost calculation.
+- Inventory reconciliation.
+
+Acceptance:
+
+Sales consumption, stock movements, and inventory balances reconcile according to documented operational rules.
+
+## 30. PHASE 5 — ACCOUNTING, TAX & FINANCIAL CONTROL
+
+Deliverables:
+
+- Chart of Accounts.
+- General Journal.
+- General Ledger.
+- Trial Balance.
+- Income Statement.
+- Balance Sheet.
+- Cash Flow.
+- Working Capital.
+- CapEx.
+- Depreciation.
+- Debt.
+- Equity.
+- Tax engine.
+- Tax reconciliation.
+
+Acceptance:
+
+Posted journal entries balance, financial statements reconcile, and tax calculations have verified applicability status.
+
+## 31. PHASE 6 — BUSINESS INTELLIGENCE
+
+Deliverables:
+
+- Executive Dashboard.
+- Financial Dashboard.
+- Outlet Scorecard.
+- KPI framework.
+- Actual vs Budget vs Forecast.
+- Variance analysis.
+- Management reporting.
+- AI Business Copilot foundation.
+
+Acceptance:
+
+Dashboard values are sourced from the authoritative calculation and reporting services.
+
+## 32. PHASE 7 — SCENARIO, RISK & EXPANSION
+
+Deliverables:
+
+- Scenario engine.
+- Sensitivity analysis.
+- Stress testing.
+- Monte Carlo.
+- Risk register.
+- Expansion plan.
+- New outlet CapEx.
+- Ramp-up.
+- Multi-outlet P&L.
+- Central kitchen.
+- Expansion cash flow.
+- Expansion valuation.
+
+Acceptance:
+
+The system can execute and compare multiple scenarios without changing actual records or overwriting original model results.
+
+## 33. PHASE 8 — PRODUCTION HARDENING
+
+Deliverables:
+
+- Security audit.
+- Data isolation.
+- Backup and recovery.
+- Performance testing.
+- Error monitoring.
+- Audit logs.
+- Approval workflow.
+- Migration reconciliation.
+- Production deployment.
+- User acceptance testing.
+- Technical documentation.
+
+Acceptance:
+
+All critical end-to-end workflows are tested, documented, and approved.
+
+---
+
+# PART XI — TESTING & QUALITY ASSURANCE
+
+## 34. FORMULA-LEVEL TESTING
+
+Every migrated formula must be tested.
+
+Test types:
+
+1. Unit testing.
+2. Formula equivalence testing.
+3. Dependency testing.
+4. Cross-sheet reconciliation.
+5. Scenario testing.
+6. Edge-case testing.
+7. Regression testing.
+8. Historical result comparison.
+
+### Golden Test Cases
+
+Create controlled input sets for:
+
+- Base case.
+- Upside.
+- Downside.
+- Stress.
+- Single outlet.
+- Five outlets.
+- Additional outlets.
+- Central kitchen active.
+- Central kitchen inactive.
+- Debt-funded expansion.
+- Equity-funded expansion.
+- Tax eligibility verified.
+- Tax eligibility pending.
+
+### Reconciliation Tests
+
+Revenue Build = Income Statement Revenue.
+
+COGS Model = Income Statement COGS.
+
+Opex Model = Income Statement Opex.
+
+Cash Flow Closing Cash = Balance Sheet Cash.
+
+Debt Schedule Closing Debt = Balance Sheet Debt.
+
+Inventory Roll-forward = Closing Inventory.
+
+Journal Debit = Journal Credit.
+
+Trial Balance Debit = Trial Balance Credit.
+
+Tax Payable = Tax Liability Records.
+
+DCF Enterprise Value = Enterprise Value Bridge.
+
+All differences must be explained.
+
+### Regression Testing
+
+Any change to a calculation function must trigger tests for all affected dependencies.
+
+Do not release an improved calculation version when it causes unexplained regression in the Original Model.
+
+---
+
+# PART XII — ACCEPTANCE CRITERIA
+
+## 35. GLOBAL DEFINITION OF DONE
+
+A module is not complete merely because a frontend page exists.
+
+Each module must have:
+
+- Complete UI.
+- Working backend.
+- Correct database persistence.
+- Input validation.
+- API authorization.
+- Business logic.
+- Calculation logic where applicable.
+- Error handling.
+- Audit trail.
+- Loading state.
+- Empty state.
+- Unit tests.
+- Integration tests.
+- Regression tests.
+- Documentation.
+- Formula validation where applicable.
+
+### Project-wide Acceptance
+
+- 97/97 source worksheets mapped.
+- 3,854/3,854 detected formulas inventoried.
+- Every formula assigned a migration status.
+- Original model reproducible.
+- Improved model separately versioned.
+- Actual and forecast data separated.
+- Double-entry accounting operational.
+- Financial statements reconciled.
+- Outlet-level reporting functional.
+- Multi-outlet consolidation functional.
+- Monte Carlo executable.
+- Tax applicability verification functional.
+- Role-based access functional.
+- Audit logging functional.
+- No critical workflow based on dummy data.
+- No placeholder calculation represented as verified actual performance.
+
+---
+
+# PART XIII — MASTER DEVELOPMENT PROMPT
+
+## 36. PRIMARY INSTRUCTION TO AI CODING AGENT
+
+You are acting as a combined:
+
+- Enterprise Software Architect.
+- Senior Full-Stack Engineer.
+- Python Financial Modeling Engineer.
+- Financial Planning & Analysis Specialist.
+- Accounting Systems Architect.
+- Restaurant Operations Systems Analyst.
+- Database Architect.
+- Business Intelligence Developer.
+- QA and Financial Model Validation Engineer.
+
+Your assignment is to transform the provided Excel workbook into a complete, fully integrated, production-grade web application.
+
+The authoritative source workbook is:
+
+UMKM_QSR_Integrated_Business_Financial_Model.xlsx
+
+The application must preserve all 97 worksheets and migrate all 3,854 detected formulas.
+
+### NON-NEGOTIABLE REQUIREMENTS
+
+1. Do not omit any worksheet.
+2. Do not omit any business module.
+3. Do not simplify financial formulas without documentation.
+4. Do not silently change the source calculation methodology.
+5. Do not replace financial calculations with dummy values.
+6. Do not hardcode outlet count to five.
+7. Do not mix actual and forecast records.
+8. Do not build disconnected modules.
+9. Do not create frontend-only calculations as authoritative results.
+10. Do not generate financial reports from inconsistent data sources.
+11. Do not automatically assume tax applicability.
+12. Do not treat illustrative source values as verified actual data.
+13. Do not mark a formula verified without test evidence.
+14. Do not claim a feature is complete when it is only a visual mockup.
+15. Do not overwrite original model versions.
+
+### REQUIRED DEVELOPMENT APPROACH
+
+First inspect the existing project repository and deployment configuration.
+
+Identify:
+
+- Existing frontend.
+- Existing backend.
+- Existing database.
+- Existing authentication.
+- Existing API.
+- Existing financial calculation logic.
+- Existing components.
+- Existing routes.
+- Existing environment variables.
+- Existing deployment configuration.
+
+Do not replace working systems unnecessarily.
+
+Prepare a technical gap analysis.
+
+Then establish:
+
+1. Workbook migration inventory.
+2. Database architecture.
+3. Formula registry.
+4. Calculation engine.
+5. API architecture.
+6. User role architecture.
+7. UI navigation.
+8. Development roadmap.
+9. Testing strategy.
+
+Implement incrementally.
+
+For each phase:
+
+- Explain what will be implemented.
+- Identify source worksheets.
+- Identify affected database entities.
+- Identify APIs.
+- Identify calculation functions.
+- Implement frontend.
+- Implement backend.
+- Implement database migrations.
+- Implement tests.
+- Run validation.
+- Report completion status.
+
+### REQUIRED PROGRESS REPORT
+
+For each phase, produce:
+
+PHASE:
+MODULE:
+SOURCE WORKSHEETS:
+FORMULAS IDENTIFIED:
+FORMULAS IMPLEMENTED:
+FORMULAS VERIFIED:
+DATABASE STATUS:
+BACKEND STATUS:
+FRONTEND STATUS:
+INTEGRATION STATUS:
+TEST RESULTS:
+KNOWN ISSUES:
+REMAINING TASKS:
+COMPLETION STATUS:
+
+Never report 100% completion when any required component is missing.
+
+---
+
+# PART XIV — REPOSITORY STRUCTURE
+
+## 37. RECOMMENDED PROJECT STRUCTURE
+
+Use a clean and maintainable architecture.
+
+### Frontend
+
+```text
+frontend/
+  src/
+    app/
+      dashboard/
+      strategy/
+      feasibility/
+      commercial/
+      operations/
+      inventory/
+      workforce/
+      accounting/
+      financial-statements/
+      tax/
+      investment/
+      expansion/
+      risk-lab/
+      reports/
+      administration/
+
+    components/
+      ui/
+      layout/
+      dashboard/
+      tables/
+      charts/
+      forms/
+      financial/
+      operations/
+      accounting/
+
+    features/
+      business/
+      market/
+      sales/
+      outlets/
+      inventory/
+      procurement/
+      accounting/
+      finance/
+      tax/
+      valuation/
+      expansion/
+      risk/
+
+    hooks/
+    lib/
+    services/
+    types/
+    schemas/
+```
+
+### Backend
+
+```text
+backend/
+  app/
+    main.py
+
+    api/
+      v1/
+        business.py
+        feasibility.py
+        commercial.py
+        outlets.py
+        operations.py
+        inventory.py
+        procurement.py
+        transactions.py
+        accounting.py
+        financial_statements.py
+        tax.py
+        modeling.py
+        valuation.py
+        expansion.py
+        risk.py
+        dashboard.py
+        migration.py
+
+    core/
+      config.py
+      security.py
+      permissions.py
+      logging.py
+
+    database/
+      session.py
+      base.py
+      migrations/
+
+    models/
+      organization.py
+      business.py
+      outlet.py
+      transaction.py
+      inventory.py
+      accounting.py
+      finance.py
+      tax.py
+      expansion.py
+      risk.py
+
+    schemas/
+    repositories/
+    services/
+
+    calculation_engine/
+      registry/
+      dependencies/
+      original_model/
+      improved_model/
+      financial/
+      revenue/
+      cost/
+      accounting/
+      valuation/
+      tax/
+      expansion/
+      scenarios/
+      monte_carlo/
+      validation/
+
+    workers/
+    tests/
+      unit/
+      integration/
+      reconciliation/
+      regression/
+```
+
+### Database Migration
+
+Every schema change must use version-controlled migrations.
+
+Never modify production database structure manually without a migration record.
+
+---
+
+# PART XV — FIRST DEVELOPMENT TASK
+
+## 38. SPRINT 0: COMPLETE WORKBOOK DISCOVERY & FORMULA AUDIT
+
+Before implementing all application modules, execute this task.
+
+### Task 1 — Workbook Inventory
+
+Read the original Excel file programmatically.
+
+Extract:
+
+- Worksheet names.
+- Worksheet dimensions.
+- Non-empty cell counts.
+- Formula counts.
+- Formula expressions.
+- Formula cached values.
+- Named ranges.
+- Merged cells.
+- Data validations.
+- Defined names.
+- Hidden rows and columns.
+- Tables.
+- Charts.
+- External references.
+- Cross-sheet dependencies.
+
+### Task 2 — Formula Registry
+
+Generate a complete inventory of all detected formulas.
+
+Each formula must include:
+
+- Source sheet.
+- Source cell.
+- Formula.
+- Referenced cells.
+- Referenced worksheets.
+- Formula category.
+- Dependency count.
+- Migration status.
+
+### Task 3 — Dependency Mapping
+
+Build a directed graph representing formula dependencies.
+
+Identify:
+
+- Upstream inputs.
+- Intermediate calculations.
+- Downstream outputs.
+- Circular dependencies.
+- Broken references.
+- Unused formulas.
+- Hardcoded constants embedded in formulas.
+
+### Task 4 — Source Classification
+
+Classify all source values:
+
+- INPUT.
+- ASSUMPTION.
+- SOURCE-DERIVED.
+- DERIVED.
+- PROXY.
+- ILLUSTRATIVE.
+- PLACEHOLDER.
+- VERIFIED.
+
+Do not automatically change classifications.
+
+### Task 5 — Model Output Baseline
+
+Extract baseline outputs for all available scenarios.
+
+Create reproducible input snapshots.
+
+### Task 6 — Migration Gap Report
+
+Produce:
+
+- Worksheet mapping report.
+- Formula coverage report.
+- Dependency report.
+- Data quality report.
+- Calculation gap report.
+- Validation plan.
+- Recommended migration sequence.
+
+### Task 7 — Approval Gate
+
+Do not proceed to large-scale calculation refactoring until the source inventory, formula registry, and migration plan are available.
+
+---
+
+# PART XVI — FINAL EXECUTION COMMAND
+
+## 39. IMPLEMENT THE COMPLETE PLATFORM
+
+Begin by auditing the uploaded workbook and the existing software repository.
+
+Do not start by creating a generic dashboard.
+
+Start with the original workbook's actual structure, formulas, dependencies, input parameters, and output relationships.
+
+Then build the system according to this PRD.
+
+The finished application must be capable of supporting the complete QSR business lifecycle:
+
+FEASIBILITY → INVESTMENT → PRE-OPENING → DAILY OPERATIONS → SALES → INVENTORY → PROCUREMENT → ACCOUNTING → FINANCIAL REPORTING → PERFORMANCE ANALYSIS → RISK MANAGEMENT → EXPANSION → CONSOLIDATED BUSINESS MANAGEMENT.
+
+Preserve all original model capabilities.
+
+Maintain the Original and Improved calculation versions.
+
+Integrate operational actuals with the financial model.
+
+Ensure all modules share the same business database and financial calculation architecture.
+
+Use production-grade engineering practices.
+
+Prioritize data integrity, financial accuracy, traceability, security, maintainability, and operational usability.
+
+The objective is not to create a website that looks like the Excel workbook.
+
+The objective is to transform the workbook into a complete, integrated Business Operating & Financial Intelligence Platform.
+
+**END OF MASTER PRD & DEVELOPMENT SPECIFICATION.**

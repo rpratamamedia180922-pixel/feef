@@ -1,0 +1,6 @@
+{
+  "name": "NusaQSR Intelligence — Integrated Business & Financial Platform",
+  "description": "Integrated Business Operating & Financial Intelligence Platform transforming the 97-worksheet UMKM QSR Financial Model into a full-stack ERP, FP&A, double-entry accounting, tax compliance, valuation, and multi-outlet expansion system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
