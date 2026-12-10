@@ -20,11 +20,16 @@ import { BusinessLogicWorkflowView } from './views/BusinessLogicWorkflowView';
 import { StrategyFoundationView } from './views/StrategyFoundationView';
 import { FeasibilityMarketView } from './views/FeasibilityMarketView';
 import { CommercialSalesView } from './views/CommercialSalesView';
+import { CrmLoyaltyView } from './views/CrmLoyaltyView';
 import { OperationsPosView } from './views/OperationsPosView';
+import { AdvancedPosView } from './views/AdvancedPosView';
+import { KitchenDisplayView } from './views/KitchenDisplayView';
 import { InventoryProcurementView } from './views/InventoryProcurementView';
+import { ProcurementCenterView } from './views/ProcurementCenterView';
 import { CostMarginEngineView } from './views/CostMarginEngineView';
 import { WorkforceManagementView } from './views/WorkforceManagementView';
 import { AccountingFinanceView } from './views/AccountingFinanceView';
+import { FinanceControlTowerView } from './views/FinanceControlTowerView';
 import { FinancialStatementsView } from './views/FinancialStatementsView';
 import { CapitalManagementView } from './views/CapitalManagementView';
 import { TaxManagementView } from './views/TaxManagementView';
@@ -32,6 +37,7 @@ import { InvestmentValuationView } from './views/InvestmentValuationView';
 import { ExpansionManagementView } from './views/ExpansionManagementView';
 import { ScenarioRiskLabView } from './views/ScenarioRiskLabView';
 import { BusinessIntelligenceView } from './views/BusinessIntelligenceView';
+import { BiControlTowerView } from './views/BiControlTowerView';
 import { ReportsDocumentsView } from './views/ReportsDocumentsView';
 import { SyntheticDataCenterView } from './views/SyntheticDataCenterView';
 import { AdministrationView } from './views/AdministrationView';
@@ -39,12 +45,16 @@ import {
   Activity,
   BarChart3,
   BookOpen,
+  BrainCircuit,
   Building2,
   Calculator,
   Compass,
+  CreditCard,
   Database,
   FileSpreadsheet,
+  Flame,
   GitBranch,
+  HeartHandshake,
   Landmark,
   LayoutDashboard,
   Menu,
@@ -57,6 +67,7 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   Sun,
+  Truck,
   Users,
   Workflow,
   X,
@@ -90,16 +101,21 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Commercial & Operations',
     items: [
       { id: 'commercial', label: '03 · Commercial & Sales', icon: ShoppingBag },
+      { id: 'crm', label: '03B · CRM & Loyalty', icon: HeartHandshake },
       { id: 'operations', label: '04 · Daily Operations', icon: Receipt },
+      { id: 'pos', label: '04B · POS & Order System', icon: CreditCard },
+      { id: 'kds', label: '04C · Kitchen & Production', icon: Flame },
       { id: 'inventory', label: '05 · Inventory & Supply', icon: Package },
+      { id: 'procurement', label: '05B · Procurement & Suppliers', icon: Truck },
       { id: 'costengine', label: '06 · Cost & Margin Engine', icon: Calculator },
-      { id: 'workforce', label: '04D · Workforce & Payroll', icon: Users },
+      { id: 'workforce', label: '04D · HRIS & Workforce', icon: Users },
     ],
   },
   {
     title: 'Finance, Capital & Valuation',
     items: [
       { id: 'accounting', label: '07 · Accounting & GL', icon: BookOpen },
+      { id: 'finance', label: '07B · Enterprise Finance Control', icon: Landmark },
       { id: 'statements', label: '08 · Financial Statements', icon: Landmark },
       { id: 'capital', label: '09 · CapEx, Debt & Equity', icon: Building2 },
       { id: 'tax', label: '10 · Tax Management', icon: Scale },
@@ -112,6 +128,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'expansion', label: '12 · Expansion Mgmt', icon: GitBranch },
       { id: 'risk', label: '13 · Scenario & Risk Lab', icon: Activity },
       { id: 'bi', label: '14 · Business Intelligence', icon: Building2 },
+      { id: 'bi_control', label: '14B · AI Intelligence Tower', icon: BrainCircuit },
       { id: 'reports', label: '14D · Reports & Exports', icon: FileSpreadsheet },
     ],
   },
@@ -570,19 +587,71 @@ export default function App() {
               )}
               {activeNav === 'feasibility' && <FeasibilityMarketView darkMode={darkMode} />}
               {activeNav === 'commercial' && <CommercialSalesView darkMode={darkMode} onChanged={fetchAll} />}
+              {activeNav === 'crm' && (
+                <CrmLoyaltyView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
+              )}
               {activeNav === 'operations' && (
                 <OperationsPosView outlets={ctx.outlets} darkMode={darkMode} onChanged={fetchAll} />
               )}
+              {activeNav === 'pos' && (
+                <AdvancedPosView
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                  onNavigateAdminOrSynthetic={() => setActiveNav('synthetic')}
+                />
+              )}
+              {activeNav === 'kds' && (
+                <KitchenDisplayView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                  onNavigateAdminOrSynthetic={() => setActiveNav('synthetic')}
+                />
+              )}
               {activeNav === 'inventory' && (
                 <InventoryProcurementView outlets={ctx.outlets} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'procurement' && (
+                <ProcurementCenterView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
               )}
               {activeNav === 'costengine' && (
                 <CostMarginEngineView data={modelData} darkMode={darkMode} onChanged={fetchAll} />
               )}
               {activeNav === 'workforce' && (
-                <WorkforceManagementView outlets={ctx.outlets} darkMode={darkMode} onChanged={fetchAll} />
+                <WorkforceManagementView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
               )}
               {activeNav === 'accounting' && <AccountingFinanceView darkMode={darkMode} onChanged={fetchAll} />}
+              {activeNav === 'finance' && (
+                <FinanceControlTowerView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  version={version}
+                  scenario={scenario}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
+              )}
               {activeNav === 'statements' && (
                 <FinancialStatementsView data={modelData} outlets={ctx.outlets} darkMode={darkMode} onChanged={fetchAll} />
               )}
@@ -606,6 +675,17 @@ export default function App() {
               )}
               {activeNav === 'risk' && <ScenarioRiskLabView darkMode={darkMode} onChanged={fetchAll} />}
               {activeNav === 'bi' && <BusinessIntelligenceView data={modelData} darkMode={darkMode} onChanged={fetchAll} />}
+              {activeNav === 'bi_control' && (
+                <BiControlTowerView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  version={version}
+                  scenario={scenario}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
+              )}
               {activeNav === 'reports' && <ReportsDocumentsView data={modelData} />}
               {activeNav === 'synthetic' && (
                 <SyntheticDataCenterView

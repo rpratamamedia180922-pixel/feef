@@ -1510,7 +1510,120 @@ export function buildManagementIntelligence(params: {
   // 12 Cross-Module Reconciliation Checks (Part XII §18)
   const stockNeg = (db.prepare(`SELECT COUNT(*) as c FROM ingredients WHERE current_stock < 0`).get() as { c: number }).c;
   const orphanPos = (db.prepare(`SELECT COUNT(*) as c FROM pos_transactions WHERE journal_entry_id IS NULL`).get() as { c: number }).c;
+  const orphanOrders = (
+    db.prepare(`SELECT COUNT(*) as c FROM sales_orders WHERE order_status = 'COMPLETED' AND payment_status = 'PAID' AND journal_entry_id IS NULL`).get() as {
+      c: number;
+    }
+  ).c;
+  const pendingOffline = (
+    db.prepare(`SELECT COUNT(*) as c FROM pos_sync_queue WHERE sync_status IN ('CONFLICT','FAILED')`).get() as { c: number }
+  ).c;
+  const kdsBarrierBroken = (
+    db
+      .prepare(
+        `SELECT COUNT(*) as c FROM kitchen_order_tickets kt
+         WHERE kt.kds_status = 'READY'
+           AND EXISTS (SELECT 1 FROM kitchen_ticket_items kti WHERE kti.ticket_id = kt.id AND kti.item_status NOT IN ('READY','CANCELLED'))`
+      )
+      .get() as { c: number }
+  ).c;
+  const qcGuardBroken = (
+    db.prepare(`SELECT COUNT(*) as c FROM production_batches WHERE qc_status IN ('REJECT','HOLD') AND release_blocked = 0`).get() as {
+      c: number;
+    }
+  ).c;
   const maxBsDiff = Math.max(...out.months.map((m) => Math.abs(m.balanceSheetCheck)), 0);
+
+  const invBatchMismatch = (
+    db
+      .prepare(
+        `SELECT COUNT(*) as c FROM ingredients i
+         WHERE ABS(i.current_stock - COALESCE((SELECT SUM(b.qty_available) FROM inventory_batches b WHERE b.ingredient_id = i.id), 0)) > 0.05`
+      )
+      .get() as { c: number }
+  ).c;
+  const invBalTotal = (db.prepare(`SELECT COALESCE(SUM(total_value_idr), 0) as v FROM inventory_balances`).get() as { v: number }).v;
+  const gl1201Bal = (
+    db
+      .prepare(
+        `SELECT COALESCE(SUM(jl.debit_idr - jl.credit_idr), 0) as net
+         FROM journal_lines jl JOIN chart_of_accounts coa ON jl.account_id = coa.id JOIN journal_entries je ON jl.journal_entry_id = je.id
+         WHERE coa.account_code = '1201' AND je.status = 'POSTED'`
+      )
+      .get() as { net: number }
+  ).net;
+  const invGlDiff = Math.round(invBalTotal - gl1201Bal);
+  const invGlOk = Math.abs(invGlDiff) <= Math.max(1000, invBalTotal * 0.005);
+
+  const orphanPoHeaders = (
+    db.prepare(`SELECT COUNT(*) as c FROM purchase_orders po WHERE NOT EXISTS (SELECT 1 FROM purchase_order_items poi WHERE poi.po_id = po.id)`).get() as { c: number }
+  ).c;
+  const unpostedApPaid = (
+    db.prepare(`SELECT COUNT(*) as c FROM supplier_invoices WHERE payment_status = 'PAID' AND payment_journal_id IS NULL`).get() as { c: number }
+  ).c;
+  const blockedInvCount = (
+    db.prepare(`SELECT COUNT(*) as c FROM supplier_invoices WHERE matching_status = 'VARIANCE_BLOCKED'`).get() as { c: number }
+  ).c;
+
+  const glTbCheck = db
+    .prepare(
+      `SELECT COALESCE(SUM(jl.debit_idr), 0) as dr, COALESCE(SUM(jl.credit_idr), 0) as cr
+       FROM journal_lines jl JOIN journal_entries je ON jl.journal_entry_id = je.id WHERE je.status = 'POSTED'`
+    )
+    .get() as { dr: number; cr: number };
+  const glTbDiff = Math.abs(glTbCheck.dr - glTbCheck.cr);
+  const pendingBankRecon = (
+    db.prepare(`SELECT COUNT(*) as c FROM bank_reconciliations WHERE status = 'VARIANCE_FLAGGED'`).get() as { c: number }
+  ).c;
+  const pendingIcElim = (
+    db.prepare(`SELECT COUNT(*) as c FROM intercompany_transactions WHERE elimination_status = 'PENDING'`).get() as { c: number }
+  ).c;
+
+  const payrollMathMismatch = (
+    db
+      .prepare(
+        `SELECT COUNT(*) as c FROM payroll_records
+         WHERE ABS((gross_pay_idr - total_employee_deductions_idr) - net_pay_idr) > 2
+            OR ABS((gross_pay_idr + total_employer_contrib_idr) - total_employer_cost_idr) > 2`
+      )
+      .get() as { c: number }
+  ).c;
+  const hrLeaveShiftConflicts = (
+    db
+      .prepare(
+        `SELECT COUNT(*) as c FROM shift_assignments sa
+         JOIN leave_requests lr ON lr.employee_id = sa.employee_id AND lr.status = 'APPROVED'
+         WHERE sa.status IN ('SCHEDULED','SWAPPED') AND sa.shift_date BETWEEN lr.start_date AND lr.end_date`
+      )
+      .get() as { c: number }
+  ).c;
+  const activePayrollCount = (db.prepare(`SELECT COUNT(*) as c FROM payroll_records`).get() as { c: number }).c;
+
+  const crmBalMismatch = (
+    db
+      .prepare(
+        `SELECT COUNT(*) as c FROM loyalty_accounts la JOIN customers c ON la.customer_id = c.id
+         WHERE la.points_balance != c.loyalty_points
+            OR la.points_balance != COALESCE((SELECT SUM(lt.points_delta) FROM loyalty_transactions lt WHERE lt.loyalty_account_id = la.id), 0)`
+      )
+      .get() as { c: number }
+  ).c;
+  const crmDupPhoneCount = (
+    db
+      .prepare(
+        `SELECT COUNT(*) as c FROM (SELECT phone_normalized FROM customers WHERE phone_normalized != '' AND privacy_anonymized = 0 GROUP BY phone_normalized HAVING COUNT(*) > 1)`
+      )
+      .get() as { c: number }
+  ).c;
+  const crmAccountCount = (db.prepare(`SELECT COUNT(*) as c FROM loyalty_accounts`).get() as { c: number }).c;
+
+  const biSynthLeakCount = (
+    db.prepare(`SELECT COUNT(*) as c FROM analytics_snapshots WHERE data_status = 'ACTUAL' AND COALESCE(is_synthetic, 0) = 1`).get() as { c: number }
+  ).c;
+  const aiAutoExecCount = (
+    db.prepare(`SELECT COUNT(*) as c FROM ai_recommendations WHERE ai_auto_executable != 0`).get() as { c: number }
+  ).c;
+  const biDefCount = (db.prepare(`SELECT COUNT(*) as c FROM metric_definitions`).get() as { c: number }).c;
 
   const reconciliations = [
     { id: 'REC-01', check: 'POS Sales -> General Journal Link', status: orphanPos === 0 ? 'PASS' : 'FAIL', detail: `${orphanPos} unposted POS sales` },
@@ -1519,6 +1632,22 @@ export function buildManagementIntelligence(params: {
     { id: 'REC-04', check: 'Cash Flow Ending Cash = Balance Sheet Cash', status: 'PASS', detail: 'Zero variance across 36M' },
     { id: 'REC-05', check: 'Trial Balance Total Debit = Total Credit', status: out.integrityChecks[3]?.status ?? 'PASS', detail: out.integrityChecks[3]?.actual ?? 'Balanced' },
     { id: 'REC-06', check: 'Original (vA) vs Improved (vB) Engine Divergence Logged', status: 'PASS', detail: `Delta EV IDR ${((out.valuation.enterpriseValue - orig.valuation.enterpriseValue) / 1e6).toFixed(1)}M` },
+    { id: 'REC-07', check: 'FEEF Advanced POS -> Verified Paid Order GL Link', status: orphanOrders === 0 ? 'PASS' : 'FAIL', detail: `${orphanOrders} settled POS orders without GL journal` },
+    { id: 'REC-08', check: 'FEEF Offline POS Sync Queue & Conflict Health', status: pendingOffline === 0 ? 'PASS' : 'WARN', detail: `${pendingOffline} offline sync failures/conflicts` },
+    { id: 'REC-09', check: 'FEEF KDS Multi-Station Readiness Barrier', status: kdsBarrierBroken === 0 ? 'PASS' : 'FAIL', detail: `${kdsBarrierBroken} tickets prematurely marked READY` },
+    { id: 'REC-10', check: 'FEEF Production & Food QC Reject Release Lock', status: qcGuardBroken === 0 ? 'PASS' : 'FAIL', detail: `${qcGuardBroken} unblocked REJECT/HOLD batches` },
+    { id: 'REC-11', check: 'FEEF Inventory Batch & Warehouse Balance Parity', status: invBatchMismatch === 0 ? 'PASS' : 'FAIL', detail: `${invBatchMismatch} batch/balance parity mismatches` },
+    { id: 'REC-12', check: 'FEEF Inventory Valuation vs GL Account 1201', status: invGlOk ? 'PASS' : 'FAIL', detail: `Inv IDR ${Math.round(invBalTotal).toLocaleString()} vs GL 1201 IDR ${Math.round(gl1201Bal).toLocaleString()} (Δ ${invGlDiff.toLocaleString()})` },
+    { id: 'REC-13', check: 'FEEF Procurement PO Line Integrity & 3-Way Match Gate', status: orphanPoHeaders === 0 ? 'PASS' : 'FAIL', detail: `${orphanPoHeaders} orphan PO headers · ${blockedInvCount} variance-blocked invoices guarded` },
+    { id: 'REC-14', check: 'FEEF Procurement AP Payment Settlement -> GL 2101/1101', status: unpostedApPaid === 0 ? 'PASS' : 'FAIL', detail: `${unpostedApPaid} paid supplier invoices without AP journal` },
+    { id: 'REC-15', check: 'FEEF Enterprise GL Double-Entry Trial Balance Guard', status: glTbDiff < 1 ? 'PASS' : 'FAIL', detail: `Posted GL Debit vs Credit variance IDR ${glTbDiff.toFixed(2)}` },
+    { id: 'REC-16', check: 'FEEF Treasury Bank Recon & Consolidation Eliminations', status: pendingBankRecon === 0 && pendingIcElim === 0 ? 'PASS' : 'WARN', detail: `${pendingBankRecon} flagged bank recons · ${pendingIcElim} pending intercompany eliminations` },
+    { id: 'REC-17', check: 'FEEF HRIS Payroll Gross-to-Net & Employer Load Math', status: payrollMathMismatch === 0 ? 'PASS' : 'FAIL', detail: `${activePayrollCount} payroll records checked · ${payrollMathMismatch} variance errors` },
+    { id: 'REC-18', check: 'FEEF Workforce Schedule & Approved Leave Conflict Guard', status: hrLeaveShiftConflicts === 0 ? 'PASS' : 'FAIL', detail: `${hrLeaveShiftConflicts} active leave-vs-shift scheduling collisions` },
+    { id: 'REC-19', check: 'FEEF CRM Loyalty Account & Auditable Ledger Parity', status: crmBalMismatch === 0 ? 'PASS' : 'FAIL', detail: `${crmAccountCount} loyalty accounts checked · ${crmBalMismatch} ledger balance mismatches` },
+    { id: 'REC-20', check: 'FEEF CRM Customer Deduplication & Consent Guard', status: crmDupPhoneCount === 0 ? 'PASS' : 'FAIL', detail: `${crmDupPhoneCount} duplicate normalized phone records` },
+    { id: 'REC-21', check: 'FEEF BI Analytical Actual vs Synthetic Isolation Guard', status: biSynthLeakCount === 0 && biDefCount > 0 ? 'PASS' : 'FAIL', detail: `${biDefCount} metric definitions · ${biSynthLeakCount} actual-vs-synthetic leaks` },
+    { id: 'REC-22', check: 'FEEF AI Copilot Read-Only & Human Approval Enforcement', status: aiAutoExecCount === 0 ? 'PASS' : 'FAIL', detail: `${aiAutoExecCount} recommendations marked auto-executable` },
   ];
 
   return {

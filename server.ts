@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import http from 'http';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -21,6 +22,29 @@ import {
   type ScenarioType,
 } from './server/calculationEngine.ts';
 import {
+  registerOrDeduplicateCustomer,
+  getCustomer360,
+  exportCustomerDataPortability,
+  anonymizeCustomerPii,
+  adjustOrBonusLoyaltyPoints,
+  redeemLoyaltyReward,
+  createPromotionCampaign,
+  decidePromotionCampaign,
+  issueCustomerVoucher,
+  evaluatePromotionsAndVoucher,
+  recomputeRfmSegments,
+  updateSegmentRule,
+  submitCustomerFeedback,
+  createCustomerComplaint,
+  resolveCustomerComplaint,
+  updateCustomerConsent,
+  testCommProvider,
+  dispatchMarketingCampaign,
+  getCrmOverview,
+  getCrmModuleHealth,
+  runCrmAcceptanceSuite,
+} from './server/crmEngine.ts';
+import {
   auditApplicationSchema,
   startSyntheticGeneration,
   getSyntheticJob,
@@ -36,6 +60,160 @@ import {
   type SyntheticDomain,
   type SyntheticScenario,
 } from './server/syntheticEngine.ts';
+import {
+  getPosCatalog,
+  getPosSettings,
+  openPosSession,
+  recordSessionCashMovement,
+  closePosSession,
+  getOrderDetails,
+  createOrder,
+  resumeHeldOrder,
+  processOrderPayments,
+  transitionOrderStatus,
+  voidUnpaidOrder,
+  refundOrCancelPaidOrder,
+  issueOrReprintReceipt,
+  syncOfflineOrderBatch,
+  getPosAnalytics,
+  getPosModuleHealth,
+  runPosAcceptanceSuite,
+  type OrderStatus,
+} from './server/posEngine.ts';
+import { attachKdsWebSocketServer } from './server/kdsRealtime.ts';
+import {
+  getKdsCommandOverview,
+  getTicketDetails,
+  syncPosOrderToKitchen,
+  transitionKitchenTicket,
+  transitionTicketItem,
+  flagTicketDelay,
+  reportOrClearIngredientOutage,
+  updateKitchenStation,
+  upsertPrepTimeStandard,
+  getProductionDashboard,
+  createProductionOrder,
+  startProductionBatchAndConsume,
+  completeProductionBatch,
+  releaseOrSellBatchGuard,
+  getQcDashboard,
+  recordQcInspection,
+  recordFoodTemperatureLog,
+  getKdsModuleHealth,
+  runKdsAcceptanceSuite,
+} from './server/kdsEngine.ts';
+import {
+  getValuationConfig,
+  updateValuationConfig,
+  resolveWarehouseForOutlet,
+  runExpirySweep,
+  simulateBatchPicking,
+  postInventoryMovement,
+  createWarehouse,
+  createWarehouseLocation,
+  createStockTransfer,
+  transitionStockTransfer,
+  updateBatchStatusOrRecall,
+  lookupBarcodeOrQr,
+  createStockCount,
+  recordStockCountLine,
+  transitionStockCount,
+  recordWasteItem,
+  approveOrRejectWaste,
+  getReorderRecommendations,
+  triggerAutoPurchaseRequisition,
+  getInventoryValuationReport,
+  getTheoreticalVsActualReport,
+  getWarehouseControlOverview,
+  getWarehouseModuleHealth,
+  runInventoryAcceptanceSuite,
+  type MovementType,
+  type ValuationMethod,
+  type PickingRule,
+} from './server/inventoryEngine.ts';
+import {
+  getProcurementOverview,
+  getProcurementConfig,
+  updateProcurementConfig,
+  createSupplier,
+  updateSupplierBankOrProfile,
+  createPurchaseRequisition,
+  decidePurchaseRequisition,
+  createRfq,
+  submitSupplierQuotation,
+  awardQuotationToPurchaseOrder,
+  createPurchaseOrder,
+  approvePurchaseOrder,
+  revisePurchaseOrder,
+  cancelPurchaseOrder,
+  receiveGoodsGrn,
+  submitAndMatchSupplierInvoice,
+  approveAndPaySupplierInvoice,
+  logSupplierComplaint,
+  recalculateSupplierScorecard,
+  getProcurementModuleHealth,
+  runProcurementAcceptanceSuite,
+} from './server/procurementEngine.ts';
+import {
+  getFinanceControlOverview,
+  getFinanceModuleHealth,
+  runFinanceAcceptanceSuite,
+  upsertCoaAccount,
+  upsertAccountingMapping,
+  createEnterpriseJournal,
+  approveEnterpriseJournal,
+  reverseEnterpriseJournal,
+  postAutomatedEventJournal,
+  createOrReviseBudget,
+  decideBudgetApproval,
+  checkBudgetAuthorization,
+  saveForecastVersion,
+  recordCashTransaction,
+  importBankStatementLine,
+  autoMatchAndReconcileBank,
+  createIntercompanyAndEliminate,
+  recordTaxTransaction,
+  runClosingChecklistAndLockPeriod,
+  type StatementGranularity,
+} from './server/financeEngine.ts';
+import {
+  getHrWorkforceOverview,
+  getHrModuleHealth,
+  runHrAcceptanceSuite,
+  onboardOrUpdateEmployee,
+  transferOrPromoteEmployee,
+  clockAttendance,
+  requestAttendanceCorrection,
+  decideAttendanceCorrection,
+  testAttendanceDevice,
+  assignShiftWithCompliance,
+  swapShiftAssignment,
+  submitLeaveRequest,
+  decideLeaveRequest,
+  submitOrDecideOvertime,
+  runPayrollCalculation,
+  decideAndPostPayroll,
+  recordTrainingCompletion,
+  createPerformanceReview,
+} from './server/hrEngine.ts';
+import {
+  BiHttpError,
+  getBiOverview,
+  getMenuEngineeringAnalysis,
+  updateMenuEngineeringConfig,
+  runBiForecast,
+  scanBiAnomalies,
+  decideBiAnomaly,
+  runBiScenarioSimulation,
+  decideBiRecommendation,
+  getCopilotGroundingPack,
+  askBiCopilot,
+  submitCopilotFeedback,
+  scanBiDataQuality,
+  getBiModuleHealth,
+  runBiAcceptanceSuite,
+  type BiDataScope,
+} from './server/biEngine.ts';
 
 initDatabase();
 
@@ -1795,55 +1973,112 @@ app.patch('/api/v1/recipes/:id', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MAN
 });
 
 app.post('/api/v1/inventory/movements', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
-  const { outlet_id, ingredient_id, movement_type, qty_abs, notes } = req.body;
-  const { actorName, actorRole } = getActor(req);
-  const ing = db.prepare('SELECT * FROM ingredients WHERE id = ?').get(ingredient_id) as
-    | { id: number; name: string; unit_cost_idr: number }
-    | undefined;
-  if (!ing) return res.status(404).json({ error: 'Ingredient not found' });
+  try {
+    const { outlet_id, ingredient_id, movement_type, qty_abs, notes, warehouse_id } = req.body;
+    const { actorName, actorRole } = getActor(req);
+    const ing = db.prepare('SELECT * FROM ingredients WHERE id = ?').get(ingredient_id) as
+      | { id: number; name: string; unit_cost_idr: number }
+      | undefined;
+    if (!ing) return res.status(404).json({ error: 'Ingredient not found' });
 
-  const qtyDelta = movement_type === 'RECEIVING' ? Math.abs(Number(qty_abs)) : -Math.abs(Number(qty_abs));
-  const valDelta = qtyDelta * ing.unit_cost_idr;
-  const ref = `MOV-${Date.now().toString().slice(-7)}`;
+    const qtyDelta = movement_type === 'RECEIVING' ? Math.abs(Number(qty_abs)) : -Math.abs(Number(qty_abs));
+    const ledgerType: MovementType =
+      movement_type === 'RECEIVING'
+        ? 'PURCHASE_RECEIPT'
+        : movement_type === 'WASTE'
+          ? 'WASTE'
+          : movement_type === 'TRANSFER'
+            ? 'STOCK_TRANSFER'
+            : 'STOCK_ADJUSTMENT';
+    const targetWh = Number(warehouse_id || resolveWarehouseForOutlet(Number(outlet_id) || null));
+    const ref = `MOV-${Date.now().toString().slice(-7)}`;
 
-  db.transaction(() => {
-    db.prepare('UPDATE ingredients SET current_stock = MAX(0, current_stock + ?) WHERE id = ?').run(qtyDelta, ingredient_id);
-    db.prepare(
-      `INSERT INTO stock_movements (outlet_id, ingredient_id, movement_type, qty_delta, unit_cost_idr, total_value_idr, reference_id, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(outlet_id, ingredient_id, movement_type, qtyDelta, ing.unit_cost_idr, valDelta, ref, notes ?? '');
+    db.transaction(() => {
+      const mvRes = postInventoryMovement({
+        ingredient_id: Number(ingredient_id),
+        warehouse_id: targetWh,
+        movement_type: ledgerType,
+        qty_delta: qtyDelta,
+        unit_cost_idr: ing.unit_cost_idr,
+        reference_doc: ref,
+        notes: notes ?? '',
+        strict_warehouse: false,
+        actorName,
+        actorRole,
+      });
 
-    if (movement_type === 'WASTE' || movement_type === 'OPNAME_ADJ') {
-      const absVal = Math.abs(Math.round(valDelta));
-      const nowDate = new Date().toISOString().slice(0, 10);
-      const je = db
-        .prepare(
-          `INSERT INTO journal_entries (entry_number, entry_date, period_ym, outlet_id, source_type, source_ref, description, total_debit, total_credit, status, created_by)
-           VALUES (?, ?, ?, ?, 'WASTE', ?, ?, ?, ?, 'POSTED', ?)`
-        )
-        .run(`JE-WST-${Date.now().toString().slice(-6)}`, nowDate, nowDate.slice(0, 7), outlet_id, ref, `${movement_type}: ${ing.name}`, absVal, absVal, actorName);
-      const insJL = db.prepare(
-        `INSERT INTO journal_lines (journal_entry_id, account_id, debit_idr, credit_idr, memo)
-         VALUES (?, (SELECT id FROM chart_of_accounts WHERE account_code = ?), ?, ?, ?)`
-      );
-      insJL.run(je.lastInsertRowid, '5103', absVal, 0, 'Waste & shrinkage recognized');
-      insJL.run(je.lastInsertRowid, '1201', 0, absVal, 'Inventory reduction');
-    }
-    logAudit(actorName, actorRole, 'STOCK_MOVEMENT', 'ingredients', String(ingredient_id), { movement_type, qtyDelta });
-  })();
+      const valDelta = mvRes.totalValueIdr || qtyDelta * ing.unit_cost_idr;
+      db.prepare(
+        `INSERT INTO stock_movements (outlet_id, ingredient_id, movement_type, qty_delta, unit_cost_idr, total_value_idr, reference_id, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(outlet_id, ingredient_id, movement_type, qtyDelta, ing.unit_cost_idr, valDelta, ref, notes ?? '');
 
-  res.status(201).json({ ok: true });
+      if (movement_type === 'WASTE' || movement_type === 'OPNAME_ADJ') {
+        const absVal = Math.abs(Math.round(valDelta));
+        const nowDate = new Date().toISOString().slice(0, 10);
+        const je = db
+          .prepare(
+            `INSERT INTO journal_entries (entry_number, entry_date, period_ym, outlet_id, source_type, source_ref, description, total_debit, total_credit, status, created_by)
+             VALUES (?, ?, ?, ?, 'WASTE', ?, ?, ?, ?, 'POSTED', ?)`
+          )
+          .run(`JE-WST-${Date.now().toString().slice(-6)}`, nowDate, nowDate.slice(0, 7), outlet_id, ref, `${movement_type}: ${ing.name}`, absVal, absVal, actorName);
+        const insJL = db.prepare(
+          `INSERT INTO journal_lines (journal_entry_id, account_id, debit_idr, credit_idr, memo)
+           VALUES (?, (SELECT id FROM chart_of_accounts WHERE account_code = ?), ?, ?, ?)`
+        );
+        insJL.run(je.lastInsertRowid, '5103', absVal, 0, 'Waste & shrinkage recognized');
+        insJL.run(je.lastInsertRowid, '1201', 0, absVal, 'Inventory reduction');
+      }
+      logAudit(actorName, actorRole, 'STOCK_MOVEMENT', 'ingredients', String(ingredient_id), { movement_type, qtyDelta, warehouse_id: targetWh });
+    })();
+
+    res.status(201).json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Stock movement failed' });
+  }
 });
 
 app.post('/api/v1/inventory/ingredients', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
-  const { code, name, unit, unit_cost_idr, current_stock, reorder_point, safety_stock, waste_rate_pct } = req.body;
+  const { code, name, unit, unit_cost_idr, current_stock, reorder_point, safety_stock, waste_rate_pct, item_category, is_perishable } = req.body;
+  const { actorName, actorRole } = getActor(req);
+  const ingCode = code || `ING-${Date.now().toString().slice(-3)}`;
+  const initStock = Number(current_stock || 0);
+  const uCost = Number(unit_cost_idr || 25000);
   const r = db
     .prepare(
-      `INSERT INTO ingredients (code, name, unit, unit_cost_idr, current_stock, reorder_point, safety_stock, waste_rate_pct)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO ingredients (code, name, unit, unit_cost_idr, current_stock, reorder_point, safety_stock, waste_rate_pct, item_category, barcode, qr_code, is_perishable, picking_rule)
+       VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(code || `ING-${Date.now().toString().slice(-3)}`, name, unit || 'kg', Number(unit_cost_idr || 25000), Number(current_stock || 100), Number(reorder_point || 50), Number(safety_stock || 25), Number(waste_rate_pct || 2.5));
-  res.status(201).json(db.prepare('SELECT * FROM ingredients WHERE id = ?').get(r.lastInsertRowid));
+    .run(
+      ingCode,
+      name,
+      unit || 'kg',
+      uCost,
+      Number(reorder_point || 50),
+      Number(safety_stock || 25),
+      Number(waste_rate_pct || 2.5),
+      item_category || 'INGREDIENT',
+      `8992001${Date.now().toString().slice(-4)}`,
+      `QR-${ingCode}`,
+      is_perishable !== undefined ? (is_perishable ? 1 : 0) : 1,
+      is_perishable === false ? 'FIFO' : 'FEFO'
+    );
+  const ingId = Number(r.lastInsertRowid);
+  if (initStock > 0) {
+    const whId = resolveWarehouseForOutlet(null, 'CENTRAL');
+    postInventoryMovement({
+      ingredient_id: ingId,
+      warehouse_id: whId,
+      movement_type: 'PURCHASE_RECEIPT',
+      qty_delta: initStock,
+      unit_cost_idr: uCost,
+      reference_doc: `OPEN-${ingCode}`,
+      notes: 'Initial SKU opening receipt',
+      actorName,
+      actorRole,
+    });
+  }
+  res.status(201).json(db.prepare('SELECT * FROM ingredients WHERE id = ?').get(ingId));
 });
 
 app.patch('/api/v1/inventory/ingredients/:id', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
@@ -1861,47 +2096,65 @@ app.patch('/api/v1/inventory/ingredients/:id', requireRole(['OWNER', 'MANAGEMENT
 });
 
 app.post('/api/v1/procurement/suppliers', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
-  const { code, name, category, lead_time_days, rating, payment_terms_days } = req.body;
-  const r = db
-    .prepare(
-      `INSERT INTO suppliers (code, name, category, lead_time_days, rating, payment_terms_days) VALUES (?, ?, ?, ?, ?, ?)`
-    )
-    .run(code || `SUP-${Date.now().toString().slice(-3)}`, name, category || 'Food Supply', Number(lead_time_days || 2), Number(rating || 4.5), Number(payment_terms_days || 14));
-  res.status(201).json(db.prepare('SELECT * FROM suppliers WHERE id = ?').get(r.lastInsertRowid));
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createSupplier(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create supplier' });
+  }
 });
 
 app.patch('/api/v1/procurement/suppliers/:id', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
-  const id = Number(req.params.id);
-  const { lead_time_days, rating, payment_terms_days } = req.body;
-  db.prepare(
-    `UPDATE suppliers SET lead_time_days = COALESCE(?, lead_time_days), rating = COALESCE(?, rating), payment_terms_days = COALESCE(?, payment_terms_days) WHERE id = ?`
-  ).run(lead_time_days ?? null, rating ?? null, payment_terms_days ?? null, id);
-  res.json(db.prepare('SELECT * FROM suppliers WHERE id = ?').get(id));
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateSupplierBankOrProfile(Number(req.params.id), req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(err instanceof Error && err.message.includes('RBAC') ? 403 : 400).json({
+      error: err instanceof Error ? err.message : 'Failed to update supplier',
+    });
+  }
 });
 
 app.post('/api/v1/procurement/purchase-orders', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'FINANCE']), (req, res) => {
-  const { supplier_id, outlet_id, ingredient_id, qty, status, requisition_code } = req.body;
-  const ing = db.prepare('SELECT unit_cost_idr FROM ingredients WHERE id = ?').get(ingredient_id) as { unit_cost_idr: number } | undefined;
-  if (!ing) return res.status(404).json({ error: 'Ingredient not found' });
-  const poNum = `PO-2026-${Math.floor(100 + Math.random() * 899)}`;
-  const reqCode = requisition_code || `PR-${Math.floor(100 + Math.random() * 899)}`;
-  const total = Number(qty) * ing.unit_cost_idr;
-  const nowDate = new Date().toISOString().slice(0, 10);
-  const initialStatus = status === 'DRAFT' ? 'DRAFT' : 'APPROVED';
-  const r = db
-    .prepare(
-      `INSERT INTO purchase_orders (po_number, requisition_code, supplier_id, outlet_id, ingredient_id, qty, unit_cost_idr, total_idr, status, approval_status, order_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(poNum, reqCode, supplier_id, outlet_id, ingredient_id, qty, ing.unit_cost_idr, total, initialStatus, initialStatus === 'DRAFT' ? 'PENDING' : 'APPROVED', nowDate);
-  res.status(201).json(db.prepare('SELECT * FROM purchase_orders WHERE id = ?').get(r.lastInsertRowid));
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { supplier_id, outlet_id, ingredient_id, qty, status, requisition_code, warehouse_id, expected_delivery_date, notes, items } = req.body;
+    const lineItems = Array.isArray(items) && items.length > 0 ? items : [{ ingredient_id: Number(ingredient_id), ordered_qty: Number(qty) }];
+    const po = createPurchaseOrder(
+      {
+        supplier_id: Number(supplier_id),
+        outlet_id: Number(outlet_id),
+        warehouse_id: warehouse_id ? Number(warehouse_id) : undefined,
+        requisition_code,
+        expected_delivery_date,
+        notes,
+        items: lineItems,
+      },
+      actorName,
+      actorRole
+    ) as unknown as { id: number };
+    // Preserve optional auto-approve only if role allows and requested != actorName fallback not violated; legacy UI allows status='APPROVED'
+    if (status === 'APPROVED') {
+      const cfg = getProcurementConfig();
+      if (cfg.enforce_sod === 0) {
+        approvePurchaseOrder(po.id, 'APPROVE', 'Direct PO auto-approved', actorName, actorRole);
+      }
+    }
+    res.status(201).json(db.prepare('SELECT * FROM purchase_orders WHERE id = ?').get(po.id));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create purchase order' });
+  }
 });
 
-app.post('/api/v1/procurement/purchase-orders/:id/approve', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
-  const id = Number(req.params.id);
-  const { actorName } = getActor(req);
-  db.prepare(`UPDATE purchase_orders SET status = 'APPROVED', approval_status = 'APPROVED', approved_by = ? WHERE id = ? AND status = 'DRAFT'`).run(actorName, id);
-  res.json(db.prepare('SELECT * FROM purchase_orders WHERE id = ?').get(id));
+app.post('/api/v1/procurement/purchase-orders/:id/approve', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { decision, notes } = (req.body || {}) as { decision?: 'APPROVE' | 'REJECT'; notes?: string };
+    const updated = approvePurchaseOrder(Number(req.params.id), decision || 'APPROVE', notes || '', actorName, actorRole);
+    res.json(updated);
+  } catch (err) {
+    res.status(403).json({ error: err instanceof Error ? err.message : 'Approval rejected' });
+  }
 });
 
 app.post('/api/v1/procurement/purchase-orders/:id/invoice-return', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
@@ -1914,39 +2167,43 @@ app.post('/api/v1/procurement/purchase-orders/:id/invoice-return', requireRole([
 });
 
 app.post('/api/v1/procurement/purchase-orders/:id/receive', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
-  const id = Number(req.params.id);
-  const { actorName, actorRole } = getActor(req);
-  const po = db.prepare('SELECT * FROM purchase_orders WHERE id = ?').get(id) as
-    | { id: number; po_number: string; outlet_id: number; ingredient_id: number; qty: number; unit_cost_idr: number; total_idr: number; status: string }
-    | undefined;
-  if (!po) return res.status(404).json({ error: 'PO not found' });
-  if (po.status === 'RECEIVED') return res.status(400).json({ error: 'PO already received' });
-
-  const nowDate = new Date().toISOString().slice(0, 10);
-  db.transaction(() => {
-    db.prepare(`UPDATE purchase_orders SET status = 'RECEIVED', received_date = ? WHERE id = ?`).run(nowDate, id);
-    db.prepare(`UPDATE ingredients SET current_stock = current_stock + ? WHERE id = ?`).run(po.qty, po.ingredient_id);
-    db.prepare(
-      `INSERT INTO stock_movements (outlet_id, ingredient_id, movement_type, qty_delta, unit_cost_idr, total_value_idr, reference_id, notes)
-       VALUES (?, ?, 'RECEIVING', ?, ?, ?, ?, 'Goods Receipt Note')`
-    ).run(po.outlet_id, po.ingredient_id, po.qty, po.unit_cost_idr, po.total_idr, po.po_number);
-
-    const je = db
-      .prepare(
-        `INSERT INTO journal_entries (entry_number, entry_date, period_ym, outlet_id, source_type, source_ref, description, total_debit, total_credit, status, created_by)
-         VALUES (?, ?, ?, ?, 'PURCHASE_GRN', ?, ?, ?, ?, 'POSTED', ?)`
-      )
-      .run(`JE-GRN-${Date.now().toString().slice(-6)}`, nowDate, nowDate.slice(0, 7), po.outlet_id, po.po_number, `GRN Receiving for ${po.po_number}`, po.total_idr, po.total_idr, actorName);
-    const insJL = db.prepare(
-      `INSERT INTO journal_lines (journal_entry_id, account_id, debit_idr, credit_idr, memo)
-       VALUES (?, (SELECT id FROM chart_of_accounts WHERE account_code = ?), ?, ?, ?)`
+  try {
+    const id = Number(req.params.id);
+    const { actorName, actorRole } = getActor(req);
+    const { warehouse_id, receipt_date, delivery_note_no, notes, items } = req.body as {
+      warehouse_id?: number;
+      receipt_date?: string;
+      delivery_note_no?: string;
+      notes?: string;
+      items?: Array<{
+        po_item_id: number;
+        received_qty: number;
+        accepted_qty: number;
+        rejected_qty?: number;
+        damaged_qty?: number;
+        batch_number?: string;
+        supplier_batch?: string;
+        expiration_date?: string;
+        inspection_result?: 'PASS' | 'HOLD' | 'REJECT';
+        rejection_reason?: string;
+      }>;
+    };
+    const grn = receiveGoodsGrn(
+      {
+        po_id: id,
+        warehouse_id: warehouse_id ? Number(warehouse_id) : undefined,
+        receipt_date,
+        delivery_note_no,
+        notes,
+        items,
+      },
+      actorName,
+      actorRole
     );
-    insJL.run(je.lastInsertRowid, '1201', po.total_idr, 0, `Inventory received (${po.po_number})`);
-    insJL.run(je.lastInsertRowid, '2101', 0, po.total_idr, 'Accounts payable accrued');
-    logAudit(actorName, actorRole, 'GRN_RECEIVED', 'purchase_orders', po.po_number, { total: po.total_idr });
-  })();
-
-  res.json({ ok: true });
+    res.json({ ok: true, grn });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Goods receipt failed' });
+  }
 });
 
 // 9. Accounting (COA, Journals, GL, Trial Balance, Actual Financial Statements)
@@ -3263,8 +3520,1613 @@ app.post('/api/v1/synthetic/run-tests', requireRole(['OWNER', 'MANAGEMENT', 'FIN
   res.json(suiteResult);
 });
 
+// =============================================================================
+// 16. FEEF ADVANCED POS & ORDER MANAGEMENT SYSTEM ROUTES (/api/v1/pos/*)
+// =============================================================================
+app.get('/api/v1/pos/catalog', (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  res.json(getPosCatalog(outletId));
+});
+
+app.patch('/api/v1/pos/settings', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  const {
+    tax_code,
+    tax_rate_pct,
+    service_charge_pct,
+    max_cashier_discount_pct,
+    max_cashier_discount_idr,
+    max_cashier_refund_idr,
+    allow_offline_cash,
+    allow_offline_noncash,
+  } = req.body;
+  const { actorName, actorRole } = getActor(req);
+  db.prepare(`INSERT OR IGNORE INTO pos_module_settings (id) VALUES (1)`).run();
+  db.prepare(`
+    UPDATE pos_module_settings
+    SET tax_code = COALESCE(?, tax_code),
+        tax_rate_pct = COALESCE(?, tax_rate_pct),
+        service_charge_pct = COALESCE(?, service_charge_pct),
+        max_cashier_discount_pct = COALESCE(?, max_cashier_discount_pct),
+        max_cashier_discount_idr = COALESCE(?, max_cashier_discount_idr),
+        max_cashier_refund_idr = COALESCE(?, max_cashier_refund_idr),
+        allow_offline_cash = COALESCE(?, allow_offline_cash),
+        allow_offline_noncash = COALESCE(?, allow_offline_noncash),
+        updated_at = datetime('now')
+    WHERE id = 1
+  `).run(
+    tax_code ?? null,
+    tax_rate_pct !== undefined ? Number(tax_rate_pct) : null,
+    service_charge_pct !== undefined ? Number(service_charge_pct) : null,
+    max_cashier_discount_pct !== undefined ? Number(max_cashier_discount_pct) : null,
+    max_cashier_discount_idr !== undefined ? Math.round(Number(max_cashier_discount_idr)) : null,
+    max_cashier_refund_idr !== undefined ? Math.round(Number(max_cashier_refund_idr)) : null,
+    allow_offline_cash !== undefined ? (allow_offline_cash ? 1 : 0) : null,
+    allow_offline_noncash !== undefined ? (allow_offline_noncash ? 1 : 0) : null
+  );
+  logAudit(actorName, actorRole, 'POS_SETTINGS_UPDATED', 'pos_module_settings', '1', req.body);
+  res.json(getPosSettings());
+});
+
+app.patch('/api/v1/pos/payment-methods/:id', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  const id = Number(req.params.id);
+  const { fee_pct, flat_fee_idr, supports_offline, active } = req.body;
+  db.prepare(`
+    UPDATE payment_methods
+    SET fee_pct = COALESCE(?, fee_pct),
+        flat_fee_idr = COALESCE(?, flat_fee_idr),
+        supports_offline = COALESCE(?, supports_offline),
+        active = COALESCE(?, active)
+    WHERE id = ?
+  `).run(
+    fee_pct !== undefined ? Number(fee_pct) : null,
+    flat_fee_idr !== undefined ? Math.round(Number(flat_fee_idr)) : null,
+    supports_offline !== undefined ? (supports_offline ? 1 : 0) : null,
+    active !== undefined ? (active ? 1 : 0) : null,
+    id
+  );
+  res.json(db.prepare(`SELECT * FROM payment_methods WHERE id = ?`).get(id));
+});
+
+app.post('/api/v1/pos/customers', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { name, phone, email, tier } = req.body;
+    const result = registerOrDeduplicateCustomer({
+      name,
+      phone,
+      email,
+      tier: tier || 'SILVER',
+      marketing_opt_in: true,
+      actorName,
+      actorRole,
+    });
+    res.status(result.deduplicated ? 200 : 201).json(result.customer);
+  } catch (err) {
+    sendFinanceError(res, err, 'Failed to register customer');
+  }
+});
+
+// POS Sessions & Cash Movements
+app.get('/api/v1/pos/sessions', (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  const sessions = outletId
+    ? db.prepare(`SELECT ps.*, o.name as outlet_name FROM pos_sessions ps JOIN outlets o ON ps.outlet_id = o.id WHERE ps.outlet_id = ? ORDER BY ps.id DESC LIMIT 40`).all(outletId)
+    : db.prepare(`SELECT ps.*, o.name as outlet_name FROM pos_sessions ps JOIN outlets o ON ps.outlet_id = o.id ORDER BY ps.id DESC LIMIT 40`).all();
+  const movements = db.prepare(`SELECT * FROM pos_session_cash_movements ORDER BY id DESC LIMIT 100`).all();
+  res.json({ sessions, movements });
+});
+
+app.post('/api/v1/pos/sessions/open', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { outlet_id, cashier_name, opening_cash_idr } = req.body;
+    const { actorName, actorRole } = getActor(req);
+    const sess = openPosSession({
+      outlet_id: Number(outlet_id),
+      cashier_name: cashier_name || actorName,
+      opening_cash_idr: Number(opening_cash_idr || 0),
+      actorName,
+      actorRole,
+    });
+    res.status(201).json(sess);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to open session' });
+  }
+});
+
+app.post('/api/v1/pos/sessions/:id/cash-movement', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { movement_type, amount_idr, reason } = req.body;
+    const { actorName, actorRole } = getActor(req);
+    const sess = recordSessionCashMovement({
+      session_id: Number(req.params.id),
+      movement_type,
+      amount_idr: Number(amount_idr),
+      reason: reason || '',
+      actorName,
+      actorRole,
+    });
+    res.json(sess);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Cash movement failed' });
+  }
+});
+
+app.post('/api/v1/pos/sessions/:id/close', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actual_cash_idr, closing_notes } = req.body;
+    const { actorName, actorRole } = getActor(req);
+    const closed = closePosSession({
+      session_id: Number(req.params.id),
+      actual_cash_idr: Number(actual_cash_idr || 0),
+      closing_notes: closing_notes || '',
+      actorName,
+      actorRole,
+    });
+    res.json(closed);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to close session' });
+  }
+});
+
+// Orders, Hold/Resume, Payments, Status, Void/Refund
+app.get('/api/v1/pos/orders', (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  const status = req.query.status ? String(req.query.status) : '';
+  const channel = req.query.channel ? String(req.query.channel) : '';
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (outletId) {
+    where.push('so.outlet_id = ?');
+    params.push(outletId);
+  }
+  if (status) {
+    where.push('so.order_status = ?');
+    params.push(status);
+  }
+  if (channel) {
+    where.push('so.channel_code = ?');
+    params.push(channel);
+  }
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  const rows = db
+    .prepare(
+      `SELECT so.*, o.name as outlet_name, c.name as customer_name, c.tier as customer_tier,
+              (SELECT COUNT(*) FROM sales_order_items soi WHERE soi.order_id = so.id) as item_count
+       FROM sales_orders so
+       JOIN outlets o ON so.outlet_id = o.id
+       LEFT JOIN customers c ON so.customer_id = c.id
+       ${whereSql}
+       ORDER BY so.id DESC LIMIT 120`
+    )
+    .all(...params);
+  res.json(rows);
+});
+
+app.get('/api/v1/pos/orders/:id', (req, res) => {
+  const details = getOrderDetails(Number(req.params.id));
+  if (!details) return res.status(404).json({ error: 'Order not found' });
+  res.json(details);
+});
+
+app.post('/api/v1/pos/orders', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const result = createOrder(req.body, actorName, actorRole);
+    res.status(result.deduplicated ? 200 : 201).json(result);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Order creation failed';
+    const status = msg.toLowerCase().includes('authorized') || msg.toLowerCase().includes('approval') ? 403 : 400;
+    res.status(status).json({ error: msg });
+  }
+});
+
+app.post('/api/v1/pos/orders/:id/resume', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(resumeHeldOrder(Number(req.params.id), actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to resume held order' });
+  }
+});
+
+app.post('/api/v1/pos/orders/:id/pay', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { payments, complete_immediately, is_offline_origin } = req.body;
+    const out = processOrderPayments({
+      order_id: Number(req.params.id),
+      payments,
+      complete_immediately: Boolean(complete_immediately),
+      is_offline_origin: Boolean(is_offline_origin),
+      actorName,
+      actorRole,
+    });
+    res.json(out);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Payment failed';
+    const status = msg.toLowerCase().includes('override') ? 403 : 400;
+    res.status(status).json({ error: msg });
+  }
+});
+
+app.patch('/api/v1/pos/orders/:id/status', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { to_status, note } = req.body as { to_status: OrderStatus; note?: string };
+    const updated = transitionOrderStatus({
+      order_id: Number(req.params.id),
+      to_status,
+      note,
+      actorName,
+      actorRole,
+    });
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Status transition failed' });
+  }
+});
+
+app.post('/api/v1/pos/orders/:id/void', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { reason } = req.body;
+    res.json(voidUnpaidOrder({ order_id: Number(req.params.id), reason: reason || '', actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Void failed' });
+  }
+});
+
+app.post('/api/v1/pos/orders/:id/refund', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { refund_type, refund_amount_idr, refund_method, reason, restock_inventory } = req.body;
+    const updated = refundOrCancelPaidOrder({
+      order_id: Number(req.params.id),
+      refund_type: refund_type || 'FULL',
+      refund_amount_idr: refund_amount_idr !== undefined ? Number(refund_amount_idr) : undefined,
+      refund_method: refund_method || 'CASH',
+      reason: reason || 'Customer refund',
+      restock_inventory: Boolean(restock_inventory),
+      actorName,
+      actorRole,
+    });
+    res.json(updated);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Refund failed';
+    const status = msg.toLowerCase().includes('approval') ? 403 : 400;
+    res.status(status).json({ error: msg });
+  }
+});
+
+// Payments Ledger, Gateway Verification & Refunds List
+app.get('/api/v1/pos/payments', (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  const where = outletId ? `WHERE so.outlet_id = ?` : '';
+  const params = outletId ? [outletId] : [];
+  const payments = db
+    .prepare(
+      `SELECT sp.*, so.order_number, so.channel_code, so.total_idr as order_total_idr, o.name as outlet_name
+       FROM sales_payments sp
+       JOIN sales_orders so ON sp.order_id = so.id
+       JOIN outlets o ON so.outlet_id = o.id
+       ${where}
+       ORDER BY sp.id DESC LIMIT 120`
+    )
+    .all(...params);
+  const gatewayLogs = db.prepare(`SELECT * FROM payment_gateway_transactions ORDER BY id DESC LIMIT 100`).all();
+  const refunds = db
+    .prepare(
+      `SELECT sr.*, so.order_number, o.name as outlet_name
+       FROM sales_refunds sr
+       JOIN sales_orders so ON sr.order_id = so.id
+       JOIN outlets o ON so.outlet_id = o.id
+       ORDER BY sr.id DESC LIMIT 80`
+    )
+    .all();
+  res.json({ payments, gatewayLogs, refunds });
+});
+
+app.patch('/api/v1/pos/payments/:id/reconcile', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  const id = Number(req.params.id);
+  const { reconciled, verify_pending } = req.body;
+  const { actorName, actorRole } = getActor(req);
+  if (verify_pending) {
+    const payRow = db.prepare(`SELECT * FROM sales_payments WHERE id = ?`).get(id) as
+      | { id: number; order_id: number; amount_idr: number; settlement_status: string; session_id: number | null; payment_method_code: string }
+      | undefined;
+    if (!payRow) return res.status(404).json({ error: 'Payment not found' });
+    if (payRow.settlement_status === 'PENDING_VERIFICATION') {
+      db.transaction(() => {
+        const pm = db.prepare(`SELECT fee_pct, flat_fee_idr FROM payment_methods WHERE code = ?`).get(payRow.payment_method_code) as
+          | { fee_pct: number; flat_fee_idr: number }
+          | undefined;
+        const feeIdr = pm ? Math.round(payRow.amount_idr * (pm.fee_pct / 100)) + pm.flat_fee_idr : 0;
+        db.prepare(`UPDATE sales_payments SET settlement_status = 'SETTLED', gateway_fee_idr = ?, reconciled = 1, verified_at = datetime('now') WHERE id = ?`).run(
+          feeIdr,
+          payRow.id
+        );
+        db.prepare(
+          `UPDATE sales_orders SET paid_idr = paid_idr + ?, gateway_fee_idr = gateway_fee_idr + ?, payment_status = CASE WHEN paid_idr + ? >= total_idr THEN 'PAID' ELSE 'PARTIAL' END WHERE id = ?`
+        ).run(payRow.amount_idr, feeIdr, payRow.amount_idr, payRow.order_id);
+        if (payRow.session_id) {
+          db.prepare(`UPDATE pos_sessions SET total_noncash_sales_idr = total_noncash_sales_idr + ? WHERE id = ?`).run(payRow.amount_idr, payRow.session_id);
+        }
+        logAudit(actorName, actorRole, 'POS_PAYMENT_VERIFIED', 'sales_payments', String(payRow.id), { amount: payRow.amount_idr });
+      })();
+    }
+  } else {
+    db.prepare(`UPDATE sales_payments SET reconciled = ? WHERE id = ?`).run(reconciled ? 1 : 0, id);
+  }
+  res.json(db.prepare(`SELECT * FROM sales_payments WHERE id = ?`).get(id));
+});
+
+// Receipts
+app.post('/api/v1/pos/receipts', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { order_id, channel_format, recipient, is_reprint } = req.body;
+    const { actorName, actorRole } = getActor(req);
+    const receipt = issueOrReprintReceipt({
+      order_id: Number(order_id),
+      channel_format: channel_format || 'THERMAL',
+      recipient: recipient || '',
+      is_reprint: Boolean(is_reprint),
+      actorName,
+      actorRole,
+    });
+    res.json(receipt);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Receipt failed' });
+  }
+});
+
+// Offline Sync Queue
+app.get('/api/v1/pos/sync-queue', (_req, res) => {
+  const queue = db
+    .prepare(
+      `SELECT sq.*, o.name as outlet_name
+       FROM pos_sync_queue sq LEFT JOIN outlets o ON sq.outlet_id = o.id
+       ORDER BY sq.id DESC LIMIT 100`
+    )
+    .all();
+  res.json(queue);
+});
+
+app.post('/api/v1/pos/sync', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { items } = req.body as { items: Array<Record<string, unknown>> };
+    const { actorName, actorRole } = getActor(req);
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'items array is required' });
+    }
+    const results = syncOfflineOrderBatch(items as never, actorName, actorRole);
+    res.json({ syncedAt: new Date().toISOString(), results });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Offline sync failed' });
+  }
+});
+
+app.post('/api/v1/pos/sync-queue/:id/retry', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const row = db.prepare(`SELECT * FROM pos_sync_queue WHERE id = ?`).get(Number(req.params.id)) as
+      | { id: number; payload_json: string }
+      | undefined;
+    if (!row) return res.status(404).json({ error: 'Queue entry not found' });
+    const { actorName, actorRole } = getActor(req);
+    const parsed = JSON.parse(row.payload_json);
+    const results = syncOfflineOrderBatch([parsed], actorName, actorRole);
+    res.json({ result: results[0] });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Retry failed' });
+  }
+});
+
+// Analytics, Module Health & Acceptance Test Suite
+app.get('/api/v1/pos/analytics', (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  res.json(getPosAnalytics(outletId));
+});
+
+app.get('/api/v1/pos/health', (_req, res) => {
+  res.json(getPosModuleHealth());
+});
+
+app.post('/api/v1/pos/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (_req, res) => {
+  res.json(runPosAcceptanceSuite());
+});
+
+// ============================================================================
+// 17. FEEF KITCHEN DISPLAY & PRODUCTION MANAGEMENT SYSTEM (/api/v1/kds/*)
+// ============================================================================
+app.get('/api/v1/kds/overview', (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  const stationCode = req.query.stationCode ? String(req.query.stationCode) : null;
+  res.json(getKdsCommandOverview(outletId, stationCode));
+});
+
+app.get('/api/v1/kds/tickets/:id', (req, res) => {
+  const detail = getTicketDetails(Number(req.params.id));
+  if (!detail) return res.status(404).json({ error: 'Kitchen ticket not found' });
+  res.json(detail);
+});
+
+app.post('/api/v1/kds/tickets/sync-order/:orderId', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const ticket = syncPosOrderToKitchen(Number(req.params.orderId), actorName, actorRole);
+    res.json(ticket);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to sync order to KDS' });
+  }
+});
+
+app.post('/api/v1/kds/tickets/:id/action', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { action, note } = req.body as {
+      action: 'ACCEPT' | 'START_PREP' | 'PAUSE' | 'RESUME' | 'MARK_READY' | 'COMPLETE' | 'CANCEL';
+      note?: string;
+    };
+    const updated = transitionKitchenTicket({
+      ticket_id: Number(req.params.id),
+      action,
+      note,
+      actorName,
+      actorRole,
+    });
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Kitchen ticket transition failed' });
+  }
+});
+
+app.post('/api/v1/kds/ticket-items/:itemId/status', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { to_status, note } = req.body as { to_status: 'PREPARING' | 'READY' | 'UNAVAILABLE'; note?: string };
+    const result = transitionTicketItem({
+      ticket_item_id: Number(req.params.itemId),
+      to_status,
+      note,
+      actorName,
+      actorRole,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Item status transition failed' });
+  }
+});
+
+app.post('/api/v1/kds/tickets/:id/delay', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { reason } = req.body as { reason?: string };
+    res.json(flagTicketDelay({ ticket_id: Number(req.params.id), reason: reason || '', actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Delay alert failed' });
+  }
+});
+
+app.post('/api/v1/kds/outages', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { ingredient_id, outage, reason } = req.body as { ingredient_id: number; outage: boolean; reason?: string };
+    res.json(reportOrClearIngredientOutage({ ingredient_id: Number(ingredient_id), outage: Boolean(outage), reason, actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Ingredient outage update failed' });
+  }
+});
+
+app.patch('/api/v1/kds/stations/:id', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateKitchenStation(Number(req.params.id), req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Station update failed' });
+  }
+});
+
+app.put('/api/v1/kds/prep-standards', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    res.json(upsertPrepTimeStandard(req.body));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Prep standard update failed' });
+  }
+});
+
+// Production Planning, Batches, Consumption & Yield
+app.get('/api/v1/kds/production', (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  res.json(getProductionDashboard(outletId));
+});
+
+app.post('/api/v1/kds/production/orders', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createProductionOrder({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create production order' });
+  }
+});
+
+app.post('/api/v1/kds/production/orders/:id/start-batch', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { shelf_life_hours } = req.body as { shelf_life_hours?: number };
+    res.status(201).json(
+      startProductionBatchAndConsume({
+        production_order_id: Number(req.params.id),
+        shelf_life_hours,
+        actorName,
+        actorRole,
+      })
+    );
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to start production batch' });
+  }
+});
+
+app.post('/api/v1/kds/production/batches/:id/complete', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { actual_qty, waste_qty } = req.body as { actual_qty: number; waste_qty?: number };
+    res.json(
+      completeProductionBatch({
+        batch_id: Number(req.params.id),
+        actual_qty: Number(actual_qty),
+        waste_qty: Number(waste_qty || 0),
+        actorName,
+        actorRole,
+      })
+    );
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Batch completion failed' });
+  }
+});
+
+app.post('/api/v1/kds/production/batches/:id/release', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'CASHIER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json({ released: true, batch: releaseOrSellBatchGuard(Number(req.params.id), actorName, actorRole) });
+  } catch (err) {
+    res.status(403).json({ error: err instanceof Error ? err.message : 'Batch release blocked by QC policy' });
+  }
+});
+
+// Food Quality Control & Temperature Logs
+app.get('/api/v1/kds/qc', (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  res.json(getQcDashboard(outletId));
+});
+
+app.post('/api/v1/kds/qc/inspections', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(recordQcInspection({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'QC inspection failed' });
+  }
+});
+
+app.post('/api/v1/kds/qc/temperature-logs', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName } = getActor(req);
+    res.status(201).json(recordFoodTemperatureLog({ ...req.body, actorName }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Temperature log failed' });
+  }
+});
+
+// KDS Module Health & Automated Acceptance Suite
+app.get('/api/v1/kds/health', (_req, res) => {
+  res.json(getKdsModuleHealth());
+});
+
+app.post('/api/v1/kds/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (_req, res) => {
+  res.json(runKdsAcceptanceSuite());
+});
+
+// ============================================================================
+// 19. FEEF ADVANCED INVENTORY & MULTI-WAREHOUSE CONTROL TOWER (MASTER PROMPT 03)
+// ============================================================================
+app.get('/api/v1/warehouse/overview', (req, res) => {
+  const warehouseId = req.query.warehouseId ? Number(req.query.warehouseId) : null;
+  res.json(getWarehouseControlOverview(warehouseId));
+});
+
+app.get('/api/v1/warehouse/health', (_req, res) => {
+  res.json(getWarehouseModuleHealth());
+});
+
+app.post('/api/v1/warehouse/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (_req, res) => {
+  res.json(runInventoryAcceptanceSuite());
+});
+
+app.get('/api/v1/warehouse/valuation', (_req, res) => {
+  res.json(getInventoryValuationReport());
+});
+
+app.patch('/api/v1/warehouse/valuation/config', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const body = req.body as {
+      active_valuation_method?: ValuationMethod;
+      default_perishable_picking?: PickingRule;
+      allow_negative_stock?: boolean | number;
+      expiry_alert_days?: number;
+    };
+    const cfg = updateValuationConfig(body, actorName, actorRole);
+    res.json({ config: cfg, valuation: getInventoryValuationReport() });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update valuation config' });
+  }
+});
+
+app.post('/api/v1/warehouse/warehouses', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createWarehouse(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create warehouse' });
+  }
+});
+
+app.post('/api/v1/warehouse/locations', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createWarehouseLocation(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create storage bin/location' });
+  }
+});
+
+app.post('/api/v1/warehouse/ledger/movements', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const out = postInventoryMovement({
+      ...req.body,
+      actorName,
+      actorRole,
+    });
+    res.status(201).json(out);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Ledger movement rejected' });
+  }
+});
+
+app.patch('/api/v1/warehouse/balances/:id', requireRole(['OWNER', 'MANAGEMENT']), (_req, res) => {
+  res.status(403).json({
+    error: 'Direct manual modification of inventory balances is prohibited. Submit an immutable ledger transaction (STOCK_ADJUSTMENT / STOCK_COUNT) instead.',
+  });
+});
+
+app.post('/api/v1/warehouse/batches/expiry-sweep', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
+  const { actorName, actorRole } = getActor(req);
+  res.json(runExpirySweep(actorName, actorRole));
+});
+
+app.post('/api/v1/warehouse/batches/simulate-pick', (req, res) => {
+  try {
+    const { ingredient_id, warehouse_id, qty_needed, override_rule } = req.body as {
+      ingredient_id: number;
+      warehouse_id?: number | null;
+      qty_needed: number;
+      override_rule?: PickingRule;
+    };
+    res.json(simulateBatchPicking({ ingredient_id: Number(ingredient_id), warehouse_id: warehouse_id ? Number(warehouse_id) : null, qty_needed: Number(qty_needed), override_rule }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Picking simulation failed' });
+  }
+});
+
+app.post('/api/v1/warehouse/batches/:id/status', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { status, reason } = req.body as { status: 'ACTIVE' | 'QUARANTINED' | 'RECALLED' | 'EXPIRED'; reason: string };
+    res.json(updateBatchStatusOrRecall({ batch_id: Number(req.params.id), status, reason, actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Batch status update failed' });
+  }
+});
+
+app.post('/api/v1/warehouse/transfers', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createStockTransfer(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Transfer request failed' });
+  }
+});
+
+app.post('/api/v1/warehouse/transfers/:id/transition', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(transitionStockTransfer({ ...req.body, transfer_id: Number(req.params.id), actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Transfer transition failed' });
+  }
+});
+
+app.get('/api/v1/warehouse/scan', (req, res) => {
+  try {
+    const code = String(req.query.code || '');
+    const warehouseId = req.query.warehouseId ? Number(req.query.warehouseId) : null;
+    res.json(lookupBarcodeOrQr(code, warehouseId));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Barcode lookup failed' });
+  }
+});
+
+app.post('/api/v1/warehouse/stock-counts', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createStockCount(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create stock count' });
+  }
+});
+
+app.post('/api/v1/warehouse/stock-counts/:id/scan-line', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    res.json(recordStockCountLine({ ...req.body, count_id: Number(req.params.id) }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to record count item' });
+  }
+});
+
+app.post('/api/v1/warehouse/stock-counts/:id/transition', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(transitionStockCount({ count_id: Number(req.params.id), action: req.body.action, actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Stock count transition failed' });
+  }
+});
+
+app.post('/api/v1/warehouse/waste', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(recordWasteItem({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Waste entry failed' });
+  }
+});
+
+app.post('/api/v1/warehouse/waste/:id/approve', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(approveOrRejectWaste({ waste_id: Number(req.params.id), action: req.body.action || 'APPROVE', actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Waste approval failed' });
+  }
+});
+
+app.get('/api/v1/warehouse/reorder', (req, res) => {
+  const warehouseId = req.query.warehouseId ? Number(req.query.warehouseId) : null;
+  res.json(getReorderRecommendations(warehouseId));
+});
+
+app.patch('/api/v1/warehouse/reorder/:id', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER']), (req, res) => {
+  const id = Number(req.params.id);
+  const { avg_daily_usage, lead_time_days, safety_stock, max_stock, reorder_qty_policy } = req.body as {
+    avg_daily_usage?: number;
+    lead_time_days?: number;
+    safety_stock?: number;
+    max_stock?: number;
+    reorder_qty_policy?: number;
+  };
+  const existing = db.prepare(`SELECT * FROM reorder_rules WHERE id = ?`).get(id) as
+    | { avg_daily_usage: number; lead_time_days: number; safety_stock: number; max_stock: number; reorder_qty_policy: number }
+    | undefined;
+  if (!existing) return res.status(404).json({ error: 'Reorder rule not found' });
+  const daily = Number(avg_daily_usage ?? existing.avg_daily_usage);
+  const lt = Number(lead_time_days ?? existing.lead_time_days);
+  const ss = Number(safety_stock ?? existing.safety_stock);
+  const rop = Number((daily * lt + ss).toFixed(2));
+  db.prepare(
+    `UPDATE reorder_rules SET avg_daily_usage = ?, lead_time_days = ?, safety_stock = ?, reorder_point = ?, max_stock = ?, reorder_qty_policy = ? WHERE id = ?`
+  ).run(daily, lt, ss, rop, Number(max_stock ?? existing.max_stock), Number(reorder_qty_policy ?? existing.reorder_qty_policy), id);
+  res.json(db.prepare(`SELECT * FROM reorder_rules WHERE id = ?`).get(id));
+});
+
+app.post('/api/v1/warehouse/reorder/trigger-pr', requireRole(['OWNER', 'MANAGEMENT', 'OUTLET_MANAGER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(triggerAutoPurchaseRequisition({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Auto-PR trigger failed' });
+  }
+});
+
+app.get('/api/v1/warehouse/analytics/variance', (_req, res) => {
+  res.json(getTheoreticalVsActualReport());
+});
+
+// ============================================================================
+// 20. FEEF PROCUREMENT & SUPPLIER MANAGEMENT SYSTEM (MASTER PROMPT 04)
+// ============================================================================
+app.get('/api/v1/procurement/overview', (req, res) => {
+  const { actorRole } = getActor(req);
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  res.json(getProcurementOverview(actorRole, outletId));
+});
+
+app.get('/api/v1/procurement/health', (_req, res) => {
+  res.json(getProcurementModuleHealth());
+});
+
+app.post('/api/v1/procurement/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (_req, res) => {
+  res.json(runProcurementAcceptanceSuite());
+});
+
+app.patch('/api/v1/procurement/config', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateProcurementConfig(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update procurement config' });
+  }
+});
+
+app.post('/api/v1/procurement/requisitions', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createPurchaseRequisition(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create purchase requisition' });
+  }
+});
+
+app.post('/api/v1/procurement/requisitions/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { decision, reason } = req.body as { decision: 'APPROVE' | 'REJECT'; reason?: string };
+    res.json(decidePurchaseRequisition({ requisition_id: Number(req.params.id), decision, reason }, actorName, actorRole));
+  } catch (err) {
+    res.status(403).json({ error: err instanceof Error ? err.message : 'PR decision rejected' });
+  }
+});
+
+app.post('/api/v1/procurement/rfqs', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createRfq(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create RFQ' });
+  }
+});
+
+app.post('/api/v1/procurement/rfqs/:id/quotations', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(submitSupplierQuotation({ ...req.body, rfq_id: Number(req.params.id) }, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to submit supplier quotation' });
+  }
+});
+
+app.post('/api/v1/procurement/rfqs/:id/award', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(awardQuotationToPurchaseOrder({ ...req.body, rfq_id: Number(req.params.id) }, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'RFQ award failed' });
+  }
+});
+
+app.post('/api/v1/procurement/purchase-orders/:id/revise', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(revisePurchaseOrder(Number(req.params.id), req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'PO revision failed' });
+  }
+});
+
+app.post('/api/v1/procurement/purchase-orders/:id/cancel', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { reason } = req.body as { reason?: string };
+    res.json(cancelPurchaseOrder(Number(req.params.id), reason || 'Cancelled', actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'PO cancellation failed' });
+  }
+});
+
+app.post('/api/v1/procurement/invoices', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(submitAndMatchSupplierInvoice(req.body, actorName, actorRole));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Invoice 3-way matching failed';
+    res.status(msg.includes('Duplicate') ? 409 : 400).json({ error: msg });
+  }
+});
+
+app.post('/api/v1/procurement/invoices/:id/pay', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(approveAndPaySupplierInvoice(Number(req.params.id), req.body || {}, actorName, actorRole));
+  } catch (err) {
+    res.status(403).json({ error: err instanceof Error ? err.message : 'Payment approval blocked' });
+  }
+});
+
+app.post('/api/v1/procurement/suppliers/:id/complaints', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(logSupplierComplaint(Number(req.params.id), String(req.body.note || ''), actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to log complaint' });
+  }
+});
+
+app.post('/api/v1/procurement/suppliers/:id/recalculate-scorecard', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName } = getActor(req);
+    res.json(recalculateSupplierScorecard(Number(req.params.id), undefined, actorName));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Scorecard recalculation failed' });
+  }
+});
+
+// =========================================================================
+// FEEF ENTERPRISE FINANCIAL CONTROL & ACCOUNTING ROUTES (MASTER PROMPT 05)
+// =========================================================================
+function sendFinanceError(res: express.Response, err: unknown, fallbackMsg: string) {
+  const code = (err as { statusCode?: number })?.statusCode || 400;
+  res.status(code).json({ error: err instanceof Error ? err.message : fallbackMsg });
+}
+
+app.get('/api/v1/finance/overview', (req, res) => {
+  try {
+    const granularity = (req.query.granularity as StatementGranularity | undefined) || 'MONTHLY';
+    const periodYm = req.query.periodYm ? String(req.query.periodYm) : undefined;
+    const startDate = req.query.startDate ? String(req.query.startDate) : undefined;
+    const endDate = req.query.endDate ? String(req.query.endDate) : undefined;
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    const includeSynthetic = req.query.includeSynthetic !== 'false';
+    const version = (req.query.version as CalcVersion | undefined) || 'IMPROVED';
+    const scenario = (req.query.scenario as ScenarioType | undefined) || 'BASE';
+    res.json(getFinanceControlOverview({ granularity, periodYm, startDate, endDate, outletId, includeSynthetic, version, scenario }));
+  } catch (err) {
+    sendFinanceError(res, err, 'Failed to load finance control overview');
+  }
+});
+
+app.get('/api/v1/finance/health', (_req, res) => {
+  res.json(getFinanceModuleHealth());
+});
+
+app.post('/api/v1/finance/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (_req, res) => {
+  res.json(runFinanceAcceptanceSuite());
+});
+
+app.post('/api/v1/finance/coa', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(upsertCoaAccount(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Failed to save COA account');
+  }
+});
+
+app.post('/api/v1/finance/mappings', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(upsertAccountingMapping(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Failed to save accounting mapping');
+  }
+});
+
+app.post('/api/v1/finance/journals', requireRole(['OWNER', 'FINANCE', 'MANAGEMENT']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createEnterpriseJournal(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Journal creation failed');
+  }
+});
+
+app.post('/api/v1/finance/journals/:id/decide', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { decision, note } = req.body as { decision: 'APPROVE' | 'REJECT'; note?: string };
+    res.json(approveEnterpriseJournal(Number(req.params.id), decision || 'APPROVE', actorName, actorRole, note));
+  } catch (err) {
+    sendFinanceError(res, err, 'Journal approval failed');
+  }
+});
+
+app.post('/api/v1/finance/journals/:id/reverse', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { reason } = (req.body || {}) as { reason?: string };
+    res.json(reverseEnterpriseJournal(Number(req.params.id), reason || 'Controlled correction reversal', actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Journal reversal failed');
+  }
+});
+
+app.post('/api/v1/finance/auto-post', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(postAutomatedEventJournal(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Automated event GL posting failed');
+  }
+});
+
+app.post('/api/v1/finance/budgets', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createOrReviseBudget(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Failed to create budget');
+  }
+});
+
+app.post('/api/v1/finance/budgets/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { action, notes } = req.body as { action: 'SUBMIT' | 'APPROVE' | 'LOCK' | 'REVISE' | 'REJECT'; notes?: string };
+    res.json(decideBudgetApproval(Number(req.params.id), action, notes || '', actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Budget workflow action failed');
+  }
+});
+
+app.get('/api/v1/finance/budgets/check-authorization', (req, res) => {
+  const periodYm = String(req.query.periodYm || '2026-12');
+  const category = String(req.query.category || 'MARKETING');
+  const requestedAmountIdr = Number(req.query.amount || 0);
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  res.json(checkBudgetAuthorization(periodYm, category, requestedAmountIdr, outletId));
+});
+
+app.post('/api/v1/finance/forecasts', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(saveForecastVersion(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Failed to generate rolling forecast');
+  }
+});
+
+app.post('/api/v1/finance/cash-transactions', requireRole(['OWNER', 'FINANCE', 'MANAGEMENT']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(recordCashTransaction(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Cash transaction failed');
+  }
+});
+
+app.post('/api/v1/finance/bank-statements', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(importBankStatementLine(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Bank statement import failed');
+  }
+});
+
+app.post('/api/v1/finance/bank-reconciliations/auto-match', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(autoMatchAndReconcileBank(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Bank auto-matching failed');
+  }
+});
+
+app.post('/api/v1/finance/intercompany', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createIntercompanyAndEliminate(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Intercompany elimination failed');
+  }
+});
+
+app.post('/api/v1/finance/tax-transactions', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(recordTaxTransaction(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Tax transaction posting failed');
+  }
+});
+
+app.post('/api/v1/finance/closings/action', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(runClosingChecklistAndLockPeriod(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Period closing action failed');
+  }
+});
+
+// =========================================================================
+// 13. FEEF HUMAN CAPITAL & WORKFORCE INTELLIGENCE API (MASTER PROMPT 06)
+// =========================================================================
+app.get('/api/v1/hr/overview', (req, res) => {
+  try {
+    const { actorRole } = getActor(req);
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    const periodYm = req.query.periodYm ? String(req.query.periodYm) : '2026-12';
+    const includeUnmaskedPii = req.query.unmask === 'true';
+    res.json(getHrWorkforceOverview({ outletId, periodYm, actorRole, includeUnmaskedPii }));
+  } catch (err) {
+    sendFinanceError(res, err, 'Failed to load HRIS workforce overview');
+  }
+});
+
+app.get('/api/v1/hr/health', (_req, res) => {
+  res.json(getHrModuleHealth());
+});
+
+app.post('/api/v1/hr/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (_req, res) => {
+  res.json(runHrAcceptanceSuite());
+});
+
+app.post('/api/v1/hr/employees', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(req.body?.id ? 200 : 201).json(onboardOrUpdateEmployee(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Employee onboarding/update failed');
+  }
+});
+
+app.post('/api/v1/hr/employees/transfer', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(transferOrPromoteEmployee(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Employee transfer/promotion failed');
+  }
+});
+
+app.post('/api/v1/hr/attendance/clock', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(clockAttendance(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Attendance clock action failed');
+  }
+});
+
+app.post('/api/v1/hr/attendance/corrections', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(requestAttendanceCorrection(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Attendance correction request failed');
+  }
+});
+
+app.post('/api/v1/hr/attendance/corrections/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { decision, notes } = req.body as { decision: 'APPROVE' | 'REJECT'; notes?: string };
+    res.json(decideAttendanceCorrection(Number(req.params.id), decision || 'APPROVE', notes || '', actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Attendance correction decision failed');
+  }
+});
+
+app.post('/api/v1/hr/devices/:id/test', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { endpointUrl, simulateReachable } = req.body as { endpointUrl: string; simulateReachable?: boolean };
+    res.json(testAttendanceDevice(Number(req.params.id), endpointUrl || '', Boolean(simulateReachable), actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Attendance device test failed');
+  }
+});
+
+app.post('/api/v1/hr/shifts/assign', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(assignShiftWithCompliance(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Shift assignment failed');
+  }
+});
+
+app.post('/api/v1/hr/shifts/:id/swap', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(swapShiftAssignment(Number(req.params.id), Number(req.body.swap_with_employee_id), actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Shift swap failed');
+  }
+});
+
+app.post('/api/v1/hr/leaves', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(submitLeaveRequest(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Leave request submission failed');
+  }
+});
+
+app.post('/api/v1/hr/leaves/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { decision } = req.body as { decision: 'APPROVE' | 'REJECT' };
+    res.json(decideLeaveRequest(Number(req.params.id), decision || 'APPROVE', actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Leave decision failed');
+  }
+});
+
+app.post('/api/v1/hr/overtime', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(req.body?.action === 'SUBMIT' ? 201 : 200).json(submitOrDecideOvertime(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Overtime workflow failed');
+  }
+});
+
+app.post('/api/v1/hr/payroll/calculate', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(runPayrollCalculation(String(req.body.periodYm || '2026-12'), actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Payroll calculation failed');
+  }
+});
+
+app.post('/api/v1/hr/payroll/:id/decide', requireRole(['OWNER', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { action } = req.body as { action: 'APPROVE' | 'PAY_AND_POST_GL' };
+    res.json(decideAndPostPayroll(Number(req.params.id), action || 'APPROVE', actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Payroll approval/posting failed');
+  }
+});
+
+app.post('/api/v1/hr/training', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(recordTrainingCompletion(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Training log failed');
+  }
+});
+
+app.post('/api/v1/hr/performance', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createPerformanceReview(req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Performance review failed');
+  }
+});
+
+// ============================================================================
+// 21. FEEF CRM & CUSTOMER LOYALTY MANAGEMENT ROUTES (/api/v1/crm/*)
+// ============================================================================
+app.get('/api/v1/crm/overview', (req, res) => {
+  const { actorRole } = getActor(req);
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  const unmaskPii = String(req.query.unmask || '') === 'true';
+  res.json(getCrmOverview({ outletId, actorRole, unmaskPii }));
+});
+
+app.get('/api/v1/crm/health', (_req, res) => {
+  res.json(getCrmModuleHealth());
+});
+
+app.post('/api/v1/crm/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (_req, res) => {
+  res.json(runCrmAcceptanceSuite());
+});
+
+app.post('/api/v1/crm/customers', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const out = registerOrDeduplicateCustomer({ ...req.body, actorName, actorRole });
+    res.status(out.deduplicated ? 200 : 201).json(out);
+  } catch (err) {
+    sendFinanceError(res, err, 'Customer registration failed');
+  }
+});
+
+app.get('/api/v1/crm/customers/:id', (req, res) => {
+  try {
+    const { actorRole } = getActor(req);
+    const unmaskPii = String(req.query.unmask || '') === 'true';
+    res.json(getCustomer360(Number(req.params.id), actorRole, unmaskPii));
+  } catch (err) {
+    sendFinanceError(res, err, 'Failed to load Customer 360');
+  }
+});
+
+app.get('/api/v1/crm/customers/:id/export', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(exportCustomerDataPortability(Number(req.params.id), actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Customer data export failed');
+  }
+});
+
+app.post('/api/v1/crm/customers/:id/anonymize', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(anonymizeCustomerPii(Number(req.params.id), String(req.body?.reason || 'Privacy deletion request'), actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Customer anonymization failed');
+  }
+});
+
+app.post('/api/v1/crm/customers/:id/consents', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { channel, consent_status } = req.body;
+    res.json(updateCustomerConsent(Number(req.params.id), channel, consent_status, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Consent update failed');
+  }
+});
+
+app.post('/api/v1/crm/loyalty/adjust', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(adjustOrBonusLoyaltyPoints({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFinanceError(res, err, 'Loyalty adjustment failed');
+  }
+});
+
+app.post('/api/v1/crm/rewards/redeem', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(redeemLoyaltyReward({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFinanceError(res, err, 'Reward redemption failed');
+  }
+});
+
+app.post('/api/v1/crm/rfm/recompute', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (_req, res) => {
+  res.json(recomputeRfmSegments());
+});
+
+app.patch('/api/v1/crm/segments/:id', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateSegmentRule(Number(req.params.id), req.body, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Segment update failed');
+  }
+});
+
+app.post('/api/v1/crm/promotions', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createPromotionCampaign({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFinanceError(res, err, 'Promotion creation failed');
+  }
+});
+
+app.post('/api/v1/crm/promotions/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(decidePromotionCampaign(Number(req.params.id), req.body?.decision || 'APPROVE', actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Promotion approval failed');
+  }
+});
+
+app.post('/api/v1/crm/promotions/evaluate', (req, res) => {
+  try {
+    res.json(evaluatePromotionsAndVoucher(req.body));
+  } catch (err) {
+    sendFinanceError(res, err, 'Promotion eligibility evaluation failed');
+  }
+});
+
+app.post('/api/v1/crm/vouchers', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(issueCustomerVoucher({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFinanceError(res, err, 'Voucher issuance failed');
+  }
+});
+
+app.post('/api/v1/crm/feedback', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    res.status(201).json(submitCustomerFeedback(req.body));
+  } catch (err) {
+    sendFinanceError(res, err, 'Feedback submission failed');
+  }
+});
+
+app.post('/api/v1/crm/complaints', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'CASHIER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createCustomerComplaint({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFinanceError(res, err, 'Complaint logging failed');
+  }
+});
+
+app.post('/api/v1/crm/complaints/:id/resolve', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(resolveCustomerComplaint(Number(req.params.id), { ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFinanceError(res, err, 'Complaint resolution failed');
+  }
+});
+
+app.post('/api/v1/crm/providers/:id/test', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { endpointUrl, simulateReachable } = req.body;
+    res.json(testCommProvider(Number(req.params.id), endpointUrl, simulateReachable !== false, actorName, actorRole));
+  } catch (err) {
+    sendFinanceError(res, err, 'Communication gateway test failed');
+  }
+});
+
+app.post('/api/v1/crm/marketing/dispatch', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(dispatchMarketingCampaign({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFinanceError(res, err, 'Marketing dispatch blocked');
+  }
+});
+
+// =========================================================================
+// MASTER PROMPT 08: FEEF AI BUSINESS INTELLIGENCE & INTELLIGENCE COPILOT
+// =========================================================================
+function sendBiError(res: express.Response, err: unknown, fallback: string) {
+  if (err instanceof BiHttpError) {
+    return res.status(err.status).json({ error: err.message, code: err.code, details: err.details });
+  }
+  return sendFinanceError(res, err, fallback);
+}
+
+app.get('/api/v1/bi/health', (_req, res) => {
+  res.json(getBiModuleHealth());
+});
+
+app.post('/api/v1/bi/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (_req, res) => {
+  try {
+    res.json(runBiAcceptanceSuite());
+  } catch (err) {
+    sendBiError(res, err, 'BI acceptance suite failed');
+  }
+});
+
+app.get('/api/v1/bi/overview', (req, res) => {
+  try {
+    const scope = ((req.query.scope as string) || 'ACTUAL_ONLY') as BiDataScope;
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    const version = ((req.query.version as string) || 'IMPROVED') as CalcVersion;
+    const scenario = ((req.query.scenario as string) || 'BASE') as ScenarioType;
+    res.json(getBiOverview({ scope, outletId, version, scenario }));
+  } catch (err) {
+    sendBiError(res, err, 'BI overview failed');
+  }
+});
+
+app.get('/api/v1/bi/menu-engineering', (req, res) => {
+  try {
+    const scope = ((req.query.scope as string) || 'ACTUAL_ONLY') as BiDataScope;
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    res.json(getMenuEngineeringAnalysis(scope, outletId));
+  } catch (err) {
+    sendBiError(res, err, 'Menu engineering failed');
+  }
+});
+
+app.post('/api/v1/bi/menu-engineering/config', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateMenuEngineeringConfig({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendBiError(res, err, 'Menu engineering config update failed');
+  }
+});
+
+app.post('/api/v1/bi/forecasts/run', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(runBiForecast({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendBiError(res, err, 'Forecast execution failed');
+  }
+});
+
+app.post('/api/v1/bi/anomalies/scan', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(scanBiAnomalies({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendBiError(res, err, 'Anomaly scan failed');
+  }
+});
+
+app.post('/api/v1/bi/anomalies/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(decideBiAnomaly(Number(req.params.id), { ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendBiError(res, err, 'Anomaly resolution failed');
+  }
+});
+
+app.post('/api/v1/bi/simulate', (req, res) => {
+  try {
+    res.json(runBiScenarioSimulation(req.body || {}));
+  } catch (err) {
+    sendBiError(res, err, 'Scenario simulation failed');
+  }
+});
+
+app.post('/api/v1/bi/recommendations/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(decideBiRecommendation(Number(req.params.id), { ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendBiError(res, err, 'Recommendation decision failed');
+  }
+});
+
+app.get('/api/v1/bi/copilot/grounding', (req, res) => {
+  try {
+    const { actorRole } = getActor(req);
+    const scope = ((req.query.scope as string) || 'ACTUAL_ONLY') as BiDataScope;
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    res.json(getCopilotGroundingPack({ scope, outletId, actorRole }));
+  } catch (err) {
+    sendBiError(res, err, 'Copilot grounding retrieval failed');
+  }
+});
+
+app.post('/api/v1/bi/copilot/query', async (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const result = await askBiCopilot({ ...req.body, actorName, actorRole });
+    res.json(result);
+  } catch (err) {
+    sendBiError(res, err, 'AI Copilot query failed');
+  }
+});
+
+app.post('/api/v1/bi/copilot/feedback', (req, res) => {
+  try {
+    const { actorName } = getActor(req);
+    res.status(201).json(submitCopilotFeedback({ ...req.body, actorName }));
+  } catch (err) {
+    sendBiError(res, err, 'Copilot feedback submission failed');
+  }
+});
+
+app.post('/api/v1/bi/quality/scan', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(scanBiDataQuality(actorName, actorRole));
+  } catch (err) {
+    sendBiError(res, err, 'Data quality scan failed');
+  }
+});
+
 async function startServer() {
   const PORT = 3000;
+  const httpServer = http.createServer(app);
+  attachKdsWebSocketServer(httpServer);
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -3281,8 +5143,8 @@ async function startServer() {
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`NusaQSR Intelligence server running at http://0.0.0.0:${PORT}`);
+  httpServer.listen(PORT, '0.0.0.0', () => {
+    console.log(`NusaQSR Intelligence server running at http://0.0.0.0:${PORT} (KDS WebSocket at /ws/kds)`);
   });
 }
 

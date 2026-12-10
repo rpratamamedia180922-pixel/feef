@@ -1,12 +1,42 @@
 import Database from 'better-sqlite3';
+import fs from 'fs';
 import path from 'path';
 import { SOURCE_WORKSHEETS_97, CORE_FORMULA_REGISTRY } from './seedData.ts';
 
 const DB_PATH = path.resolve(process.cwd(), 'ibofip_qsr.db');
 
-export const db = new Database(DB_PATH);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+function openDatabaseSafe(dbPath: string): Database.Database {
+  const tryOpen = () => {
+    const conn = new Database(dbPath);
+    conn.pragma('journal_mode = WAL');
+    const check = conn.pragma('quick_check', { simple: true }) as string;
+    if (check !== 'ok') {
+      conn.close();
+      throw new Error(`SQLite quick_check failed: ${check}`);
+    }
+    conn.pragma('foreign_keys = ON');
+    return conn;
+  };
+
+  try {
+    return tryOpen();
+  } catch (err) {
+    console.warn('[db] Detected corrupted SQLite state, resetting database files for clean recovery:', err instanceof Error ? err.message : err);
+    for (const suffix of ['', '-wal', '-shm', '-journal']) {
+      const target = `${dbPath}${suffix}`;
+      if (fs.existsSync(target)) {
+        try {
+          fs.unlinkSync(target);
+        } catch {
+          // ignore cleanup errors
+        }
+      }
+    }
+    return tryOpen();
+  }
+}
+
+export const db = openDatabaseSafe(DB_PATH);
 
 export function initDatabase(): void {
   db.exec(`
@@ -671,6 +701,2001 @@ export function initDatabase(): void {
       maintenance_monthly_per_outlet_idr REAL NOT NULL DEFAULT 2500000,
       promo_discount_cap_pct REAL NOT NULL DEFAULT 5.0
     );
+
+    -- =========================================================================
+    -- ADVANCED POS & ORDER MANAGEMENT SYSTEM SCHEMA (MASTER PROMPT 01)
+    -- =========================================================================
+    CREATE TABLE IF NOT EXISTS pos_module_settings (
+      id INTEGER PRIMARY KEY CHECK(id = 1),
+      tax_code TEXT NOT NULL DEFAULT 'PBJT',
+      tax_rate_pct REAL NOT NULL DEFAULT 10.0,
+      service_charge_pct REAL NOT NULL DEFAULT 0.0,
+      max_cashier_discount_pct REAL NOT NULL DEFAULT 10.0,
+      max_cashier_discount_idr INTEGER NOT NULL DEFAULT 25000,
+      max_cashier_refund_idr INTEGER NOT NULL DEFAULT 50000,
+      price_override_roles TEXT NOT NULL DEFAULT 'OWNER,MANAGEMENT,OUTLET_MANAGER',
+      allow_partial_payment_channels TEXT NOT NULL DEFAULT 'CATERING,CORPORATE,DELIVERY',
+      allow_offline_cash INTEGER NOT NULL DEFAULT 1,
+      allow_offline_noncash INTEGER NOT NULL DEFAULT 0,
+      loyalty_earn_per_10k INTEGER NOT NULL DEFAULT 10,
+      loyalty_point_value_idr INTEGER NOT NULL DEFAULT 100,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_methods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('CASH','QRIS','DEBIT_CARD','CREDIT_CARD','BANK_TRANSFER','DIGITAL_WALLET')),
+      fee_pct REAL NOT NULL DEFAULT 0.0,
+      flat_fee_idr INTEGER NOT NULL DEFAULT 0,
+      supports_offline INTEGER NOT NULL DEFAULT 0,
+      requires_gateway_verification INTEGER NOT NULL DEFAULT 1,
+      settlement_account_code TEXT NOT NULL DEFAULT '1101',
+      active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS product_variants (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      variant_name TEXT NOT NULL,
+      sku_suffix TEXT NOT NULL DEFAULT '',
+      price_delta_idr INTEGER NOT NULL DEFAULT 0,
+      bom_multiplier REAL NOT NULL DEFAULT 1.0,
+      active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS product_modifiers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
+      group_name TEXT NOT NULL,
+      modifier_name TEXT NOT NULL,
+      price_delta_idr INTEGER NOT NULL DEFAULT 0,
+      ingredient_id INTEGER REFERENCES ingredients(id) ON DELETE SET NULL,
+      ingredient_qty REAL NOT NULL DEFAULT 0,
+      is_required INTEGER NOT NULL DEFAULT 0,
+      active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS customers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      phone TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL DEFAULT '',
+      tier TEXT NOT NULL DEFAULT 'SILVER' CHECK(tier IN ('BRONZE','SILVER','GOLD','CORPORATE')),
+      loyalty_points INTEGER NOT NULL DEFAULT 0,
+      total_spend_idr INTEGER NOT NULL DEFAULT 0,
+      visits_count INTEGER NOT NULL DEFAULT 0,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS loyalty_ledger (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      order_id INTEGER,
+      points_delta INTEGER NOT NULL,
+      reason TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS pos_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_code TEXT NOT NULL UNIQUE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      cashier_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      cashier_name TEXT NOT NULL,
+      opened_at TEXT NOT NULL DEFAULT (datetime('now')),
+      closed_at TEXT,
+      opening_cash_idr INTEGER NOT NULL DEFAULT 0,
+      expected_cash_idr INTEGER NOT NULL DEFAULT 0,
+      actual_cash_idr INTEGER,
+      cash_variance_idr INTEGER,
+      total_cash_sales_idr INTEGER NOT NULL DEFAULT 0,
+      total_noncash_sales_idr INTEGER NOT NULL DEFAULT 0,
+      total_cash_refunds_idr INTEGER NOT NULL DEFAULT 0,
+      total_orders INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','CLOSED','RECONCILED')),
+      closed_by TEXT,
+      closing_notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS pos_session_cash_movements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id INTEGER NOT NULL REFERENCES pos_sessions(id) ON DELETE CASCADE,
+      movement_type TEXT NOT NULL CHECK(movement_type IN ('OPENING_FLOAT','CASH_IN','CASH_OUT','SAFE_DROP','REFUND_OUT')),
+      amount_idr INTEGER NOT NULL,
+      reason TEXT NOT NULL,
+      actor_name TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS sales_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_number TEXT NOT NULL UNIQUE,
+      idempotency_key TEXT UNIQUE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      session_id INTEGER REFERENCES pos_sessions(id) ON DELETE SET NULL,
+      cashier_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      cashier_name TEXT NOT NULL,
+      customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+      channel_code TEXT NOT NULL CHECK(channel_code IN ('DINE_IN','TAKEAWAY','DELIVERY','DRIVE_THRU','QR_ORDER','THIRD_PARTY')),
+      table_or_queue_no TEXT NOT NULL DEFAULT '',
+      order_status TEXT NOT NULL DEFAULT 'CREATED' CHECK(order_status IN ('CREATED','CONFIRMED','PREPARING','READY','COMPLETED','CANCELLED','REFUNDED','HOLD')),
+      payment_status TEXT NOT NULL DEFAULT 'UNPAID' CHECK(payment_status IN ('UNPAID','PARTIAL','PAID','FAILED','REFUNDED','PARTIALLY_REFUNDED','PENDING_OFFLINE_SYNC')),
+      fulfillment_status TEXT NOT NULL DEFAULT 'PENDING' CHECK(fulfillment_status IN ('PENDING','IN_KITCHEN','READY_FOR_PICKUP','SERVED','CANCELLED')),
+      subtotal_idr INTEGER NOT NULL DEFAULT 0,
+      item_discount_idr INTEGER NOT NULL DEFAULT 0,
+      order_discount_idr INTEGER NOT NULL DEFAULT 0,
+      total_discount_idr INTEGER NOT NULL DEFAULT 0,
+      net_sales_idr INTEGER NOT NULL DEFAULT 0,
+      service_charge_idr INTEGER NOT NULL DEFAULT 0,
+      tax_rate_pct REAL NOT NULL DEFAULT 10.0,
+      tax_idr INTEGER NOT NULL DEFAULT 0,
+      total_idr INTEGER NOT NULL DEFAULT 0,
+      paid_idr INTEGER NOT NULL DEFAULT 0,
+      refunded_idr INTEGER NOT NULL DEFAULT 0,
+      gateway_fee_idr INTEGER NOT NULL DEFAULT 0,
+      order_notes TEXT NOT NULL DEFAULT '',
+      promo_code_applied TEXT NOT NULL DEFAULT '',
+      is_offline_origin INTEGER NOT NULL DEFAULT 0,
+      journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      completed_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS sales_order_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      variant_id INTEGER REFERENCES product_variants(id) ON DELETE SET NULL,
+      sku TEXT NOT NULL,
+      product_name TEXT NOT NULL,
+      variant_name TEXT NOT NULL DEFAULT '',
+      qty INTEGER NOT NULL,
+      base_unit_price_idr INTEGER NOT NULL,
+      override_price_idr INTEGER,
+      price_override_by TEXT,
+      price_override_reason TEXT,
+      modifier_unit_total_idr INTEGER NOT NULL DEFAULT 0,
+      line_gross_idr INTEGER NOT NULL,
+      discount_idr INTEGER NOT NULL DEFAULT 0,
+      line_net_idr INTEGER NOT NULL,
+      special_instructions TEXT NOT NULL DEFAULT '',
+      is_combo INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS sales_item_modifiers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_item_id INTEGER NOT NULL REFERENCES sales_order_items(id) ON DELETE CASCADE,
+      modifier_id INTEGER REFERENCES product_modifiers(id) ON DELETE SET NULL,
+      modifier_name TEXT NOT NULL,
+      price_delta_idr INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS sales_payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      payment_ref TEXT NOT NULL UNIQUE,
+      order_id INTEGER NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
+      session_id INTEGER REFERENCES pos_sessions(id) ON DELETE SET NULL,
+      payment_method_code TEXT NOT NULL,
+      amount_idr INTEGER NOT NULL,
+      tendered_idr INTEGER NOT NULL DEFAULT 0,
+      change_idr INTEGER NOT NULL DEFAULT 0,
+      gateway_fee_idr INTEGER NOT NULL DEFAULT 0,
+      settlement_status TEXT NOT NULL CHECK(settlement_status IN ('SETTLED','PENDING_VERIFICATION','FAILED','REVERSED')),
+      external_ref TEXT NOT NULL DEFAULT '',
+      failure_reason TEXT NOT NULL DEFAULT '',
+      reconciled INTEGER NOT NULL DEFAULT 0,
+      verified_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_gateway_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      gateway_tx_ref TEXT NOT NULL UNIQUE,
+      payment_id INTEGER NOT NULL REFERENCES sales_payments(id) ON DELETE CASCADE,
+      provider_code TEXT NOT NULL,
+      method_code TEXT NOT NULL,
+      amount_idr INTEGER NOT NULL,
+      fee_idr INTEGER NOT NULL DEFAULT 0,
+      gateway_status TEXT NOT NULL CHECK(gateway_status IN ('INITIATED','VERIFIED','FAILED','TIMEOUT','CANCELLED')),
+      response_payload_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS sales_discounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
+      order_item_id INTEGER REFERENCES sales_order_items(id) ON DELETE CASCADE,
+      discount_scope TEXT NOT NULL CHECK(discount_scope IN ('ORDER','ITEM')),
+      discount_type TEXT NOT NULL CHECK(discount_type IN ('PERCENTAGE','FIXED','PROMO_CODE','MEMBER','BUNDLE')),
+      promo_code TEXT NOT NULL DEFAULT '',
+      discount_value REAL NOT NULL,
+      computed_amount_idr INTEGER NOT NULL,
+      applied_by TEXT NOT NULL,
+      approved_by TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS sales_refunds (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      refund_number TEXT NOT NULL UNIQUE,
+      order_id INTEGER NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
+      session_id INTEGER REFERENCES pos_sessions(id) ON DELETE SET NULL,
+      refund_type TEXT NOT NULL CHECK(refund_type IN ('FULL','PARTIAL','VOID','CANCELLATION')),
+      refund_amount_idr INTEGER NOT NULL,
+      net_reversal_idr INTEGER NOT NULL,
+      tax_reversal_idr INTEGER NOT NULL,
+      refund_method TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      restock_inventory INTEGER NOT NULL DEFAULT 0,
+      requested_by TEXT NOT NULL,
+      approved_by TEXT NOT NULL,
+      reversal_journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS sales_order_status_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
+      from_status TEXT,
+      to_status TEXT NOT NULL,
+      changed_by TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS receipt_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      receipt_number TEXT NOT NULL UNIQUE,
+      order_id INTEGER NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
+      channel_format TEXT NOT NULL CHECK(channel_format IN ('THERMAL','DIGITAL','EMAIL','WHATSAPP')),
+      recipient TEXT NOT NULL DEFAULT '',
+      reprint_count INTEGER NOT NULL DEFAULT 0,
+      receipt_payload_json TEXT NOT NULL,
+      issued_by TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_printed_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS pos_sync_queue (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      idempotency_key TEXT NOT NULL UNIQUE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      local_order_ref TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      sync_status TEXT NOT NULL DEFAULT 'PENDING' CHECK(sync_status IN ('PENDING','SYNCED','CONFLICT','FAILED')),
+      retry_count INTEGER NOT NULL DEFAULT 0,
+      error_message TEXT NOT NULL DEFAULT '',
+      resolved_order_id INTEGER REFERENCES sales_orders(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_attempt_at TEXT
+    );
+
+    -- ========================================================================
+    -- MASTER PROMPT 02: KITCHEN DISPLAY & PRODUCTION MANAGEMENT TABLES
+    -- ========================================================================
+    CREATE TABLE IF NOT EXISTS kitchen_stations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      code TEXT NOT NULL,
+      name TEXT NOT NULL,
+      station_type TEXT NOT NULL CHECK(station_type IN ('FRYING','GRILLING','BEVERAGE','ASSEMBLY','PACKING')),
+      capacity_slots INTEGER NOT NULL DEFAULT 8,
+      target_prep_sec INTEGER NOT NULL DEFAULT 240,
+      display_order INTEGER NOT NULL DEFAULT 1,
+      image_key TEXT NOT NULL DEFAULT '',
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(outlet_id, code)
+    );
+
+    CREATE TABLE IF NOT EXISTS kitchen_order_tickets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ticket_number TEXT NOT NULL UNIQUE,
+      order_id INTEGER REFERENCES sales_orders(id) ON DELETE CASCADE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      order_number TEXT NOT NULL,
+      channel_code TEXT NOT NULL,
+      table_or_queue_no TEXT NOT NULL DEFAULT '',
+      kds_status TEXT NOT NULL DEFAULT 'NEW' CHECK(kds_status IN ('NEW','ACCEPTED','PREPARING','READY','COMPLETED','CANCELLED','PAUSED')),
+      previous_status TEXT,
+      priority TEXT NOT NULL DEFAULT 'NORMAL' CHECK(priority IN ('NORMAL','RUSH','VIP')),
+      is_delayed INTEGER NOT NULL DEFAULT 0,
+      delay_flagged_by TEXT NOT NULL DEFAULT '',
+      delay_reason TEXT NOT NULL DEFAULT '',
+      target_prep_sec INTEGER NOT NULL DEFAULT 300,
+      accepted_at TEXT,
+      started_at TEXT,
+      paused_at TEXT,
+      paused_total_sec INTEGER NOT NULL DEFAULT 0,
+      ready_at TEXT,
+      completed_at TEXT,
+      cancelled_at TEXT,
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS kitchen_ticket_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ticket_id INTEGER NOT NULL REFERENCES kitchen_order_tickets(id) ON DELETE CASCADE,
+      order_item_id INTEGER REFERENCES sales_order_items(id) ON DELETE CASCADE,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      sku TEXT NOT NULL,
+      product_name TEXT NOT NULL,
+      variant_name TEXT NOT NULL DEFAULT '',
+      qty INTEGER NOT NULL DEFAULT 1,
+      modifiers_text TEXT NOT NULL DEFAULT '',
+      special_instructions TEXT NOT NULL DEFAULT '',
+      station_id INTEGER REFERENCES kitchen_stations(id) ON DELETE SET NULL,
+      station_code TEXT NOT NULL,
+      item_status TEXT NOT NULL DEFAULT 'PENDING' CHECK(item_status IN ('PENDING','PREPARING','READY','UNAVAILABLE','CANCELLED')),
+      target_prep_sec INTEGER NOT NULL DEFAULT 240,
+      started_at TEXT,
+      ready_at TEXT,
+      assigned_staff TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS kitchen_status_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ticket_id INTEGER NOT NULL REFERENCES kitchen_order_tickets(id) ON DELETE CASCADE,
+      ticket_item_id INTEGER REFERENCES kitchen_ticket_items(id) ON DELETE SET NULL,
+      station_code TEXT NOT NULL DEFAULT '',
+      event_type TEXT NOT NULL,
+      from_status TEXT,
+      to_status TEXT NOT NULL,
+      actor_name TEXT NOT NULL,
+      actor_role TEXT NOT NULL DEFAULT 'OPERATIONAL_STAFF',
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS preparation_time_standards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      station_id INTEGER NOT NULL REFERENCES kitchen_stations(id) ON DELETE CASCADE,
+      target_prep_sec INTEGER NOT NULL DEFAULT 240,
+      warning_threshold_sec INTEGER NOT NULL DEFAULT 300,
+      critical_threshold_sec INTEGER NOT NULL DEFAULT 420,
+      max_hold_sec INTEGER NOT NULL DEFAULT 900,
+      notes TEXT NOT NULL DEFAULT '',
+      UNIQUE(product_id, station_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS production_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      prod_order_number TEXT NOT NULL UNIQUE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      recipe_version TEXT NOT NULL DEFAULT 'v1.0',
+      planned_qty REAL NOT NULL,
+      actual_output_qty REAL NOT NULL DEFAULT 0,
+      waste_qty REAL NOT NULL DEFAULT 0,
+      yield_pct REAL NOT NULL DEFAULT 100.0,
+      scheduled_date TEXT NOT NULL,
+      due_at TEXT,
+      status TEXT NOT NULL DEFAULT 'PLANNED' CHECK(status IN ('PLANNED','IN_PROGRESS','COMPLETED','CANCELLED')),
+      assigned_chef TEXT NOT NULL DEFAULT 'Chef Arif',
+      source_type TEXT NOT NULL DEFAULT 'DAILY_PLAN' CHECK(source_type IN ('DAILY_PLAN','FORECAST_DEMAND','LOW_STOCK_REPLENISHMENT')),
+      notes TEXT NOT NULL DEFAULT '',
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      completed_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS production_batches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      batch_code TEXT NOT NULL UNIQUE,
+      production_order_id INTEGER NOT NULL REFERENCES production_orders(id) ON DELETE CASCADE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      recipe_version TEXT NOT NULL DEFAULT 'v1.0',
+      planned_qty REAL NOT NULL,
+      actual_qty REAL NOT NULL DEFAULT 0,
+      remaining_qty REAL NOT NULL DEFAULT 0,
+      waste_qty REAL NOT NULL DEFAULT 0,
+      yield_pct REAL NOT NULL DEFAULT 100.0,
+      qc_status TEXT NOT NULL DEFAULT 'PENDING' CHECK(qc_status IN ('PENDING','PASS','HOLD','REJECT')),
+      release_blocked INTEGER NOT NULL DEFAULT 1,
+      produced_at TEXT NOT NULL DEFAULT (datetime('now')),
+      expires_at TEXT NOT NULL,
+      shelf_life_hours INTEGER NOT NULL DEFAULT 24,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS production_consumption (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      production_order_id INTEGER NOT NULL REFERENCES production_orders(id) ON DELETE CASCADE,
+      batch_id INTEGER REFERENCES production_batches(id) ON DELETE SET NULL,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      planned_qty REAL NOT NULL,
+      actual_qty REAL NOT NULL,
+      waste_qty REAL NOT NULL DEFAULT 0,
+      unit TEXT NOT NULL,
+      unit_cost_idr REAL NOT NULL,
+      total_cost_idr REAL NOT NULL,
+      stock_movement_id INTEGER REFERENCES stock_movements(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS production_outputs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      production_order_id INTEGER NOT NULL REFERENCES production_orders(id) ON DELETE CASCADE,
+      batch_id INTEGER NOT NULL REFERENCES production_batches(id) ON DELETE CASCADE,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      output_qty REAL NOT NULL,
+      good_qty REAL NOT NULL,
+      waste_qty REAL NOT NULL DEFAULT 0,
+      unit_cost_idr REAL NOT NULL DEFAULT 0,
+      total_value_idr REAL NOT NULL DEFAULT 0,
+      recorded_by TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS qc_templates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      template_code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('PRE_PREP','COOKING','PACKING','HOLDING','RECEIVING')),
+      checklist_items_json TEXT NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS qc_inspections (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      inspection_number TEXT NOT NULL UNIQUE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      template_id INTEGER NOT NULL REFERENCES qc_templates(id),
+      batch_id INTEGER REFERENCES production_batches(id) ON DELETE SET NULL,
+      ticket_id INTEGER REFERENCES kitchen_order_tickets(id) ON DELETE SET NULL,
+      employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+      inspector_name TEXT NOT NULL,
+      checklist_results_json TEXT NOT NULL DEFAULT '[]',
+      measured_temp_c REAL NOT NULL DEFAULT 68.0,
+      holding_minutes INTEGER NOT NULL DEFAULT 0,
+      result TEXT NOT NULL CHECK(result IN ('PASS','HOLD','REJECT')),
+      corrective_action TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      inspected_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS food_temperature_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      station_id INTEGER REFERENCES kitchen_stations(id) ON DELETE SET NULL,
+      batch_id INTEGER REFERENCES production_batches(id) ON DELETE SET NULL,
+      item_name TEXT NOT NULL,
+      target_min_c REAL NOT NULL,
+      target_max_c REAL NOT NULL,
+      recorded_temp_c REAL NOT NULL,
+      in_range INTEGER NOT NULL DEFAULT 1,
+      holding_minutes INTEGER NOT NULL DEFAULT 0,
+      max_hold_minutes INTEGER NOT NULL DEFAULT 60,
+      recorded_by TEXT NOT NULL,
+      corrective_action TEXT NOT NULL DEFAULT '',
+      recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- ========================================================================
+    -- MASTER PROMPT 03: ADVANCED INVENTORY & MULTI-WAREHOUSE MANAGEMENT
+    -- ========================================================================
+    CREATE TABLE IF NOT EXISTS inventory_valuation_config (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      active_valuation_method TEXT NOT NULL DEFAULT 'WEIGHTED_AVG' CHECK(active_valuation_method IN ('WEIGHTED_AVG','FIFO')),
+      default_perishable_picking TEXT NOT NULL DEFAULT 'FEFO' CHECK(default_perishable_picking IN ('FEFO','FIFO')),
+      allow_negative_stock INTEGER NOT NULL DEFAULT 0,
+      expiry_alert_days INTEGER NOT NULL DEFAULT 7,
+      updated_by TEXT NOT NULL DEFAULT 'System',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS warehouses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      warehouse_type TEXT NOT NULL CHECK(warehouse_type IN ('CENTRAL','REGIONAL','OUTLET','KITCHEN_STORAGE','COLD_STORAGE','DRY_STORAGE','PACKAGING_STORAGE')),
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      city TEXT NOT NULL DEFAULT 'Jakarta Selatan',
+      temperature_band TEXT NOT NULL DEFAULT 'Ambient (18-24°C)',
+      capacity_units REAL NOT NULL DEFAULT 5000,
+      manager_name TEXT NOT NULL DEFAULT 'Warehouse Lead',
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS warehouse_locations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
+      location_code TEXT NOT NULL,
+      zone_type TEXT NOT NULL CHECK(zone_type IN ('COLD','FREEZER','DRY','PACKAGING','PREP_LINE','AMBIENT')),
+      bin_label TEXT NOT NULL,
+      temp_min_c REAL NOT NULL DEFAULT 15,
+      temp_max_c REAL NOT NULL DEFAULT 25,
+      active INTEGER NOT NULL DEFAULT 1,
+      UNIQUE(warehouse_id, location_code)
+    );
+
+    CREATE TABLE IF NOT EXISTS unit_conversions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ingredient_id INTEGER REFERENCES ingredients(id) ON DELETE CASCADE,
+      from_unit TEXT NOT NULL,
+      to_unit TEXT NOT NULL,
+      factor REAL NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      UNIQUE(ingredient_id, from_unit, to_unit)
+    );
+
+    CREATE TABLE IF NOT EXISTS inventory_batches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      batch_number TEXT NOT NULL UNIQUE,
+      supplier_batch TEXT NOT NULL DEFAULT '',
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+      warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
+      location_id INTEGER REFERENCES warehouse_locations(id) ON DELETE SET NULL,
+      supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
+      po_number TEXT NOT NULL DEFAULT '',
+      manufacturing_date TEXT NOT NULL,
+      receiving_date TEXT NOT NULL,
+      expiration_date TEXT NOT NULL,
+      initial_qty REAL NOT NULL,
+      qty_available REAL NOT NULL,
+      reserved_qty REAL NOT NULL DEFAULT 0,
+      unit_cost_idr REAL NOT NULL,
+      picking_priority TEXT NOT NULL DEFAULT 'FEFO' CHECK(picking_priority IN ('FEFO','FIFO')),
+      batch_status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(batch_status IN ('ACTIVE','EXPIRING_SOON','EXPIRED','QUARANTINED','RECALLED','DEPLETED')),
+      recall_reason TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS inventory_balances (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+      warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
+      qty_on_hand REAL NOT NULL DEFAULT 0,
+      qty_reserved REAL NOT NULL DEFAULT 0,
+      avg_unit_cost_idr REAL NOT NULL DEFAULT 0,
+      total_value_idr REAL NOT NULL DEFAULT 0,
+      last_ledger_id INTEGER,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(ingredient_id, warehouse_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS inventory_ledger (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tx_code TEXT NOT NULL UNIQUE,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+      warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
+      batch_id INTEGER REFERENCES inventory_batches(id) ON DELETE SET NULL,
+      location_id INTEGER REFERENCES warehouse_locations(id) ON DELETE SET NULL,
+      movement_type TEXT NOT NULL CHECK(movement_type IN (
+        'PURCHASE_RECEIPT','PRODUCTION_CONSUMPTION','SALES_CONSUMPTION',
+        'STOCK_TRANSFER','STOCK_ADJUSTMENT','WASTE','RETURN','STOCK_COUNT'
+      )),
+      qty_delta REAL NOT NULL,
+      unit TEXT NOT NULL,
+      unit_cost_idr REAL NOT NULL,
+      total_cost_idr REAL NOT NULL,
+      balance_after_qty REAL NOT NULL DEFAULT 0,
+      reference_doc TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      responsible_user TEXT NOT NULL,
+      actor_role TEXT NOT NULL DEFAULT 'OPERATIONAL_STAFF',
+      journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS stock_transfers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      transfer_number TEXT NOT NULL UNIQUE,
+      from_warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+      to_warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+      status TEXT NOT NULL DEFAULT 'REQUESTED' CHECK(status IN ('REQUESTED','APPROVED','IN_TRANSIT','RECEIVED','DISCREPANCY','CANCELLED')),
+      requested_by TEXT NOT NULL,
+      approved_by TEXT NOT NULL DEFAULT '',
+      dispatched_by TEXT NOT NULL DEFAULT '',
+      received_by TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      requested_at TEXT NOT NULL DEFAULT (datetime('now')),
+      approved_at TEXT,
+      dispatched_at TEXT,
+      received_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS stock_transfer_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      transfer_id INTEGER NOT NULL REFERENCES stock_transfers(id) ON DELETE CASCADE,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      batch_id INTEGER REFERENCES inventory_batches(id) ON DELETE SET NULL,
+      requested_qty REAL NOT NULL,
+      dispatched_qty REAL NOT NULL DEFAULT 0,
+      received_qty REAL NOT NULL DEFAULT 0,
+      discrepancy_qty REAL NOT NULL DEFAULT 0,
+      unit_cost_idr REAL NOT NULL DEFAULT 0,
+      discrepancy_note TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS stock_counts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      count_number TEXT NOT NULL UNIQUE,
+      warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+      count_type TEXT NOT NULL DEFAULT 'CYCLE' CHECK(count_type IN ('CYCLE','FULL','BLIND')),
+      is_blind INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'IN_PROGRESS' CHECK(status IN ('IN_PROGRESS','PENDING_APPROVAL','APPROVED','REJECTED')),
+      counted_by TEXT NOT NULL,
+      approved_by TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      started_at TEXT NOT NULL DEFAULT (datetime('now')),
+      completed_at TEXT,
+      approved_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS stock_count_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      count_id INTEGER NOT NULL REFERENCES stock_counts(id) ON DELETE CASCADE,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      batch_id INTEGER REFERENCES inventory_batches(id) ON DELETE SET NULL,
+      barcode_scanned TEXT NOT NULL DEFAULT '',
+      system_qty REAL NOT NULL DEFAULT 0,
+      counted_qty REAL NOT NULL DEFAULT 0,
+      variance_qty REAL NOT NULL DEFAULT 0,
+      unit_cost_idr REAL NOT NULL DEFAULT 0,
+      variance_value_idr REAL NOT NULL DEFAULT 0,
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS stock_adjustments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      adjustment_number TEXT NOT NULL UNIQUE,
+      warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      batch_id INTEGER REFERENCES inventory_batches(id) ON DELETE SET NULL,
+      adjustment_type TEXT NOT NULL DEFAULT 'COUNT_VARIANCE' CHECK(adjustment_type IN ('COUNT_VARIANCE','DAMAGE','SYSTEM_RECON','CORRECTION')),
+      qty_delta REAL NOT NULL,
+      unit_cost_idr REAL NOT NULL,
+      total_value_idr REAL NOT NULL,
+      reason TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','REJECTED')),
+      requested_by TEXT NOT NULL,
+      approved_by TEXT NOT NULL DEFAULT '',
+      ledger_id INTEGER REFERENCES inventory_ledger(id) ON DELETE SET NULL,
+      journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      approved_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS waste_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      waste_number TEXT NOT NULL UNIQUE,
+      warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      batch_id INTEGER REFERENCES inventory_batches(id) ON DELETE SET NULL,
+      reason_code TEXT NOT NULL CHECK(reason_code IN ('SPOILAGE','EXPIRED','PREP_WASTE','OVERPRODUCTION','DAMAGE','MISSING','INCORRECT_HANDLING')),
+      qty_wasted REAL NOT NULL,
+      unit_cost_idr REAL NOT NULL,
+      waste_cost_idr REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','REJECTED')),
+      recorded_by TEXT NOT NULL,
+      approved_by TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      ledger_id INTEGER REFERENCES inventory_ledger(id) ON DELETE SET NULL,
+      journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      approved_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS reorder_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+      warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
+      preferred_supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
+      avg_daily_usage REAL NOT NULL DEFAULT 12,
+      lead_time_days INTEGER NOT NULL DEFAULT 2,
+      safety_stock REAL NOT NULL DEFAULT 25,
+      reorder_point REAL NOT NULL DEFAULT 49,
+      min_stock REAL NOT NULL DEFAULT 30,
+      max_stock REAL NOT NULL DEFAULT 300,
+      reorder_qty_policy REAL NOT NULL DEFAULT 120,
+      auto_create_pr INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(ingredient_id, warehouse_id)
+    );
+
+    -- FEEF PROCUREMENT & SUPPLIER MANAGEMENT SYSTEM (MASTER PROMPT 04)
+    CREATE TABLE IF NOT EXISTS procurement_config (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      auto_approve_pr_below_idr REAL NOT NULL DEFAULT 2000000,
+      tier1_po_limit_idr REAL NOT NULL DEFAULT 15000000,
+      tier2_po_limit_idr REAL NOT NULL DEFAULT 50000000,
+      enforce_sod INTEGER NOT NULL DEFAULT 1,
+      qty_tolerance_pct REAL NOT NULL DEFAULT 2.0,
+      price_tolerance_pct REAL NOT NULL DEFAULT 1.5,
+      tax_tolerance_idr REAL NOT NULL DEFAULT 5000,
+      ppn_rate_pct REAL NOT NULL DEFAULT 11.0,
+      min_quality_score_rfq REAL NOT NULL DEFAULT 70.0,
+      max_lead_time_slack_days INTEGER NOT NULL DEFAULT 2,
+      updated_by TEXT NOT NULL DEFAULT 'System',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS supplier_contacts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      supplier_id INTEGER NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
+      contact_name TEXT NOT NULL,
+      role_title TEXT NOT NULL DEFAULT 'Account Manager',
+      phone TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL DEFAULT '',
+      is_primary INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS supplier_contracts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      contract_number TEXT NOT NULL UNIQUE,
+      supplier_id INTEGER NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      payment_terms_days INTEGER NOT NULL DEFAULT 14,
+      sla_max_lead_days INTEGER NOT NULL DEFAULT 3,
+      min_fill_rate_pct REAL NOT NULL DEFAULT 95.0,
+      price_lock_notes TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('DRAFT','ACTIVE','EXPIRING','EXPIRED','TERMINATED'))
+    );
+
+    CREATE TABLE IF NOT EXISTS purchase_requisitions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pr_number TEXT NOT NULL UNIQUE,
+      trigger_source TEXT NOT NULL DEFAULT 'MANUAL' CHECK(trigger_source IN ('STOCK_SHORTAGE','REORDER_POINT','PRODUCTION_PLAN','OUTLET_REQUIREMENT','MANUAL')),
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      warehouse_id INTEGER REFERENCES warehouses(id),
+      department TEXT NOT NULL DEFAULT 'Kitchen Operations',
+      required_date TEXT NOT NULL,
+      priority TEXT NOT NULL DEFAULT 'NORMAL' CHECK(priority IN ('NORMAL','URGENT','CRITICAL')),
+      reason TEXT NOT NULL DEFAULT '',
+      estimated_total_idr REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'PENDING_APPROVAL' CHECK(status IN ('DRAFT','PENDING_APPROVAL','APPROVED','REJECTED','CONVERTED_TO_RFQ','CONVERTED_TO_PO','CANCELLED')),
+      requested_by TEXT NOT NULL,
+      approved_by TEXT NOT NULL DEFAULT '',
+      approved_at TEXT,
+      rejection_reason TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS purchase_requisition_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      requisition_id INTEGER NOT NULL REFERENCES purchase_requisitions(id) ON DELETE CASCADE,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      requested_qty REAL NOT NULL,
+      unit TEXT NOT NULL,
+      estimated_unit_cost_idr REAL NOT NULL,
+      estimated_total_idr REAL NOT NULL,
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS rfqs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      rfq_number TEXT NOT NULL UNIQUE,
+      requisition_id INTEGER REFERENCES purchase_requisitions(id) ON DELETE SET NULL,
+      title TEXT NOT NULL,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      required_date TEXT NOT NULL,
+      max_acceptable_lead_days INTEGER NOT NULL DEFAULT 4,
+      min_quality_score REAL NOT NULL DEFAULT 70.0,
+      status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','QUOTING','EVALUATED','AWARDED','CANCELLED')),
+      created_by TEXT NOT NULL,
+      awarded_supplier_id INTEGER REFERENCES suppliers(id),
+      awarded_quotation_id INTEGER,
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS rfq_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      rfq_id INTEGER NOT NULL REFERENCES rfqs(id) ON DELETE CASCADE,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      requested_qty REAL NOT NULL,
+      unit TEXT NOT NULL,
+      target_unit_cost_idr REAL NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS supplier_quotations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      quotation_number TEXT NOT NULL UNIQUE,
+      rfq_id INTEGER NOT NULL REFERENCES rfqs(id) ON DELETE CASCADE,
+      supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+      quotation_date TEXT NOT NULL,
+      valid_until TEXT NOT NULL,
+      quoted_lead_time_days INTEGER NOT NULL,
+      shipping_cost_idr REAL NOT NULL DEFAULT 0,
+      tax_rate_pct REAL NOT NULL DEFAULT 11.0,
+      payment_terms_days INTEGER NOT NULL DEFAULT 14,
+      quality_score_snapshot REAL NOT NULL DEFAULT 85.0,
+      delivery_score_snapshot REAL NOT NULL DEFAULT 85.0,
+      subtotal_idr REAL NOT NULL DEFAULT 0,
+      tax_idr REAL NOT NULL DEFAULT 0,
+      total_landed_idr REAL NOT NULL DEFAULT 0,
+      weighted_score REAL NOT NULL DEFAULT 0,
+      is_disqualified INTEGER NOT NULL DEFAULT 0,
+      disqualification_reason TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'SUBMITTED' CHECK(status IN ('SUBMITTED','SHORTLISTED','AWARDED','REJECTED')),
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS supplier_quotation_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      quotation_id INTEGER NOT NULL REFERENCES supplier_quotations(id) ON DELETE CASCADE,
+      rfq_item_id INTEGER REFERENCES rfq_items(id) ON DELETE SET NULL,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      quoted_unit_price_idr REAL NOT NULL,
+      moq REAL NOT NULL DEFAULT 1,
+      line_total_idr REAL NOT NULL DEFAULT 0,
+      quality_grade TEXT NOT NULL DEFAULT 'GRADE_A',
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS purchase_order_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      po_id INTEGER NOT NULL REFERENCES purchase_orders(id) ON DELETE CASCADE,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      ordered_qty REAL NOT NULL,
+      received_accepted_qty REAL NOT NULL DEFAULT 0,
+      received_rejected_qty REAL NOT NULL DEFAULT 0,
+      unit TEXT NOT NULL,
+      unit_cost_idr REAL NOT NULL,
+      standard_unit_cost_idr REAL NOT NULL DEFAULT 0,
+      tax_rate_pct REAL NOT NULL DEFAULT 11.0,
+      line_total_idr REAL NOT NULL,
+      ppv_idr REAL NOT NULL DEFAULT 0,
+      line_status TEXT NOT NULL DEFAULT 'OPEN' CHECK(line_status IN ('OPEN','PARTIAL','RECEIVED','CANCELLED'))
+    );
+
+    CREATE TABLE IF NOT EXISTS goods_receipts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      grn_number TEXT NOT NULL UNIQUE,
+      po_id INTEGER NOT NULL REFERENCES purchase_orders(id) ON DELETE CASCADE,
+      supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+      warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      receipt_date TEXT NOT NULL,
+      expected_date TEXT NOT NULL DEFAULT '',
+      is_late INTEGER NOT NULL DEFAULT 0,
+      days_late INTEGER NOT NULL DEFAULT 0,
+      delivery_note_no TEXT NOT NULL DEFAULT '',
+      inspected_by TEXT NOT NULL,
+      received_by TEXT NOT NULL,
+      qc_overall_result TEXT NOT NULL DEFAULT 'PASS' CHECK(qc_overall_result IN ('PASS','CONDITIONAL_PASS','FAIL')),
+      has_discrepancy INTEGER NOT NULL DEFAULT 0,
+      discrepancy_notes TEXT NOT NULL DEFAULT '',
+      total_received_value_idr REAL NOT NULL DEFAULT 0,
+      journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS goods_receipt_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      grn_id INTEGER NOT NULL REFERENCES goods_receipts(id) ON DELETE CASCADE,
+      po_item_id INTEGER NOT NULL REFERENCES purchase_order_items(id) ON DELETE CASCADE,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      ordered_qty REAL NOT NULL,
+      previously_received_qty REAL NOT NULL DEFAULT 0,
+      received_qty REAL NOT NULL,
+      accepted_qty REAL NOT NULL,
+      rejected_qty REAL NOT NULL DEFAULT 0,
+      damaged_qty REAL NOT NULL DEFAULT 0,
+      unit_cost_idr REAL NOT NULL,
+      accepted_value_idr REAL NOT NULL,
+      batch_number TEXT NOT NULL DEFAULT '',
+      supplier_batch TEXT NOT NULL DEFAULT '',
+      expiration_date TEXT,
+      inspection_result TEXT NOT NULL DEFAULT 'PASS' CHECK(inspection_result IN ('PASS','HOLD','REJECT')),
+      rejection_reason TEXT NOT NULL DEFAULT '',
+      inventory_ledger_id INTEGER REFERENCES inventory_ledger(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS supplier_invoices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      invoice_number TEXT NOT NULL,
+      supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+      po_id INTEGER NOT NULL REFERENCES purchase_orders(id),
+      grn_id INTEGER REFERENCES goods_receipts(id) ON DELETE SET NULL,
+      invoice_date TEXT NOT NULL,
+      due_date TEXT NOT NULL,
+      subtotal_idr REAL NOT NULL,
+      tax_idr REAL NOT NULL DEFAULT 0,
+      unapproved_charges_idr REAL NOT NULL DEFAULT 0,
+      total_billed_idr REAL NOT NULL,
+      matching_status TEXT NOT NULL DEFAULT 'PENDING' CHECK(matching_status IN ('PENDING','MATCHED','VARIANCE_BLOCKED','APPROVED_WITH_EXCEPTION','DUPLICATE_REJECTED')),
+      payment_status TEXT NOT NULL DEFAULT 'UNPAID' CHECK(payment_status IN ('UNPAID','APPROVED_FOR_PAYMENT','PAID','BLOCKED')),
+      discrepancy_summary TEXT NOT NULL DEFAULT '',
+      approved_for_payment_by TEXT NOT NULL DEFAULT '',
+      paid_at TEXT,
+      payment_ref TEXT NOT NULL DEFAULT '',
+      payment_journal_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      created_by TEXT NOT NULL DEFAULT 'Finance AP',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(supplier_id, invoice_number)
+    );
+
+    CREATE TABLE IF NOT EXISTS invoice_matches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      invoice_id INTEGER NOT NULL REFERENCES supplier_invoices(id) ON DELETE CASCADE,
+      po_id INTEGER NOT NULL REFERENCES purchase_orders(id),
+      po_item_id INTEGER REFERENCES purchase_order_items(id) ON DELETE SET NULL,
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      po_qty REAL NOT NULL,
+      grn_accepted_qty REAL NOT NULL,
+      invoice_qty REAL NOT NULL,
+      po_unit_price_idr REAL NOT NULL,
+      invoice_unit_price_idr REAL NOT NULL,
+      qty_variance REAL NOT NULL DEFAULT 0,
+      price_variance_idr REAL NOT NULL DEFAULT 0,
+      tax_variance_idr REAL NOT NULL DEFAULT 0,
+      unapproved_charge_idr REAL NOT NULL DEFAULT 0,
+      match_result TEXT NOT NULL CHECK(match_result IN ('MATCHED','QTY_MISMATCH','PRICE_MISMATCH','TAX_MISMATCH','UNAPPROVED_CHARGE','UNRECEIVED_GOODS')),
+      within_tolerance INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS supplier_scorecards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      supplier_id INTEGER NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
+      period_ym TEXT NOT NULL,
+      price_score REAL NOT NULL DEFAULT 85,
+      quality_score REAL NOT NULL DEFAULT 90,
+      delivery_score REAL NOT NULL DEFAULT 90,
+      completeness_score REAL NOT NULL DEFAULT 92,
+      complaint_penalty REAL NOT NULL DEFAULT 0,
+      invoice_accuracy_score REAL NOT NULL DEFAULT 95,
+      composite_score REAL NOT NULL DEFAULT 90,
+      orders_evaluated INTEGER NOT NULL DEFAULT 0,
+      on_time_deliveries INTEGER NOT NULL DEFAULT 0,
+      late_deliveries INTEGER NOT NULL DEFAULT 0,
+      defects_count INTEGER NOT NULL DEFAULT 0,
+      complaint_count INTEGER NOT NULL DEFAULT 0,
+      evaluated_by TEXT NOT NULL DEFAULT 'Procurement QA',
+      evaluated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(supplier_id, period_ym)
+    );
+
+    CREATE TABLE IF NOT EXISTS procurement_approvals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      doc_type TEXT NOT NULL CHECK(doc_type IN ('PR','PO','PAYMENT','EXCEPTION')),
+      doc_id INTEGER NOT NULL,
+      doc_number TEXT NOT NULL,
+      requester TEXT NOT NULL,
+      approver TEXT NOT NULL,
+      approver_role TEXT NOT NULL,
+      amount_idr REAL NOT NULL DEFAULT 0,
+      decision TEXT NOT NULL CHECK(decision IN ('APPROVED','REJECTED','REVISION_REQUESTED')),
+      notes TEXT NOT NULL DEFAULT '',
+      decided_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- =========================================================================
+    -- ENTERPRISE FINANCIAL CONTROL & ACCOUNTING SYSTEM SCHEMA (MASTER PROMPT 05)
+    -- =========================================================================
+    CREATE TABLE IF NOT EXISTS accounting_periods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      period_ym TEXT NOT NULL UNIQUE,
+      fiscal_year INTEGER NOT NULL,
+      quarter_label TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','CLOSING','CLOSED','LOCKED')),
+      closed_by TEXT NOT NULL DEFAULT '',
+      closed_at TEXT,
+      locked_by TEXT NOT NULL DEFAULT '',
+      locked_at TEXT,
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS accounting_mappings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_code TEXT NOT NULL UNIQUE,
+      event_name TEXT NOT NULL,
+      source_module TEXT NOT NULL,
+      debit_account_code TEXT NOT NULL,
+      credit_account_code TEXT NOT NULL,
+      secondary_debit_code TEXT NOT NULL DEFAULT '',
+      secondary_credit_code TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      is_active INTEGER NOT NULL DEFAULT 1,
+      updated_by TEXT NOT NULL DEFAULT 'Finance Controller',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS financial_budgets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      budget_code TEXT NOT NULL UNIQUE,
+      budget_name TEXT NOT NULL,
+      budget_scope TEXT NOT NULL CHECK(budget_scope IN ('ANNUAL','MONTHLY','DEPARTMENT','OUTLET','REVENUE','EXPENSE','LABOR','MARKETING','CAPEX')),
+      fiscal_year INTEGER NOT NULL,
+      period_ym TEXT NOT NULL,
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      department TEXT NOT NULL DEFAULT 'CONSOLIDATED',
+      status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT','SUBMITTED','APPROVED','LOCKED','REVISED')),
+      revision_no INTEGER NOT NULL DEFAULT 1,
+      total_budget_idr REAL NOT NULL DEFAULT 0,
+      created_by TEXT NOT NULL DEFAULT 'FP&A Lead',
+      approved_by TEXT NOT NULL DEFAULT '',
+      locked_by TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS budget_lines (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      budget_id INTEGER NOT NULL REFERENCES financial_budgets(id) ON DELETE CASCADE,
+      account_code TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('REVENUE','COGS','LABOR','OCCUPANCY','UTILITIES','MARKETING','OTHER_OPEX','CAPEX','TAX')),
+      period_ym TEXT NOT NULL,
+      budget_amount_idr REAL NOT NULL DEFAULT 0,
+      revised_amount_idr REAL NOT NULL DEFAULT 0,
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS budget_approvals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      budget_id INTEGER NOT NULL REFERENCES financial_budgets(id) ON DELETE CASCADE,
+      revision_no INTEGER NOT NULL DEFAULT 1,
+      action TEXT NOT NULL CHECK(action IN ('SUBMIT','APPROVE','LOCK','REVISE','REJECT')),
+      actor_name TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      acted_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS forecast_versions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      version_code TEXT NOT NULL UNIQUE,
+      version_name TEXT NOT NULL,
+      horizon_months INTEGER NOT NULL CHECK(horizon_months IN (12,24,36)),
+      scenario_type TEXT NOT NULL DEFAULT 'BASE',
+      calc_version TEXT NOT NULL DEFAULT 'IMPROVED',
+      baseline_source TEXT NOT NULL DEFAULT 'ACTUAL_PLUS_ASSUMPTIONS',
+      assumptions_snapshot_json TEXT NOT NULL DEFAULT '{}',
+      summary_json TEXT NOT NULL DEFAULT '{}',
+      status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('DRAFT','ACTIVE','ARCHIVED')),
+      created_by TEXT NOT NULL DEFAULT 'FP&A Lead',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS cash_accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_code TEXT NOT NULL UNIQUE,
+      account_name TEXT NOT NULL,
+      account_type TEXT NOT NULL CHECK(account_type IN ('BANK_OPERATING','PETTY_CASH','ESCROW_AGGREGATOR','RESERVE')),
+      bank_name TEXT NOT NULL DEFAULT 'Bank BCA',
+      account_number TEXT NOT NULL DEFAULT '',
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      gl_account_code TEXT NOT NULL DEFAULT '1101',
+      opening_balance_idr REAL NOT NULL DEFAULT 0,
+      current_balance_idr REAL NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS cash_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tx_ref TEXT NOT NULL UNIQUE,
+      cash_account_id INTEGER NOT NULL REFERENCES cash_accounts(id) ON DELETE CASCADE,
+      tx_date TEXT NOT NULL,
+      tx_type TEXT NOT NULL CHECK(tx_type IN ('INFLOW','OUTFLOW','TRANSFER_IN','TRANSFER_OUT','OPENING','ADJUSTMENT')),
+      category TEXT NOT NULL DEFAULT 'OPERATING',
+      amount_idr REAL NOT NULL,
+      counterparty TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      reconciled INTEGER NOT NULL DEFAULT 0,
+      created_by TEXT NOT NULL DEFAULT 'Treasury',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS bank_statements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      statement_ref TEXT NOT NULL UNIQUE,
+      cash_account_id INTEGER NOT NULL REFERENCES cash_accounts(id) ON DELETE CASCADE,
+      statement_date TEXT NOT NULL,
+      period_ym TEXT NOT NULL,
+      description TEXT NOT NULL,
+      reference_no TEXT NOT NULL DEFAULT '',
+      amount_idr REAL NOT NULL,
+      direction TEXT NOT NULL CHECK(direction IN ('CREDIT','DEBIT')),
+      match_status TEXT NOT NULL DEFAULT 'UNMATCHED' CHECK(match_status IN ('UNMATCHED','MATCHED','VARIANCE')),
+      matched_cash_tx_id INTEGER REFERENCES cash_transactions(id) ON DELETE SET NULL,
+      matched_journal_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS bank_reconciliations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recon_number TEXT NOT NULL UNIQUE,
+      cash_account_id INTEGER NOT NULL REFERENCES cash_accounts(id) ON DELETE CASCADE,
+      period_ym TEXT NOT NULL,
+      statement_ending_balance_idr REAL NOT NULL,
+      book_ending_balance_idr REAL NOT NULL,
+      unreconciled_diff_idr REAL NOT NULL DEFAULT 0,
+      matched_count INTEGER NOT NULL DEFAULT 0,
+      unmatched_count INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'IN_PROGRESS' CHECK(status IN ('IN_PROGRESS','RECONCILED','VARIANCE_FLAGGED')),
+      reconciled_by TEXT NOT NULL DEFAULT 'Finance Controller',
+      reconciled_at TEXT,
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS financial_closings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      period_ym TEXT NOT NULL,
+      step_code TEXT NOT NULL,
+      step_name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'RECONCILIATION',
+      status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','COMPLETED','BLOCKED')),
+      check_detail TEXT NOT NULL DEFAULT '',
+      completed_by TEXT NOT NULL DEFAULT '',
+      completed_at TEXT,
+      UNIQUE(period_ym, step_code)
+    );
+
+    CREATE TABLE IF NOT EXISTS tax_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tx_code TEXT NOT NULL UNIQUE,
+      period_ym TEXT NOT NULL,
+      tax_code TEXT NOT NULL REFERENCES tax_rules(tax_code),
+      jurisdiction_scope TEXT NOT NULL CHECK(jurisdiction_scope IN ('CENTRAL_DJP','REGIONAL_PEMDA')),
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      source_type TEXT NOT NULL DEFAULT 'OPERATIONS',
+      source_ref TEXT NOT NULL DEFAULT '',
+      tax_base_idr REAL NOT NULL DEFAULT 0,
+      tax_rate_pct REAL NOT NULL DEFAULT 0,
+      tax_amount_idr REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'ACCRUED' CHECK(status IN ('ACCRUED','FILED','PAID')),
+      journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS intercompany_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ic_number TEXT NOT NULL UNIQUE,
+      period_ym TEXT NOT NULL,
+      tx_date TEXT NOT NULL,
+      from_outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      to_outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      ic_type TEXT NOT NULL CHECK(ic_type IN ('CENTRAL_KITCHEN_TRANSFER','HQ_MANAGEMENT_FEE','SHARED_SERVICE','INTERCO_LOAN')),
+      amount_idr REAL NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      elimination_status TEXT NOT NULL DEFAULT 'PENDING' CHECK(elimination_status IN ('PENDING','ELIMINATED')),
+      journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      created_by TEXT NOT NULL DEFAULT 'Finance Controller',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- =========================================================================
+    -- HUMAN CAPITAL & WORKFORCE INTELLIGENCE SYSTEM SCHEMA (MASTER PROMPT 06)
+    -- =========================================================================
+    CREATE TABLE IF NOT EXISTS departments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      dept_code TEXT NOT NULL UNIQUE,
+      dept_name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('STORE_OPS','KITCHEN','HQ_FINANCE','SUPPLY_CHAIN','COMMERCIAL')),
+      parent_dept_id INTEGER REFERENCES departments(id) ON DELETE SET NULL,
+      head_employee_id INTEGER,
+      regional_zone TEXT NOT NULL DEFAULT 'National / HQ',
+      budget_headcount INTEGER NOT NULL DEFAULT 10,
+      description TEXT NOT NULL DEFAULT '',
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS job_positions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      position_code TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL,
+      grade_level TEXT NOT NULL DEFAULT 'L2',
+      min_salary_idr REAL NOT NULL DEFAULT 4500000,
+      max_salary_idr REAL NOT NULL DEFAULT 9500000,
+      kpi_template_json TEXT NOT NULL DEFAULT '[]',
+      default_employer_load_pct REAL NOT NULL DEFAULT 11.24,
+      is_managerial INTEGER NOT NULL DEFAULT 0,
+      description TEXT NOT NULL DEFAULT '',
+      is_active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS employee_contracts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      contract_number TEXT NOT NULL UNIQUE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      contract_type TEXT NOT NULL CHECK(contract_type IN ('PKWT','PKWTT','PART_TIME','PROBATION')),
+      start_date TEXT NOT NULL,
+      end_date TEXT,
+      probation_end_date TEXT,
+      base_salary_idr REAL NOT NULL DEFAULT 0,
+      fixed_allowance_idr REAL NOT NULL DEFAULT 0,
+      work_hours_per_week REAL NOT NULL DEFAULT 40,
+      status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','EXPIRED','TERMINATED','RENEWED')),
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS employee_outlet_assignments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      from_outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      position_title TEXT NOT NULL,
+      change_type TEXT NOT NULL CHECK(change_type IN ('INITIAL','TRANSFER','PROMOTION','ROTATION')),
+      effective_date TEXT NOT NULL,
+      end_date TEXT,
+      salary_before_idr REAL NOT NULL DEFAULT 0,
+      salary_after_idr REAL NOT NULL DEFAULT 0,
+      approved_by TEXT NOT NULL DEFAULT 'HR Director',
+      reason TEXT NOT NULL DEFAULT '',
+      is_current INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS attendance_devices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      device_code TEXT NOT NULL UNIQUE,
+      device_name TEXT NOT NULL,
+      device_type TEXT NOT NULL CHECK(device_type IN ('BIOMETRIC_FINGERPRINT','FACE_TERMINAL','POS_PIN','THIRD_PARTY_WEBHOOK')),
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      endpoint_url TEXT NOT NULL DEFAULT '',
+      connection_status TEXT NOT NULL DEFAULT 'UNCONFIGURED' CHECK(connection_status IN ('UNCONFIGURED','DISCONNECTED','TESTED_OK','ERROR')),
+      last_tested_at TEXT,
+      last_sync_at TEXT,
+      notes TEXT NOT NULL DEFAULT 'Awaiting hardware endpoint test before assuming live biometric sync.'
+    );
+
+    CREATE TABLE IF NOT EXISTS attendance_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      attendance_code TEXT NOT NULL UNIQUE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      shift_assignment_id INTEGER,
+      attendance_date TEXT NOT NULL,
+      clock_in_at TEXT,
+      clock_out_at TEXT,
+      scheduled_start TEXT NOT NULL DEFAULT '08:00',
+      scheduled_end TEXT NOT NULL DEFAULT '16:00',
+      break_minutes INTEGER NOT NULL DEFAULT 60,
+      worked_minutes INTEGER NOT NULL DEFAULT 0,
+      late_minutes INTEGER NOT NULL DEFAULT 0,
+      early_leave_minutes INTEGER NOT NULL DEFAULT 0,
+      overtime_minutes INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'PRESENT' CHECK(status IN ('PRESENT','LATE','EARLY_LEAVE','ABSENT','LEAVE','HOLIDAY')),
+      source_device TEXT NOT NULL DEFAULT 'MANUAL_WEB',
+      device_id INTEGER REFERENCES attendance_devices(id) ON DELETE SET NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      approved_by TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS attendance_corrections (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      correction_code TEXT NOT NULL UNIQUE,
+      attendance_id INTEGER NOT NULL REFERENCES attendance_records(id) ON DELETE CASCADE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      requested_clock_in TEXT NOT NULL,
+      requested_clock_out TEXT NOT NULL,
+      requested_status TEXT NOT NULL CHECK(requested_status IN ('PRESENT','LATE','EARLY_LEAVE','ABSENT','LEAVE')),
+      reason TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','REJECTED')),
+      requested_by TEXT NOT NULL,
+      approved_by TEXT NOT NULL DEFAULT '',
+      decision_notes TEXT NOT NULL DEFAULT '',
+      decided_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS shift_schedules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      schedule_code TEXT NOT NULL UNIQUE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      period_type TEXT NOT NULL CHECK(period_type IN ('WEEKLY','MONTHLY')),
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      min_morning_staff INTEGER NOT NULL DEFAULT 2,
+      min_afternoon_staff INTEGER NOT NULL DEFAULT 2,
+      min_night_staff INTEGER NOT NULL DEFAULT 1,
+      max_weekly_hours REAL NOT NULL DEFAULT 40,
+      status TEXT NOT NULL DEFAULT 'PUBLISHED' CHECK(status IN ('DRAFT','PUBLISHED','LOCKED')),
+      generated_from_forecast INTEGER NOT NULL DEFAULT 1,
+      created_by TEXT NOT NULL DEFAULT 'Outlet Manager',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS shift_assignments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      schedule_id INTEGER REFERENCES shift_schedules(id) ON DELETE SET NULL,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      shift_date TEXT NOT NULL,
+      shift_type TEXT NOT NULL CHECK(shift_type IN ('MORNING','AFTERNOON','NIGHT','PART_TIME','OVERTIME')),
+      start_time TEXT NOT NULL,
+      end_time TEXT NOT NULL,
+      scheduled_hours REAL NOT NULL DEFAULT 8,
+      hourly_rate_idr REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'SCHEDULED' CHECK(status IN ('SCHEDULED','SWAP_REQUESTED','SWAPPED','COMPLETED','CANCELLED')),
+      swap_with_employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+      compliance_warning TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS leave_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      leave_code TEXT NOT NULL UNIQUE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      leave_type TEXT NOT NULL CHECK(leave_type IN ('ANNUAL','SICK','UNPAID','MATERNITY','EMERGENCY')),
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      total_days INTEGER NOT NULL DEFAULT 1,
+      reason TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','REJECTED','CANCELLED')),
+      conflict_count INTEGER NOT NULL DEFAULT 0,
+      requested_by TEXT NOT NULL,
+      approved_by TEXT NOT NULL DEFAULT '',
+      decided_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS overtime_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      overtime_code TEXT NOT NULL UNIQUE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      overtime_date TEXT NOT NULL,
+      hours REAL NOT NULL DEFAULT 1,
+      rate_multiplier REAL NOT NULL DEFAULT 1.5,
+      calculated_pay_idr REAL NOT NULL DEFAULT 0,
+      reason TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','REJECTED')),
+      requested_by TEXT NOT NULL,
+      approved_by TEXT NOT NULL DEFAULT '',
+      decided_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS hr_compliance_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      rule_code TEXT NOT NULL UNIQUE,
+      jurisdiction TEXT NOT NULL DEFAULT 'Indonesia (UU Cipta Kerja / PMK 168/2023)',
+      rule_category TEXT NOT NULL CHECK(rule_category IN ('LABOR_LAW','OVERTIME','BPJS','PPH21_TER')),
+      rule_name TEXT NOT NULL,
+      config_json TEXT NOT NULL DEFAULT '{}',
+      version_tag TEXT NOT NULL DEFAULT 'IDN-2026.1',
+      effective_from TEXT NOT NULL DEFAULT '2026-01-01',
+      updated_by TEXT NOT NULL DEFAULT 'HR & Tax Lead',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS payroll_periods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      period_ym TEXT NOT NULL UNIQUE,
+      period_name TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT','CALCULATED','APPROVED','PAID','LOCKED')),
+      rule_version TEXT NOT NULL DEFAULT 'IDN-2026.1',
+      calculation_version INTEGER NOT NULL DEFAULT 1,
+      employee_count INTEGER NOT NULL DEFAULT 0,
+      total_gross_idr REAL NOT NULL DEFAULT 0,
+      total_employee_deductions_idr REAL NOT NULL DEFAULT 0,
+      total_employer_contributions_idr REAL NOT NULL DEFAULT 0,
+      total_pph21_idr REAL NOT NULL DEFAULT 0,
+      total_net_pay_idr REAL NOT NULL DEFAULT 0,
+      journal_entry_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+      budget_check_json TEXT NOT NULL DEFAULT '{}',
+      calculated_by TEXT NOT NULL DEFAULT '',
+      approved_by TEXT NOT NULL DEFAULT '',
+      paid_by TEXT NOT NULL DEFAULT '',
+      calculated_at TEXT,
+      approved_at TEXT,
+      paid_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS payroll_components (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      component_code TEXT NOT NULL UNIQUE,
+      component_name TEXT NOT NULL,
+      component_type TEXT NOT NULL CHECK(component_type IN ('EARNING','EMPLOYEE_DEDUCTION','EMPLOYER_CONTRIBUTION','TAX')),
+      calc_basis TEXT NOT NULL CHECK(calc_basis IN ('FIXED','PCT_BASE','PCT_CAPPED','OVERTIME_FORMULA','TER_BRACKET')),
+      rate_or_amount REAL NOT NULL DEFAULT 0,
+      cap_idr REAL NOT NULL DEFAULT 0,
+      is_taxable INTEGER NOT NULL DEFAULT 1,
+      is_statutory INTEGER NOT NULL DEFAULT 1,
+      account_code TEXT NOT NULL DEFAULT '6101',
+      is_active INTEGER NOT NULL DEFAULT 1,
+      description TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS payroll_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      payroll_period_id INTEGER NOT NULL REFERENCES payroll_periods(id) ON DELETE CASCADE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      calc_version INTEGER NOT NULL DEFAULT 1,
+      attendance_days INTEGER NOT NULL DEFAULT 22,
+      late_count INTEGER NOT NULL DEFAULT 0,
+      absent_days INTEGER NOT NULL DEFAULT 0,
+      overtime_hours REAL NOT NULL DEFAULT 0,
+      base_salary_idr REAL NOT NULL DEFAULT 0,
+      fixed_allowance_idr REAL NOT NULL DEFAULT 0,
+      variable_allowance_idr REAL NOT NULL DEFAULT 0,
+      overtime_pay_idr REAL NOT NULL DEFAULT 0,
+      incentive_idr REAL NOT NULL DEFAULT 0,
+      gross_pay_idr REAL NOT NULL DEFAULT 0,
+      bpjs_kes_emp_idr REAL NOT NULL DEFAULT 0,
+      bpjs_jht_emp_idr REAL NOT NULL DEFAULT 0,
+      bpjs_jp_emp_idr REAL NOT NULL DEFAULT 0,
+      attendance_deduction_idr REAL NOT NULL DEFAULT 0,
+      other_deduction_idr REAL NOT NULL DEFAULT 0,
+      pph21_ter_rate_pct REAL NOT NULL DEFAULT 0,
+      pph21_idr REAL NOT NULL DEFAULT 0,
+      total_employee_deductions_idr REAL NOT NULL DEFAULT 0,
+      net_pay_idr REAL NOT NULL DEFAULT 0,
+      bpjs_kes_empr_idr REAL NOT NULL DEFAULT 0,
+      bpjs_jkk_empr_idr REAL NOT NULL DEFAULT 0,
+      bpjs_jkm_empr_idr REAL NOT NULL DEFAULT 0,
+      bpjs_jht_empr_idr REAL NOT NULL DEFAULT 0,
+      bpjs_jp_empr_idr REAL NOT NULL DEFAULT 0,
+      total_employer_contrib_idr REAL NOT NULL DEFAULT 0,
+      total_employer_cost_idr REAL NOT NULL DEFAULT 0,
+      breakdown_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(payroll_period_id, employee_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS payslips (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      payslip_number TEXT NOT NULL UNIQUE,
+      payroll_record_id INTEGER NOT NULL REFERENCES payroll_records(id) ON DELETE CASCADE,
+      payroll_period_id INTEGER NOT NULL REFERENCES payroll_periods(id) ON DELETE CASCADE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      period_ym TEXT NOT NULL,
+      access_token_hash TEXT NOT NULL DEFAULT '',
+      issued_at TEXT NOT NULL DEFAULT (datetime('now')),
+      viewed_at TEXT,
+      status TEXT NOT NULL DEFAULT 'ISSUED' CHECK(status IN ('ISSUED','VIEWED','VOID'))
+    );
+
+    CREATE TABLE IF NOT EXISTS training_records (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      training_code TEXT NOT NULL UNIQUE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      program_name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('FOOD_SAFETY','HYGIENE_HACCP','POS_SYSTEM','SERVICE_EXCELLENCE','LEADERSHIP','WORK_SAFETY')),
+      provider TEXT NOT NULL DEFAULT 'NusaQSR Academy',
+      training_date TEXT NOT NULL,
+      expiry_date TEXT,
+      hours REAL NOT NULL DEFAULT 8,
+      score REAL NOT NULL DEFAULT 88,
+      certification_no TEXT NOT NULL DEFAULT '',
+      competency_level TEXT NOT NULL DEFAULT 'COMPETENT' CHECK(competency_level IN ('NOVICE','COMPETENT','PROFICIENT','EXPERT')),
+      attendance_status TEXT NOT NULL DEFAULT 'COMPLETED' CHECK(attendance_status IN ('SCHEDULED','ATTENDED','COMPLETED','EXPIRED')),
+      status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','EXPIRING_SOON','EXPIRED'))
+    );
+
+    CREATE TABLE IF NOT EXISTS performance_reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      review_code TEXT NOT NULL UNIQUE,
+      employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      reviewer_name TEXT NOT NULL,
+      review_period TEXT NOT NULL,
+      kpi_metrics_json TEXT NOT NULL DEFAULT '[]',
+      kpi_score REAL NOT NULL DEFAULT 85,
+      competency_score REAL NOT NULL DEFAULT 85,
+      attendance_score REAL NOT NULL DEFAULT 95,
+      overall_rating REAL NOT NULL DEFAULT 87.5,
+      review_outcome TEXT NOT NULL CHECK(review_outcome IN ('EXCEEDS','MEETS','NEEDS_IMPROVEMENT','PIP')),
+      pip_required INTEGER NOT NULL DEFAULT 0,
+      pip_plan TEXT NOT NULL DEFAULT '',
+      promotion_recommended INTEGER NOT NULL DEFAULT 0,
+      notes TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'FINALIZED' CHECK(status IN ('DRAFT','SUBMITTED','ACKNOWLEDGED','FINALIZED')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- ========================================================================
+    -- FEEF CRM & CUSTOMER LOYALTY MANAGEMENT TABLES (MASTER PROMPT 07)
+    -- ========================================================================
+    CREATE TABLE IF NOT EXISTS customer_identifiers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      identifier_type TEXT NOT NULL CHECK(identifier_type IN ('PHONE','EMAIL','MEMBER_CARD','POS_ALIAS')),
+      identifier_raw TEXT NOT NULL,
+      identifier_normalized TEXT NOT NULL,
+      verified INTEGER NOT NULL DEFAULT 1,
+      is_primary INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(identifier_type, identifier_normalized)
+    );
+
+    CREATE TABLE IF NOT EXISTS customer_consents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      channel TEXT NOT NULL CHECK(channel IN ('WHATSAPP','EMAIL','SMS','PROMOTIONS','DATA_PROCESSING')),
+      consent_status TEXT NOT NULL DEFAULT 'OPT_OUT' CHECK(consent_status IN ('OPT_IN','OPT_OUT','PENDING')),
+      legal_basis TEXT NOT NULL DEFAULT 'EXPLICIT_CONSENT',
+      source TEXT NOT NULL DEFAULT 'POS_SIGNUP',
+      granted_at TEXT,
+      revoked_at TEXT,
+      updated_by TEXT NOT NULL DEFAULT 'System',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(customer_id, channel)
+    );
+
+    CREATE TABLE IF NOT EXISTS membership_tiers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tier_code TEXT NOT NULL UNIQUE CHECK(tier_code IN ('BRONZE','SILVER','GOLD','CORPORATE')),
+      tier_name TEXT NOT NULL,
+      rank_order INTEGER NOT NULL,
+      min_annual_spend_idr INTEGER NOT NULL DEFAULT 0,
+      min_annual_visits INTEGER NOT NULL DEFAULT 0,
+      points_multiplier REAL NOT NULL DEFAULT 1.0,
+      member_discount_pct REAL NOT NULL DEFAULT 0,
+      birthday_bonus_points INTEGER NOT NULL DEFAULT 25,
+      grace_period_days INTEGER NOT NULL DEFAULT 365,
+      perks_json TEXT NOT NULL DEFAULT '[]',
+      active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS customer_segments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      segment_code TEXT NOT NULL UNIQUE,
+      segment_name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      recency_min INTEGER NOT NULL DEFAULT 1,
+      recency_max INTEGER NOT NULL DEFAULT 5,
+      frequency_min INTEGER NOT NULL DEFAULT 1,
+      frequency_max INTEGER NOT NULL DEFAULT 5,
+      monetary_min INTEGER NOT NULL DEFAULT 1,
+      monetary_max INTEGER NOT NULL DEFAULT 5,
+      priority_order INTEGER NOT NULL DEFAULT 10,
+      auto_action TEXT NOT NULL DEFAULT '',
+      active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS customer_segment_members (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      segment_id INTEGER NOT NULL REFERENCES customer_segments(id) ON DELETE CASCADE,
+      customer_id INTEGER NOT NULL UNIQUE REFERENCES customers(id) ON DELETE CASCADE,
+      rfm_r_score INTEGER NOT NULL,
+      rfm_f_score INTEGER NOT NULL,
+      rfm_m_score INTEGER NOT NULL,
+      rfm_composite REAL NOT NULL,
+      recency_days INTEGER NOT NULL DEFAULT 0,
+      order_frequency INTEGER NOT NULL DEFAULT 0,
+      monetary_value_idr INTEGER NOT NULL DEFAULT 0,
+      computed_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS loyalty_accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL UNIQUE REFERENCES customers(id) ON DELETE CASCADE,
+      account_number TEXT NOT NULL UNIQUE,
+      tier_code TEXT NOT NULL DEFAULT 'SILVER' CHECK(tier_code IN ('BRONZE','SILVER','GOLD','CORPORATE')),
+      points_balance INTEGER NOT NULL DEFAULT 0,
+      lifetime_points_earned INTEGER NOT NULL DEFAULT 0,
+      lifetime_points_redeemed INTEGER NOT NULL DEFAULT 0,
+      lifetime_points_expired INTEGER NOT NULL DEFAULT 0,
+      points_expiring_next_30d INTEGER NOT NULL DEFAULT 0,
+      expiry_policy_days INTEGER NOT NULL DEFAULT 365,
+      last_activity_at TEXT NOT NULL DEFAULT (datetime('now')),
+      status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','SUSPENDED','CLOSED'))
+    );
+
+    CREATE TABLE IF NOT EXISTS loyalty_transactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tx_code TEXT NOT NULL UNIQUE,
+      loyalty_account_id INTEGER NOT NULL REFERENCES loyalty_accounts(id) ON DELETE CASCADE,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      tx_type TEXT NOT NULL CHECK(tx_type IN ('EARN','REDEEM','REVERSAL','BIRTHDAY_BONUS','REFERRAL_BONUS','CAMPAIGN_BONUS','EXPIRE','ADMIN_ADJUST')),
+      points_delta INTEGER NOT NULL,
+      balance_after INTEGER NOT NULL,
+      reference_type TEXT NOT NULL DEFAULT 'ORDER',
+      reference_id TEXT NOT NULL DEFAULT '',
+      idempotency_key TEXT UNIQUE,
+      expiry_date TEXT,
+      reason TEXT NOT NULL,
+      created_by TEXT NOT NULL DEFAULT 'System',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS reward_catalog (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reward_code TEXT NOT NULL UNIQUE,
+      reward_name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('MENU_ITEM','VOUCHER','MERCHANDISE','BIRTHDAY')),
+      product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+      points_required INTEGER NOT NULL,
+      monetary_value_idr INTEGER NOT NULL DEFAULT 0,
+      min_tier_code TEXT NOT NULL DEFAULT 'BRONZE' CHECK(min_tier_code IN ('BRONZE','SILVER','GOLD','CORPORATE')),
+      stock_remaining INTEGER NOT NULL DEFAULT 100,
+      valid_days INTEGER NOT NULL DEFAULT 30,
+      active INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS reward_redemptions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      redemption_code TEXT NOT NULL UNIQUE,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      loyalty_account_id INTEGER NOT NULL REFERENCES loyalty_accounts(id) ON DELETE CASCADE,
+      reward_id INTEGER NOT NULL REFERENCES reward_catalog(id) ON DELETE CASCADE,
+      loyalty_tx_id INTEGER REFERENCES loyalty_transactions(id) ON DELETE SET NULL,
+      voucher_code TEXT NOT NULL DEFAULT '',
+      points_spent INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'ISSUED' CHECK(status IN ('ISSUED','REDEEMED','EXPIRED','CANCELLED')),
+      redeemed_order_id INTEGER REFERENCES sales_orders(id) ON DELETE SET NULL,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS promotion_campaigns (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      promo_code TEXT NOT NULL UNIQUE,
+      campaign_name TEXT NOT NULL,
+      promo_type TEXT NOT NULL CHECK(promo_type IN ('PERCENTAGE','FIXED','BOGO','COMBO','BUNDLE')),
+      discount_value REAL NOT NULL DEFAULT 0,
+      max_discount_idr INTEGER NOT NULL DEFAULT 0,
+      min_purchase_idr INTEGER NOT NULL DEFAULT 0,
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      channel_code TEXT NOT NULL DEFAULT 'ALL',
+      member_only INTEGER NOT NULL DEFAULT 0,
+      allowed_tiers_json TEXT NOT NULL DEFAULT '[]',
+      product_ids_json TEXT NOT NULL DEFAULT '[]',
+      stackable INTEGER NOT NULL DEFAULT 0,
+      stack_priority INTEGER NOT NULL DEFAULT 10,
+      usage_limit_total INTEGER NOT NULL DEFAULT 500,
+      usage_limit_per_customer INTEGER NOT NULL DEFAULT 5,
+      used_count INTEGER NOT NULL DEFAULT 0,
+      valid_from TEXT NOT NULL DEFAULT '2026-01-01',
+      valid_until TEXT NOT NULL DEFAULT '2026-12-31',
+      valid_hours_start TEXT NOT NULL DEFAULT '00:00',
+      valid_hours_end TEXT NOT NULL DEFAULT '23:59',
+      approval_status TEXT NOT NULL DEFAULT 'APPROVED' CHECK(approval_status IN ('DRAFT','PENDING_APPROVAL','APPROVED','REJECTED')),
+      approved_by TEXT NOT NULL DEFAULT '',
+      linked_promotion_id INTEGER REFERENCES promotions(id) ON DELETE SET NULL,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_by TEXT NOT NULL DEFAULT 'Commercial Lead',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS promotion_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campaign_id INTEGER NOT NULL REFERENCES promotion_campaigns(id) ON DELETE CASCADE,
+      rule_type TEXT NOT NULL CHECK(rule_type IN ('MIN_SPEND','TIME_WINDOW','OUTLET_SCOPE','MEMBER_TIER','PRODUCT_ELIGIBILITY','BOGO_BUY_GET','USAGE_CAP')),
+      rule_config_json TEXT NOT NULL DEFAULT '{}',
+      description TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS crm_vouchers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      voucher_code TEXT NOT NULL UNIQUE,
+      campaign_id INTEGER REFERENCES promotion_campaigns(id) ON DELETE SET NULL,
+      customer_id INTEGER REFERENCES customers(id) ON DELETE CASCADE,
+      reward_redemption_id INTEGER REFERENCES reward_redemptions(id) ON DELETE SET NULL,
+      voucher_type TEXT NOT NULL CHECK(voucher_type IN ('CAMPAIGN','REWARD','BIRTHDAY','REFERRAL','SERVICE_RECOVERY')),
+      discount_type TEXT NOT NULL CHECK(discount_type IN ('PERCENTAGE','FIXED')),
+      discount_value REAL NOT NULL,
+      min_purchase_idr INTEGER NOT NULL DEFAULT 0,
+      max_uses INTEGER NOT NULL DEFAULT 1,
+      uses_count INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','REDEEMED','EXPIRED','REVOKED')),
+      issued_by TEXT NOT NULL DEFAULT 'CRM Engine',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS customer_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      feedback_code TEXT NOT NULL UNIQUE,
+      customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+      order_id INTEGER REFERENCES sales_orders(id) ON DELETE SET NULL,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+      channel TEXT NOT NULL DEFAULT 'QR_RECEIPT' CHECK(channel IN ('POS','QR_RECEIPT','WHATSAPP','WEB','DELIVERY_APP')),
+      category TEXT NOT NULL DEFAULT 'FOOD_QUALITY' CHECK(category IN ('FOOD_QUALITY','SPEED','SERVICE','CLEANLINESS','VALUE')),
+      comment TEXT NOT NULL DEFAULT '',
+      sentiment_label TEXT NOT NULL DEFAULT 'POSITIVE' CHECK(sentiment_label IN ('POSITIVE','NEUTRAL','NEGATIVE')),
+      submitted_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS customer_complaints (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      complaint_code TEXT NOT NULL UNIQUE,
+      customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+      order_id INTEGER REFERENCES sales_orders(id) ON DELETE SET NULL,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      category TEXT NOT NULL CHECK(category IN ('ORDER_ACCURACY','FOOD_SAFETY','WAIT_TIME','BILLING_REFUND','STAFF_SERVICE')),
+      severity TEXT NOT NULL DEFAULT 'MEDIUM' CHECK(severity IN ('LOW','MEDIUM','HIGH','CRITICAL')),
+      subject TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','IN_PROGRESS','ESCALATED','RESOLVED','CLOSED')),
+      assigned_to TEXT NOT NULL DEFAULT 'Outlet Manager',
+      escalation_level INTEGER NOT NULL DEFAULT 1,
+      service_recovery_type TEXT NOT NULL DEFAULT 'NONE' CHECK(service_recovery_type IN ('NONE','APOLOGY','VOUCHER','PARTIAL_REFUND','FULL_REFUND','POINTS_COMP')),
+      recovery_voucher_id INTEGER REFERENCES crm_vouchers(id) ON DELETE SET NULL,
+      refund_request_idr INTEGER NOT NULL DEFAULT 0,
+      linked_refund_id INTEGER REFERENCES sales_refunds(id) ON DELETE SET NULL,
+      response_minutes INTEGER NOT NULL DEFAULT 0,
+      sla_target_minutes INTEGER NOT NULL DEFAULT 120,
+      resolution_notes TEXT NOT NULL DEFAULT '',
+      resolved_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS crm_comm_providers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      provider_code TEXT NOT NULL UNIQUE,
+      provider_name TEXT NOT NULL,
+      channel TEXT NOT NULL CHECK(channel IN ('WHATSAPP','EMAIL','SMS')),
+      endpoint_url TEXT NOT NULL DEFAULT '',
+      connection_status TEXT NOT NULL DEFAULT 'UNCONFIGURED' CHECK(connection_status IN ('UNCONFIGURED','TESTED_OK','DISCONNECTED')),
+      last_tested_at TEXT,
+      notes TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS marketing_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_code TEXT NOT NULL UNIQUE,
+      campaign_id INTEGER REFERENCES promotion_campaigns(id) ON DELETE SET NULL,
+      segment_id INTEGER REFERENCES customer_segments(id) ON DELETE SET NULL,
+      channel TEXT NOT NULL CHECK(channel IN ('WHATSAPP','EMAIL','SMS')),
+      provider_code TEXT NOT NULL DEFAULT 'WA_GATEWAY',
+      audience_count INTEGER NOT NULL DEFAULT 0,
+      consented_count INTEGER NOT NULL DEFAULT 0,
+      skipped_opt_out_count INTEGER NOT NULL DEFAULT 0,
+      sent_count INTEGER NOT NULL DEFAULT 0,
+      converted_count INTEGER NOT NULL DEFAULT 0,
+      attributed_revenue_idr INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'SCHEDULED' CHECK(status IN ('SCHEDULED','DISPATCHED','BLOCKED_CONSENT','BLOCKED_PROVIDER')),
+      scheduled_for TEXT NOT NULL DEFAULT '',
+      dispatched_at TEXT,
+      message_template TEXT NOT NULL DEFAULT '',
+      created_by TEXT NOT NULL DEFAULT 'CRM Marketing',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- Master Prompt 08: FEEF AI Business Intelligence & Intelligence Copilot
+    CREATE TABLE IF NOT EXISTS metric_definitions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      metric_code TEXT NOT NULL UNIQUE,
+      metric_name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('REVENUE','COST','PROFITABILITY','OPERATIONS','INVENTORY','PROCUREMENT','WORKFORCE','CRM','FINANCE')),
+      unit TEXT NOT NULL DEFAULT 'IDR',
+      formula_spec TEXT NOT NULL,
+      source_module TEXT NOT NULL,
+      data_scope_default TEXT NOT NULL DEFAULT 'ACTUAL_ONLY' CHECK(data_scope_default IN ('ACTUAL_ONLY','SYNTHETIC_ONLY','FORECAST','BUDGET')),
+      owner_role TEXT NOT NULL DEFAULT 'FINANCE',
+      active INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS analytics_metrics (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      metric_code TEXT NOT NULL,
+      period_ym TEXT NOT NULL,
+      period_date TEXT NOT NULL DEFAULT '',
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      brand_name TEXT NOT NULL DEFAULT 'NusaQSR Flame',
+      channel_code TEXT NOT NULL DEFAULT 'ALL',
+      data_status TEXT NOT NULL DEFAULT 'ACTUAL' CHECK(data_status IN ('ACTUAL','BUDGET','FORECAST','SCENARIO','SYNTHETIC','IMPORTED')),
+      source_system TEXT NOT NULL DEFAULT 'POS_GL_UNIFIED',
+      metric_value REAL NOT NULL DEFAULT 0,
+      validation_status TEXT NOT NULL DEFAULT 'VERIFIED' CHECK(validation_status IN ('VERIFIED','WARN','BLOCKED')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS analytics_snapshots (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      snapshot_code TEXT NOT NULL UNIQUE,
+      period_ym TEXT NOT NULL,
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      data_status TEXT NOT NULL DEFAULT 'ACTUAL' CHECK(data_status IN ('ACTUAL','BUDGET','FORECAST','SCENARIO','SYNTHETIC')),
+      revenue_net_idr REAL NOT NULL DEFAULT 0,
+      cogs_idr REAL NOT NULL DEFAULT 0,
+      labor_cost_idr REAL NOT NULL DEFAULT 0,
+      waste_cost_idr REAL NOT NULL DEFAULT 0,
+      ebitda_idr REAL NOT NULL DEFAULT 0,
+      net_income_idr REAL NOT NULL DEFAULT 0,
+      orders_count INTEGER NOT NULL DEFAULT 0,
+      aov_idr REAL NOT NULL DEFAULT 0,
+      food_cost_pct REAL NOT NULL DEFAULT 0,
+      prime_cost_pct REAL NOT NULL DEFAULT 0,
+      validation_status TEXT NOT NULL DEFAULT 'VERIFIED',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS forecast_models (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      model_code TEXT NOT NULL UNIQUE,
+      model_name TEXT NOT NULL,
+      target_domain TEXT NOT NULL CHECK(target_domain IN ('DAILY_SALES','WEEKLY_SALES','MONTHLY_SALES','PRODUCT_DEMAND','INVENTORY_DEMAND','WORKFORCE_DEMAND','CASH_FLOW')),
+      method_type TEXT NOT NULL CHECK(method_type IN ('MOVING_AVERAGE','EXPONENTIAL_SMOOTHING','SEASONAL_DECOMPOSITION','LINEAR_REGRESSION','SARIMA_SEASONAL','GRADIENT_BOOST_TREND')),
+      min_sample_size INTEGER NOT NULL DEFAULT 6,
+      horizon_default INTEGER NOT NULL DEFAULT 7,
+      confidence_level_pct REAL NOT NULL DEFAULT 95.0,
+      drift_mape_threshold_pct REAL NOT NULL DEFAULT 18.0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS forecast_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      run_code TEXT NOT NULL UNIQUE,
+      model_id INTEGER NOT NULL REFERENCES forecast_models(id) ON DELETE CASCADE,
+      target_domain TEXT NOT NULL,
+      method_type TEXT NOT NULL,
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      entity_ref TEXT NOT NULL DEFAULT 'ALL',
+      data_scope TEXT NOT NULL DEFAULT 'ACTUAL_ONLY' CHECK(data_scope IN ('ACTUAL_ONLY','INCLUDE_SYNTHETIC')),
+      horizon_steps INTEGER NOT NULL DEFAULT 7,
+      sample_size INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'COMPLETED' CHECK(status IN ('COMPLETED','INSUFFICIENT_DATA','DRIFT_ALERT','FAILED')),
+      mae REAL,
+      rmse REAL,
+      mape_pct REAL,
+      r2_score REAL,
+      explanation TEXT NOT NULL DEFAULT '',
+      executed_by TEXT NOT NULL DEFAULT 'BI Engine',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS forecast_results (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      run_id INTEGER NOT NULL REFERENCES forecast_runs(id) ON DELETE CASCADE,
+      step_index INTEGER NOT NULL,
+      target_period TEXT NOT NULL,
+      point_forecast REAL NOT NULL,
+      lower_ci REAL NOT NULL,
+      upper_ci REAL NOT NULL,
+      actual_observed REAL,
+      unit TEXT NOT NULL DEFAULT 'IDR'
+    );
+
+    CREATE TABLE IF NOT EXISTS model_evaluations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      model_id INTEGER NOT NULL REFERENCES forecast_models(id) ON DELETE CASCADE,
+      run_id INTEGER REFERENCES forecast_runs(id) ON DELETE SET NULL,
+      evaluation_window TEXT NOT NULL DEFAULT 'WALK_FORWARD_HOLDOUT',
+      sample_count INTEGER NOT NULL DEFAULT 0,
+      mae REAL NOT NULL DEFAULT 0,
+      rmse REAL NOT NULL DEFAULT 0,
+      mape_pct REAL NOT NULL DEFAULT 0,
+      bias_pct REAL NOT NULL DEFAULT 0,
+      drift_status TEXT NOT NULL DEFAULT 'HEALTHY' CHECK(drift_status IN ('HEALTHY','WATCH','DRIFT_DETECTED','INSUFFICIENT_DATA')),
+      evaluated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS anomaly_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      rule_code TEXT NOT NULL UNIQUE,
+      rule_name TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('FOOD_COST_SPIKE','UNEXPECTED_CONSUMPTION','ABNORMAL_WASTE','CASH_VARIANCE','REVENUE_DECLINE','ABNORMAL_DISCOUNT','UNUSUAL_REFUND','PURCHASE_PRICE_SPIKE','PAYROLL_ANOMALY')),
+      severity_default TEXT NOT NULL DEFAULT 'HIGH' CHECK(severity_default IN ('CRITICAL','HIGH','MEDIUM','LOW')),
+      threshold_value REAL NOT NULL,
+      threshold_unit TEXT NOT NULL DEFAULT 'PCT',
+      zscore_cutoff REAL NOT NULL DEFAULT 2.0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS anomaly_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_code TEXT NOT NULL UNIQUE,
+      rule_id INTEGER REFERENCES anomaly_rules(id) ON DELETE SET NULL,
+      category TEXT NOT NULL,
+      severity TEXT NOT NULL DEFAULT 'HIGH' CHECK(severity IN ('CRITICAL','HIGH','MEDIUM','LOW')),
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      period_ref TEXT NOT NULL,
+      observed_value REAL NOT NULL,
+      baseline_value REAL NOT NULL,
+      deviation_pct REAL NOT NULL,
+      zscore REAL NOT NULL DEFAULT 0,
+      correlation_vs_causation TEXT NOT NULL DEFAULT 'CORRELATION_ONLY' CHECK(correlation_vs_causation IN ('CORRELATION_ONLY','CONFIRMED_CAUSAL')),
+      factual_summary TEXT NOT NULL,
+      suggested_investigation TEXT NOT NULL,
+      source_tables_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','INVESTIGATING','RESOLVED','DISMISSED')),
+      assigned_to TEXT NOT NULL DEFAULT 'Outlet Operations',
+      resolution_notes TEXT NOT NULL DEFAULT '',
+      detected_at TEXT NOT NULL DEFAULT (datetime('now')),
+      resolved_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_conversations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      conversation_code TEXT NOT NULL UNIQUE,
+      actor_name TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      data_scope TEXT NOT NULL DEFAULT 'ACTUAL_ONLY',
+      title TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_query_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      conversation_id INTEGER REFERENCES ai_conversations(id) ON DELETE SET NULL,
+      actor_name TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      question_text TEXT NOT NULL,
+      data_scope TEXT NOT NULL DEFAULT 'ACTUAL_ONLY',
+      injection_flagged INTEGER NOT NULL DEFAULT 0,
+      pii_masked INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'COMPLETED' CHECK(status IN ('COMPLETED','BLOCKED_INJECTION','BLOCKED_RATE_LIMIT','ERROR_API_UNAVAILABLE','ERROR_RUNTIME')),
+      model_name TEXT NOT NULL DEFAULT 'gemini-4-hydrogen',
+      response_json TEXT NOT NULL DEFAULT '{}',
+      citations_json TEXT NOT NULL DEFAULT '[]',
+      latency_ms INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_recommendations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      rec_code TEXT NOT NULL UNIQUE,
+      source_module TEXT NOT NULL,
+      category TEXT NOT NULL CHECK(category IN ('PRICING','MENU_ENGINEERING','PROCUREMENT','INVENTORY','WORKFORCE','COST_CONTROL','EXPANSION','PROMOTION')),
+      outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      title TEXT NOT NULL,
+      factual_basis TEXT NOT NULL,
+      calculated_impact_idr REAL NOT NULL DEFAULT 0,
+      recommended_action TEXT NOT NULL,
+      risk_note TEXT NOT NULL DEFAULT '',
+      assumption_tag TEXT NOT NULL DEFAULT '[UNVERIFIED ASSUMPTION]',
+      target_action_type TEXT NOT NULL DEFAULT 'MANUAL_OPERATIONAL_REVIEW',
+      requires_human_approval INTEGER NOT NULL DEFAULT 1,
+      ai_auto_executable INTEGER NOT NULL DEFAULT 0 CHECK(ai_auto_executable = 0),
+      status TEXT NOT NULL DEFAULT 'PENDING_APPROVAL' CHECK(status IN ('PENDING_APPROVAL','APPROVED','REJECTED','EXECUTED_BY_HUMAN')),
+      decided_by TEXT,
+      decided_role TEXT,
+      decision_notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      decided_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      query_log_id INTEGER NOT NULL REFERENCES ai_query_logs(id) ON DELETE CASCADE,
+      rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+      helpful INTEGER NOT NULL DEFAULT 1,
+      comment TEXT NOT NULL DEFAULT '',
+      submitted_by TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS data_quality_checks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      check_code TEXT NOT NULL UNIQUE,
+      check_name TEXT NOT NULL,
+      source_domain TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('PASS','WARN','FAIL')),
+      records_checked INTEGER NOT NULL DEFAULT 0,
+      issue_count INTEGER NOT NULL DEFAULT 0,
+      detail TEXT NOT NULL,
+      last_checked_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS menu_engineering_config (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      popularity_threshold_pct REAL NOT NULL DEFAULT 70.0,
+      margin_basis TEXT NOT NULL DEFAULT 'CONTRIBUTION_MARGIN_IDR' CHECK(margin_basis IN ('CONTRIBUTION_MARGIN_IDR','GROSS_MARGIN_PCT')),
+      include_modifiers INTEGER NOT NULL DEFAULT 1,
+      updated_by TEXT NOT NULL DEFAULT 'Commercial Lead',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
 
   // Ensure organizations control panel columns exist
@@ -762,6 +2787,8 @@ export function initDatabase(): void {
   ensureCols('recipes', [
     ['recipe_version', `TEXT NOT NULL DEFAULT 'v1.0'`],
     ['standard_portion_g', `REAL NOT NULL DEFAULT 320`],
+    ['effective_from', `TEXT NOT NULL DEFAULT '2026-01-01'`],
+    ['effective_to', `TEXT`],
   ]);
   ensureCols('stock_movements', [
     ['responsible_employee', `TEXT NOT NULL DEFAULT 'Kitchen Crew'`],
@@ -773,11 +2800,60 @@ export function initDatabase(): void {
     ['tax_treatment', `TEXT NOT NULL DEFAULT 'PBJT_10'`],
     ['reconciled', `INTEGER NOT NULL DEFAULT 1`],
   ]);
+  ensureCols('chart_of_accounts', [
+    ['parent_account', `TEXT`],
+    ['statement_mapping', `TEXT NOT NULL DEFAULT 'BALANCE_SHEET'`],
+    ['is_active', `INTEGER NOT NULL DEFAULT 1`],
+    ['description', `TEXT NOT NULL DEFAULT ''`],
+  ]);
   ensureCols('journal_entries', [
     ['approval_status', `TEXT NOT NULL DEFAULT 'APPROVED'`],
     ['approved_by', `TEXT NOT NULL DEFAULT 'Finance Controller'`],
+    ['approved_at', `TEXT`],
+    ['accounting_period', `TEXT`],
+    ['reverses_entry_id', `INTEGER`],
     ['attachment_ref', `TEXT NOT NULL DEFAULT ''`],
     ['is_recurring', `INTEGER NOT NULL DEFAULT 0`],
+  ]);
+  ensureCols('budget_targets', [
+    ['budget_code', `TEXT NOT NULL DEFAULT ''`],
+    ['budget_type', `TEXT NOT NULL DEFAULT 'MONTHLY'`],
+    ['department', `TEXT NOT NULL DEFAULT 'CONSOLIDATED'`],
+    ['outlet_id', `INTEGER`],
+    ['status', `TEXT NOT NULL DEFAULT 'APPROVED'`],
+    ['locked_by', `TEXT NOT NULL DEFAULT ''`],
+    ['revision_no', `INTEGER NOT NULL DEFAULT 1`],
+  ]);
+  ensureCols('employees', [
+    ['department_id', `INTEGER`],
+    ['position_id', `INTEGER`],
+    ['employment_type', `TEXT NOT NULL DEFAULT 'FULL_TIME'`],
+    ['start_date', `TEXT NOT NULL DEFAULT '2026-01-01'`],
+    ['manager_employee_id', `INTEGER`],
+    ['brand_name', `TEXT NOT NULL DEFAULT 'NusaQSR Flame'`],
+    ['ptkp_status', `TEXT NOT NULL DEFAULT 'TK/0'`],
+    ['npwp_masked', `TEXT NOT NULL DEFAULT ''`],
+    ['nik_encrypted', `TEXT NOT NULL DEFAULT ''`],
+    ['bank_account_encrypted', `TEXT NOT NULL DEFAULT ''`],
+    ['emergency_contact_name', `TEXT NOT NULL DEFAULT ''`],
+    ['emergency_contact_phone', `TEXT NOT NULL DEFAULT ''`],
+    ['emergency_relation', `TEXT NOT NULL DEFAULT 'Family'`],
+    ['work_email', `TEXT NOT NULL DEFAULT ''`],
+  ]);
+  ensureCols('customers', [
+    ['phone_normalized', `TEXT NOT NULL DEFAULT ''`],
+    ['email_normalized', `TEXT NOT NULL DEFAULT ''`],
+    ['birth_date', `TEXT NOT NULL DEFAULT ''`],
+    ['referral_code', `TEXT NOT NULL DEFAULT ''`],
+    ['referred_by_customer_id', `INTEGER`],
+    ['acquisition_channel', `TEXT NOT NULL DEFAULT 'WALK_IN'`],
+    ['acquisition_cost_idr', `INTEGER NOT NULL DEFAULT 35000`],
+    ['preferred_outlet_id', `INTEGER`],
+    ['last_order_at', `TEXT NOT NULL DEFAULT ''`],
+    ['historical_contribution_idr', `INTEGER NOT NULL DEFAULT 0`],
+    ['privacy_anonymized', `INTEGER NOT NULL DEFAULT 0`],
+    ['anonymized_at', `TEXT`],
+    ['notes', `TEXT NOT NULL DEFAULT ''`],
   ]);
   ensureCols('data_sources', [
     ['source_url', `TEXT NOT NULL DEFAULT 'internal://ibofip_qsr.db'`],
@@ -795,6 +2871,73 @@ export function initDatabase(): void {
     ['submodule_name', `TEXT NOT NULL DEFAULT 'General'`],
     ['source_ref', `TEXT NOT NULL DEFAULT 'Master Financial Workbook'`],
     ['notes', `TEXT NOT NULL DEFAULT ''`],
+  ]);
+  ensureCols('products', [
+    ['barcode', `TEXT NOT NULL DEFAULT ''`],
+    ['image_key', `TEXT NOT NULL DEFAULT ''`],
+    ['is_combo', `INTEGER NOT NULL DEFAULT 0`],
+    ['combo_items_json', `TEXT NOT NULL DEFAULT '[]'`],
+    ['default_station_code', `TEXT NOT NULL DEFAULT 'GRILLING'`],
+    ['finished_goods_stock', `REAL NOT NULL DEFAULT 0`],
+    ['kitchen_available', `INTEGER NOT NULL DEFAULT 1`],
+  ]);
+  ensureCols('ingredients', [
+    ['kitchen_outage', `INTEGER NOT NULL DEFAULT 0`],
+    ['outage_reason', `TEXT NOT NULL DEFAULT ''`],
+    ['outage_reported_at', `TEXT`],
+    ['item_category', `TEXT NOT NULL DEFAULT 'INGREDIENT'`],
+    ['barcode', `TEXT NOT NULL DEFAULT ''`],
+    ['qr_code', `TEXT NOT NULL DEFAULT ''`],
+    ['is_perishable', `INTEGER NOT NULL DEFAULT 1`],
+    ['default_shelf_life_days', `INTEGER NOT NULL DEFAULT 14`],
+    ['picking_rule', `TEXT NOT NULL DEFAULT 'FEFO'`],
+    ['valuation_method', `TEXT NOT NULL DEFAULT 'WEIGHTED_AVG'`],
+    ['preferred_supplier_id', `INTEGER`],
+  ]);
+  ensureCols('suppliers', [
+    ['legal_name', `TEXT NOT NULL DEFAULT ''`],
+    ['npwp_tax_id', `TEXT NOT NULL DEFAULT ''`],
+    ['tax_status', `TEXT NOT NULL DEFAULT 'PKP_PPN_11'`],
+    ['address', `TEXT NOT NULL DEFAULT 'Jakarta Industrial Estate'`],
+    ['city', `TEXT NOT NULL DEFAULT 'Jakarta'`],
+    ['phone', `TEXT NOT NULL DEFAULT '+62-21-5550100'`],
+    ['email', `TEXT NOT NULL DEFAULT 'sales@supplier.id'`],
+    ['bank_name', `TEXT NOT NULL DEFAULT 'Bank BCA'`],
+    ['bank_account_number', `TEXT NOT NULL DEFAULT '8820194421'`],
+    ['bank_account_holder', `TEXT NOT NULL DEFAULT ''`],
+    ['supplied_categories_json', `TEXT NOT NULL DEFAULT '[]'`],
+    ['contract_status', `TEXT NOT NULL DEFAULT 'ACTIVE'`],
+    ['is_approved_vendor', `INTEGER NOT NULL DEFAULT 1`],
+    ['quality_compliance_score', `REAL NOT NULL DEFAULT 92.0`],
+    ['on_time_delivery_pct', `REAL NOT NULL DEFAULT 94.0`],
+    ['order_completeness_pct', `REAL NOT NULL DEFAULT 96.0`],
+    ['price_competitiveness_score', `REAL NOT NULL DEFAULT 88.0`],
+    ['complaint_count', `INTEGER NOT NULL DEFAULT 0`],
+    ['invoice_accuracy_pct', `REAL NOT NULL DEFAULT 98.0`],
+  ]);
+  ensureCols('purchase_orders', [
+    ['requisition_code', `TEXT NOT NULL DEFAULT 'PR-AUTO'`],
+    ['approval_status', `TEXT NOT NULL DEFAULT 'APPROVED'`],
+    ['approved_by', `TEXT NOT NULL DEFAULT 'Head of Ops'`],
+    ['invoice_number', `TEXT NOT NULL DEFAULT ''`],
+    ['return_amount_idr', `REAL NOT NULL DEFAULT 0`],
+    ['notes', `TEXT NOT NULL DEFAULT ''`],
+    ['requisition_id', `INTEGER`],
+    ['rfq_id', `INTEGER`],
+    ['quotation_id', `INTEGER`],
+    ['warehouse_id', `INTEGER`],
+    ['requested_by', `TEXT NOT NULL DEFAULT 'Raka Pratama'`],
+    ['expected_delivery_date', `TEXT NOT NULL DEFAULT ''`],
+    ['payment_terms_days', `INTEGER NOT NULL DEFAULT 14`],
+    ['subtotal_idr', `REAL NOT NULL DEFAULT 0`],
+    ['tax_idr', `REAL NOT NULL DEFAULT 0`],
+    ['shipping_idr', `REAL NOT NULL DEFAULT 0`],
+    ['committed_idr', `REAL NOT NULL DEFAULT 0`],
+    ['revision_no', `INTEGER NOT NULL DEFAULT 1`],
+    ['amendment_history_json', `TEXT NOT NULL DEFAULT '[]'`],
+    ['fulfillment_status', `TEXT NOT NULL DEFAULT 'OPEN'`],
+    ['cancellation_reason', `TEXT NOT NULL DEFAULT ''`],
+    ['required_approval_role', `TEXT NOT NULL DEFAULT 'OUTLET_MANAGER'`],
   ]);
 
   // Backfill module_code & submodule_name for baseline assumption keys if uncategorized
@@ -883,6 +3026,66 @@ export function initDatabase(): void {
     'period_locks',
     'tax_calendar',
     'workforce_shifts',
+    'sales_orders',
+    'pos_sessions',
+    'customers',
+    'pos_sync_queue',
+    'kitchen_stations',
+    'kitchen_order_tickets',
+    'production_orders',
+    'production_batches',
+    'qc_inspections',
+    'warehouses',
+    'inventory_batches',
+    'inventory_ledger',
+    'stock_transfers',
+    'stock_counts',
+    'waste_records',
+    'purchase_requisitions',
+    'rfqs',
+    'supplier_quotations',
+    'goods_receipts',
+    'supplier_invoices',
+    'supplier_scorecards',
+    'financial_budgets',
+    'forecast_versions',
+    'cash_transactions',
+    'bank_statements',
+    'bank_reconciliations',
+    'tax_transactions',
+    'intercompany_transactions',
+    'departments',
+    'job_positions',
+    'employee_contracts',
+    'employee_outlet_assignments',
+    'attendance_records',
+    'attendance_corrections',
+    'shift_schedules',
+    'shift_assignments',
+    'leave_requests',
+    'overtime_records',
+    'payroll_periods',
+    'payroll_records',
+    'payslips',
+    'training_records',
+    'performance_reviews',
+    'customer_identifiers',
+    'customer_consents',
+    'customer_segment_members',
+    'loyalty_accounts',
+    'loyalty_transactions',
+    'reward_redemptions',
+    'promotion_campaigns',
+    'crm_vouchers',
+    'customer_feedback',
+    'customer_complaints',
+    'marketing_events',
+    'analytics_metrics',
+    'analytics_snapshots',
+    'forecast_runs',
+    'forecast_results',
+    'anomaly_events',
+    'ai_recommendations',
   ];
 
   for (const tbl of taggedTables) {
@@ -903,6 +3106,31 @@ export function initDatabase(): void {
     CREATE INDEX IF NOT EXISTS idx_je_status ON journal_entries(status);
     CREATE INDEX IF NOT EXISTS idx_sm_synth ON stock_movements(is_synthetic, synthetic_batch_id);
     CREATE INDEX IF NOT EXISTS idx_po_synth ON purchase_orders(is_synthetic, synthetic_batch_id);
+    CREATE INDEX IF NOT EXISTS idx_so_outlet_status ON sales_orders(outlet_id, order_status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_so_idemp ON sales_orders(idempotency_key);
+    CREATE INDEX IF NOT EXISTS idx_sp_order ON sales_payments(order_id, settlement_status);
+    CREATE INDEX IF NOT EXISTS idx_sync_status ON pos_sync_queue(sync_status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_kds_ticket_status ON kitchen_order_tickets(outlet_id, kds_status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_kds_item_station ON kitchen_ticket_items(station_code, item_status);
+    CREATE INDEX IF NOT EXISTS idx_prod_batch_qc ON production_batches(outlet_id, qc_status, release_blocked);
+    CREATE INDEX IF NOT EXISTS idx_fin_period ON accounting_periods(period_ym, status);
+    CREATE INDEX IF NOT EXISTS idx_fin_budget_period ON financial_budgets(period_ym, budget_scope, status);
+    CREATE INDEX IF NOT EXISTS idx_fin_cash_tx ON cash_transactions(cash_account_id, tx_date);
+    CREATE INDEX IF NOT EXISTS idx_fin_bank_stmt ON bank_statements(cash_account_id, period_ym, match_status);
+    CREATE INDEX IF NOT EXISTS idx_fin_tax_tx ON tax_transactions(period_ym, jurisdiction_scope, tax_code);
+    CREATE INDEX IF NOT EXISTS idx_hr_att_emp_date ON attendance_records(employee_id, attendance_date);
+    CREATE INDEX IF NOT EXISTS idx_hr_shift_emp_date ON shift_assignments(employee_id, shift_date, status);
+    CREATE INDEX IF NOT EXISTS idx_hr_leave_emp_date ON leave_requests(employee_id, start_date, end_date, status);
+    CREATE INDEX IF NOT EXISTS idx_hr_pay_period ON payroll_records(payroll_period_id, outlet_id);
+    CREATE INDEX IF NOT EXISTS idx_crm_cust_phone ON customers(phone_normalized);
+    CREATE INDEX IF NOT EXISTS idx_crm_loy_tx_cust ON loyalty_transactions(customer_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_crm_voucher_code ON crm_vouchers(voucher_code, status);
+    CREATE INDEX IF NOT EXISTS idx_crm_complaint_status ON customer_complaints(status, severity, outlet_id);
+    CREATE INDEX IF NOT EXISTS idx_bi_metrics_lookup ON analytics_metrics(metric_code, period_ym, data_status, is_synthetic);
+    CREATE INDEX IF NOT EXISTS idx_bi_forecast_runs ON forecast_runs(target_domain, outlet_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_bi_anomaly_status ON anomaly_events(status, severity, category, outlet_id);
+    CREATE INDEX IF NOT EXISTS idx_bi_ai_logs ON ai_query_logs(actor_name, created_at);
+    CREATE INDEX IF NOT EXISTS idx_bi_ai_recs ON ai_recommendations(status, category, outlet_id);
   `);
 
   const orgCount = db.prepare('SELECT COUNT(*) as c FROM organizations').get() as { c: number };
@@ -910,7 +3138,2441 @@ export function initDatabase(): void {
     seedInitialData();
   } else {
     seedSystemMetadataIfMissing();
+    backfillPosExtensionsIfPopulated();
   }
+}
+
+function ensurePaidOrdersHaveJournals(): void {
+  const orphanOrders = db
+    .prepare(
+      `SELECT id, order_number, outlet_id, cashier_name, channel_code, subtotal_idr, total_discount_idr, service_charge_idr, tax_idr, total_idr, gateway_fee_idr
+       FROM sales_orders
+       WHERE payment_status = 'PAID' AND journal_entry_id IS NULL`
+    )
+    .all() as Array<{
+    id: number;
+    order_number: string;
+    outlet_id: number;
+    cashier_name: string;
+    channel_code: string;
+    subtotal_idr: number;
+    total_discount_idr: number;
+    service_charge_idr: number;
+    tax_idr: number;
+    total_idr: number;
+    gateway_fee_idr: number;
+  }>;
+  if (orphanOrders.length === 0) return;
+
+  const nowDate = new Date().toISOString().slice(0, 10);
+  const periodYm = nowDate.slice(0, 7);
+  const insJE = db.prepare(
+    `INSERT INTO journal_entries (entry_number, entry_date, period_ym, outlet_id, source_type, source_ref, description, total_debit, total_credit, status, created_by)
+     VALUES (?, ?, ?, ?, 'POS_SALE', ?, ?, ?, ?, 'POSTED', ?)`
+  );
+  const insJL = db.prepare(
+    `INSERT INTO journal_lines (journal_entry_id, account_id, debit_idr, credit_idr, memo)
+     VALUES (?, (SELECT id FROM chart_of_accounts WHERE account_code = ?), ?, ?, ?)`
+  );
+  const updOrd = db.prepare(`UPDATE sales_orders SET journal_entry_id = ? WHERE id = ?`);
+
+  for (const ord of orphanOrders) {
+    const taxAndService = Math.round((ord.tax_idr || 0) + (ord.service_charge_idr || 0));
+    const mdrFee = Math.max(0, Math.round(ord.gateway_fee_idr || 0));
+    const netCashReceived = Math.max(0, Math.round(ord.total_idr) - mdrFee);
+    const subtotal = Math.round(ord.subtotal_idr || 0);
+    const totalDisc = Math.round(ord.total_discount_idr || 0);
+    const totalBalanced = subtotal + taxAndService;
+    if (totalBalanced <= 0) continue;
+
+    const existingJe = db
+      .prepare(`SELECT id FROM journal_entries WHERE source_type = 'POS_SALE' AND source_ref = ? LIMIT 1`)
+      .get(ord.order_number) as { id: number } | undefined;
+    if (existingJe) {
+      updOrd.run(existingJe.id, ord.id);
+      continue;
+    }
+
+    const jeNum = `JE-POS-${ord.order_number}`;
+    const jeRes = insJE.run(
+      jeNum,
+      nowDate,
+      periodYm,
+      ord.outlet_id,
+      ord.order_number,
+      `POS Order ${ord.order_number} (${ord.channel_code})`,
+      totalBalanced,
+      totalBalanced,
+      ord.cashier_name || 'POS Cashier'
+    );
+    const jeId = Number(jeRes.lastInsertRowid);
+    const cashAcct = ord.channel_code === 'THIRD_PARTY' ? '1102' : '1101';
+    if (netCashReceived > 0) insJL.run(jeId, cashAcct, netCashReceived, 0, `Net payment settlement (${ord.order_number})`);
+    if (mdrFee > 0) insJL.run(jeId, '5102', mdrFee, 0, 'Payment gateway MDR fee');
+    if (totalDisc > 0) insJL.run(jeId, '4109', totalDisc, 0, 'POS order/item discounts');
+    if (subtotal > 0) insJL.run(jeId, '4101', 0, subtotal, 'Gross POS order sales');
+    if (taxAndService > 0) insJL.run(jeId, '2201', 0, taxAndService, 'PBJT Tax & Service Payable');
+    updOrd.run(jeId, ord.id);
+  }
+}
+
+function backfillPosExtensionsIfPopulated(): void {
+  const prodCount = (db.prepare(`SELECT COUNT(*) as c FROM products`).get() as { c: number }).c;
+  const varCount = (db.prepare(`SELECT COUNT(*) as c FROM product_variants`).get() as { c: number }).c;
+  const custCount = (db.prepare(`SELECT COUNT(*) as c FROM customers`).get() as { c: number }).c;
+  const sessCount = (db.prepare(`SELECT COUNT(*) as c FROM pos_sessions`).get() as { c: number }).c;
+  if (prodCount === 0 || varCount > 0 || custCount > 0 || sessCount > 0) {
+    ensurePaidOrdersHaveJournals();
+    seedKitchenAndProductionIfPopulated();
+    seedInventoryWarehouseIfPopulated();
+    seedProcurementIfPopulated();
+    seedEnterpriseFinanceIfPopulated();
+    seedHrWorkforceIfPopulated();
+    seedCrmLoyaltyIfPopulated();
+    seedBiAnalyticsIfPopulated();
+    return;
+  }
+
+  const tx = db.transaction(() => {
+    const skuMeta: Array<[string, string, string]> = [
+      ['SKU-01', '899100100101', 'chicken_bowl'],
+      ['SKU-02', '899100100102', 'beef_bowl'],
+      ['SKU-03', '899100100103', 'karaage_box'],
+      ['SKU-04', '899100100104', 'grill_platter'],
+      ['SKU-05', '899100100105', 'pandan_latte'],
+      ['SKU-06', '899100100106', 'rempah_fries'],
+    ];
+    const updProd = db.prepare(`UPDATE products SET barcode = ?, image_key = ? WHERE sku = ? AND (barcode = '' OR image_key = '')`);
+    for (const [sku, barcode, imgKey] of skuMeta) {
+      updProd.run(barcode, imgKey, sku);
+    }
+
+    const p1 = (db.prepare(`SELECT id FROM products WHERE sku = 'SKU-01' LIMIT 1`).get() as { id: number } | undefined)?.id;
+    const p2 = (db.prepare(`SELECT id FROM products WHERE sku = 'SKU-02' LIMIT 1`).get() as { id: number } | undefined)?.id;
+    const p5 = (db.prepare(`SELECT id FROM products WHERE sku = 'SKU-05' LIMIT 1`).get() as { id: number } | undefined)?.id;
+    const p6 = (db.prepare(`SELECT id FROM products WHERE sku = 'SKU-06' LIMIT 1`).get() as { id: number } | undefined)?.id;
+
+    let p7 = (db.prepare(`SELECT id FROM products WHERE sku = 'SKU-07' LIMIT 1`).get() as { id: number } | undefined)?.id;
+    if (!p7 && p1 && p5) {
+      p7 = Number(
+        db
+          .prepare(
+            `INSERT INTO products (sku, name, category, selling_price_idr, product_mix_pct, packaging_cost_idr, barcode, image_key, is_combo, combo_items_json, active)
+             VALUES ('SKU-07', 'Combo Hemat! Chicken Bowl + Pandan Latte', 'Combo Bundles', 60000, 7.0, 3500, '899100100107', 'combo_hemat', 1, ?, 1)`
+          )
+          .run(JSON.stringify([{ product_id: p1, qty: 1 }, { product_id: p5, qty: 1 }])).lastInsertRowid
+      );
+    }
+
+    const i1 = (db.prepare(`SELECT id FROM ingredients WHERE code = 'ING-01' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+    const i4 = (db.prepare(`SELECT id FROM ingredients WHERE code = 'ING-04' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+    const i7 = (db.prepare(`SELECT id FROM ingredients WHERE code = 'ING-07' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+
+    const insVar = db.prepare(`INSERT INTO product_variants (product_id, variant_name, sku_suffix, price_delta_idr, bom_multiplier) VALUES (?, ?, ?, ?, ?)`);
+    if (p1) {
+      insVar.run(p1, 'Regular Bowl', 'REG', 0, 1.0);
+      insVar.run(p1, 'Large Double Protein', 'LRG', 14000, 1.45);
+    }
+    if (p2) {
+      insVar.run(p2, 'Regular Brisket', 'REG', 0, 1.0);
+      insVar.run(p2, 'Extra Wagyu Slice', 'WGY', 22000, 1.4);
+    }
+    if (p5) {
+      insVar.run(p5, 'Regular 350ml', 'R', 0, 1.0);
+      insVar.run(p5, 'Large 500ml', 'L', 7000, 1.35);
+    }
+
+    const insMod = db.prepare(`INSERT INTO product_modifiers (product_id, group_name, modifier_name, price_delta_idr, ingredient_id, ingredient_qty, is_required) VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    insMod.run(null, 'Protein & Topping', 'Extra Cheddar Cheese Melt', 8000, null, 0, 0);
+    insMod.run(null, 'Protein & Topping', 'Extra Grilled Chicken / Beef', 17000, i1, 0.08, 0);
+    insMod.run(null, 'Protein & Topping', 'Soft Boiled Onsen Egg', 6000, null, 0, 0);
+    insMod.run(null, 'Sambal & Heat', 'Sambal Matah Bali', 4000, i4, 0.03, 0);
+    insMod.run(null, 'Sambal & Heat', 'Extra Spicy Level 3 (No Charge)', 0, i4, 0.01, 0);
+    if (p5) {
+      insMod.run(p5, 'Drink Options', 'Oat Milk Upgrade', 8000, i7, 0.05, 0);
+      insMod.run(p5, 'Drink Options', 'Less Ice / Less Sugar', 0, null, 0, 0);
+    }
+
+    const insCust = db.prepare(`INSERT INTO customers (customer_code, name, phone, email, tier, loyalty_points, total_spend_idr, visits_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    const c1 = Number(insCust.run('CUST-001', 'Andi Pratama', '+628129901122', 'andi.pratama@mail.id', 'GOLD', 420, 2850000, 18).lastInsertRowid);
+    const c2 = Number(insCust.run('CUST-002', 'Maya Kusuma', '+628138877665', 'maya.kusuma@mail.id', 'SILVER', 180, 940000, 7).lastInsertRowid);
+    insCust.run('CUST-CORP-01', 'PT Bank Nusantara (Corporate)', '+62215558899', 'pantry@banknusantara.id', 'CORPORATE', 1250, 14500000, 12);
+
+    const o1 = (db.prepare(`SELECT id FROM outlets ORDER BY id ASC LIMIT 1`).get() as { id: number } | undefined)?.id;
+    const kasirUser = db.prepare(`SELECT id FROM users WHERE role = 'CASHIER' LIMIT 1`).get() as { id: number } | undefined;
+    if (o1 && p1 && p5 && p6 && p7) {
+      const sessId = Number(
+        db
+          .prepare(
+            `INSERT INTO pos_sessions (session_code, outlet_id, cashier_id, cashier_name, opening_cash_idr, expected_cash_idr, total_cash_sales_idr, total_noncash_sales_idr, total_orders, status)
+             VALUES ('SES-KEMANG-001', ?, ?, 'Sari Dewi', 2500000, 2655100, 155100, 112200, 2, 'OPEN')`
+          )
+          .run(o1, kasirUser?.id ?? null).lastInsertRowid
+      );
+      db.prepare(`INSERT INTO pos_session_cash_movements (session_id, movement_type, amount_idr, reason, actor_name) VALUES (?, 'OPENING_FLOAT', 2500000, 'Morning drawer opening float', 'Sari Dewi')`).run(sessId);
+
+      const insOrder = db.prepare(`
+        INSERT OR IGNORE INTO sales_orders (order_number, idempotency_key, outlet_id, session_id, cashier_id, cashier_name, customer_id, channel_code, table_or_queue_no, order_status, payment_status, fulfillment_status, subtotal_idr, item_discount_idr, order_discount_idr, total_discount_idr, net_sales_idr, service_charge_idr, tax_rate_pct, tax_idr, total_idr, paid_idr, gateway_fee_idr, order_notes, promo_code_applied, completed_at)
+        VALUES (?, ?, ?, ?, ?, 'Sari Dewi', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 10.0, ?, ?, ?, ?, ?, ?, datetime('now'))
+      `);
+      const ord1 = Number(insOrder.run('SO-20261207-001', 'seed-so-001', o1, sessId, kasirUser?.id ?? null, c1, 'DINE_IN', 'Table 04', 'COMPLETED', 'PAID', 'SERVED', 112000, 0, 10000, 10000, 102000, 10200, 112200, 112200, 785, 'Less spicy sambal on side', 'WELCOME10').lastInsertRowid);
+      if (ord1 > 0) {
+        const ord1Item = Number(db.prepare(`INSERT INTO sales_order_items (order_id, product_id, sku, product_name, qty, base_unit_price_idr, modifier_unit_total_idr, line_gross_idr, discount_idr, line_net_idr, special_instructions) VALUES (?, ?, 'SKU-01', 'Flame-Grilled Chicken Sambal Bowl', 1, 49000, 15000, 64000, 0, 64000, 'Sambal separated')`).run(ord1, p1).lastInsertRowid);
+        db.prepare(`INSERT INTO sales_item_modifiers (order_item_id, modifier_name, price_delta_idr) VALUES (?, 'Extra Cheddar Cheese Melt', 8000)`).run(ord1Item);
+        db.prepare(`INSERT INTO sales_item_modifiers (order_item_id, modifier_name, price_delta_idr) VALUES (?, 'Extra Grilled Chicken / Beef', 7000)`).run(ord1Item);
+        db.prepare(`INSERT INTO sales_order_items (order_id, product_id, sku, product_name, qty, base_unit_price_idr, modifier_unit_total_idr, line_gross_idr, discount_idr, line_net_idr) VALUES (?, ?, 'SKU-05', 'Iced Pandan Palm Sugar Latte', 2, 24000, 0, 48000, 0, 48000)`).run(ord1, p5);
+        db.prepare(`INSERT INTO sales_payments (payment_ref, order_id, session_id, payment_method_code, amount_idr, tendered_idr, change_idr, gateway_fee_idr, settlement_status, external_ref, reconciled, verified_at) VALUES ('PAY-SEED-001', ?, ?, 'QRIS', 112200, 112200, 0, 785, 'SETTLED', 'QRIS-MID-99812', 1, datetime('now'))`).run(ord1, sessId);
+        db.prepare(`INSERT INTO sales_order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, NULL, 'CREATED', 'Sari Dewi', 'Seed order created')`).run(ord1);
+        db.prepare(`INSERT INTO sales_order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, 'READY', 'COMPLETED', 'Sari Dewi', 'Order served and settled via QRIS')`).run(ord1);
+      }
+
+      const ord2 = Number(insOrder.run('SO-20261207-002', 'seed-so-002', o1, sessId, kasirUser?.id ?? null, c2, 'TAKEAWAY', 'Queue #14', 'PREPARING', 'PAID', 'IN_KITCHEN', 141000, 0, 0, 0, 141000, 14100, 155100, 155100, 0, 'Extra napkins', '').lastInsertRowid);
+      if (ord2 > 0) {
+        db.prepare(`INSERT INTO sales_order_items (order_id, product_id, sku, product_name, qty, base_unit_price_idr, modifier_unit_total_idr, line_gross_idr, discount_idr, line_net_idr) VALUES (?, ?, 'SKU-07', 'Combo Hemat! Chicken Bowl + Pandan Latte', 2, 60000, 0, 120000, 0, 120000)`).run(ord2, p7);
+        db.prepare(`INSERT INTO sales_order_items (order_id, product_id, sku, product_name, qty, base_unit_price_idr, modifier_unit_total_idr, line_gross_idr, discount_idr, line_net_idr) VALUES (?, ?, 'SKU-06', 'Crispy Skin & Rempah Fries', 1, 21000, 0, 21000, 0, 21000)`).run(ord2, p6);
+        db.prepare(`INSERT INTO sales_payments (payment_ref, order_id, session_id, payment_method_code, amount_idr, tendered_idr, change_idr, gateway_fee_idr, settlement_status, reconciled, verified_at) VALUES ('PAY-SEED-002', ?, ?, 'CASH', 155100, 200000, 44900, 0, 'SETTLED', 1, datetime('now'))`).run(ord2, sessId);
+        db.prepare(`INSERT INTO sales_order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, NULL, 'CREATED', 'Sari Dewi', 'Takeaway order')`).run(ord2);
+        db.prepare(`INSERT INTO sales_order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, 'CONFIRMED', 'PREPARING', 'Adi Saputra', 'Sent to Grill & Fryer KDS')`).run(ord2);
+      }
+    }
+    ensurePaidOrdersHaveJournals();
+  });
+  tx();
+  seedKitchenAndProductionIfPopulated();
+  seedInventoryWarehouseIfPopulated();
+  seedProcurementIfPopulated();
+  seedEnterpriseFinanceIfPopulated();
+  seedHrWorkforceIfPopulated();
+  seedCrmLoyaltyIfPopulated();
+  seedBiAnalyticsIfPopulated();
+}
+
+export function seedKitchenAndProductionIfPopulated(): void {
+  const prodCount = (db.prepare(`SELECT COUNT(*) as c FROM products`).get() as { c: number }).c;
+  const stationCount = (db.prepare(`SELECT COUNT(*) as c FROM kitchen_stations`).get() as { c: number }).c;
+  const outletCount = (db.prepare(`SELECT COUNT(*) as c FROM outlets`).get() as { c: number }).c;
+  if (prodCount === 0 || outletCount === 0 || stationCount > 0) return;
+
+  const tx = db.transaction(() => {
+    // Map product default stations cleanly
+    const stationMapBySku: Array<[string, string, number]> = [
+      ['SKU-01', 'GRILLING', 28],
+      ['SKU-02', 'GRILLING', 22],
+      ['SKU-03', 'FRYING', 25],
+      ['SKU-04', 'GRILLING', 12],
+      ['SKU-05', 'BEVERAGE', 34],
+      ['SKU-06', 'FRYING', 40],
+      ['SKU-07', 'ASSEMBLY', 18],
+    ];
+    const updProdSt = db.prepare(`UPDATE products SET default_station_code = ?, finished_goods_stock = ? WHERE sku = ?`);
+    for (const [sku, stCode, fgStock] of stationMapBySku) {
+      updProdSt.run(stCode, fgStock, sku);
+    }
+
+    const outlets = db.prepare(`SELECT id, code FROM outlets ORDER BY id ASC`).all() as Array<{ id: number; code: string }>;
+    const insSt = db.prepare(`
+      INSERT OR IGNORE INTO kitchen_stations (outlet_id, code, name, station_type, capacity_slots, target_prep_sec, display_order, image_key, active)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+    `);
+    const stationDefs: Array<[string, string, string, number, number, number, string]> = [
+      ['FRYING', 'Frying Station', 'FRYING', 8, 240, 1, 'frying'],
+      ['GRILLING', 'Grilling Station', 'GRILLING', 10, 300, 2, 'grilling'],
+      ['BEVERAGE', 'Beverage Station', 'BEVERAGE', 12, 120, 3, 'beverage'],
+      ['ASSEMBLY', 'Assembly Station', 'ASSEMBLY', 10, 150, 4, 'assembly'],
+      ['PACKING', 'Packing Station', 'PACKING', 14, 90, 5, 'packing'],
+    ];
+    for (const out of outlets) {
+      for (const def of stationDefs) {
+        insSt.run(out.id, ...def);
+      }
+    }
+
+    const o1 = outlets[0].id;
+    const o1Stations = db.prepare(`SELECT id, code FROM kitchen_stations WHERE outlet_id = ?`).all(o1) as Array<{ id: number; code: string }>;
+    const stByCode = new Map(o1Stations.map((s) => [s.code, s.id]));
+
+    const products = db.prepare(`SELECT id, sku, name, default_station_code FROM products ORDER BY id ASC`).all() as Array<{
+      id: number;
+      sku: string;
+      name: string;
+      default_station_code: string;
+    }>;
+    const insStd = db.prepare(`
+      INSERT OR IGNORE INTO preparation_time_standards (product_id, station_id, target_prep_sec, warning_threshold_sec, critical_threshold_sec, max_hold_sec, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const p of products) {
+      const target = p.sku === 'SKU-05' ? 120 : p.sku === 'SKU-04' ? 420 : p.sku === 'SKU-06' ? 180 : 270;
+      const stId = stByCode.get(p.default_station_code) ?? o1Stations[0]?.id;
+      if (stId) {
+        insStd.run(p.id, stId, target, Math.round(target * 1.25), Math.round(target * 1.6), 900, `Standard prep SLA for ${p.sku}`);
+      }
+      if (p.sku === 'SKU-07') {
+        const gId = stByCode.get('GRILLING');
+        const bId = stByCode.get('BEVERAGE');
+        if (gId) insStd.run(p.id, gId, 270, 330, 420, 900, 'Combo grilled chicken protein prep');
+        if (bId) insStd.run(p.id, bId, 120, 150, 210, 600, 'Combo iced pandan latte prep');
+      }
+    }
+
+    // Seed QC Templates (always if missing)
+    const insTpl = db.prepare(`
+      INSERT OR IGNORE INTO qc_templates (template_code, name, category, checklist_items_json, active)
+      VALUES (?, ?, ?, ?, 1)
+    `);
+    const stdCriteria = JSON.stringify([
+      { code: 'QC-1', label: 'Product Appearance & Color', requirement: 'Golden-charred sear, vibrant sauce gloss, zero burnt edges' },
+      { code: 'QC-2', label: 'Portion Size & Weight Tolerance', requirement: 'Within +/- 5% of recipe standard portion gram' },
+      { code: 'QC-3', label: 'Cooking Consistency & Doneness', requirement: 'Even internal cook, crisp texture where specified' },
+      { code: 'QC-4', label: 'Core Food Temperature', requirement: 'Hot food >= 65°C / Cold beverage <= 6°C' },
+      { code: 'QC-5', label: 'Packaging Integrity & Seal', requirement: 'Tamper-proof seal, clean rim, dry exterior' },
+      { code: 'QC-6', label: 'Station Hygiene & Glove Compliance', requirement: 'Food-grade gloves worn, clean utensil separation' },
+      { code: 'QC-7', label: 'Product Holding Time Compliance', requirement: 'Hot hold <= 30 mins, ambient <= 15 mins' },
+      { code: 'QC-8', label: 'Batch Shelf-Life & Expiration Check', requirement: 'Within active batch expiry timestamp' },
+    ]);
+    insTpl.run('TPL-COOK-STD', 'Hot Kitchen & Bowl Quality Checklist', 'COOKING', stdCriteria);
+    insTpl.run('TPL-BATCH-CK', 'Central Kitchen Batch Release Inspection', 'PRE_PREP', stdCriteria);
+    insTpl.run('TPL-PACK-OUT', 'Takeaway & Delivery Dispatch QC', 'PACKING', stdCriteria);
+
+    // Seed Kitchen Order Tickets synced with seeded POS orders + realistic active queue
+    const insTicket = db.prepare(`
+      INSERT INTO kitchen_order_tickets (
+        ticket_number, order_id, outlet_id, order_number, channel_code, table_or_queue_no,
+        kds_status, priority, is_delayed, target_prep_sec, accepted_at, started_at, ready_at, completed_at, notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const insItem = db.prepare(`
+      INSERT INTO kitchen_ticket_items (
+        ticket_id, order_item_id, product_id, sku, product_name, variant_name, qty,
+        modifiers_text, special_instructions, station_id, station_code, item_status, target_prep_sec, started_at, ready_at, assigned_staff
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const insEv = db.prepare(`
+      INSERT INTO kitchen_status_events (ticket_id, ticket_item_id, station_code, event_type, from_status, to_status, actor_name, actor_role, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const p1 = products.find((p) => p.sku === 'SKU-01')?.id ?? products[0].id;
+    const p2 = products.find((p) => p.sku === 'SKU-02')?.id ?? products[0].id;
+    const p3 = products.find((p) => p.sku === 'SKU-03')?.id ?? products[0].id;
+    const p5 = products.find((p) => p.sku === 'SKU-05')?.id ?? products[0].id;
+    const p6 = products.find((p) => p.sku === 'SKU-06')?.id ?? products[0].id;
+    const p7 = products.find((p) => p.sku === 'SKU-07')?.id ?? products[0].id;
+
+    const existingOrd1 = db.prepare(`SELECT id FROM sales_orders WHERE order_number = 'SO-20261207-001'`).get() as { id: number } | undefined;
+    const existingOrd2 = db.prepare(`SELECT id FROM sales_orders WHERE order_number = 'SO-20261207-002'`).get() as { id: number } | undefined;
+
+    // Ticket 1: COMPLETED (Linked to SO-20261207-001)
+    const t1 = Number(
+      insTicket.run(
+        'KDS-1028', existingOrd1?.id ?? null, o1, 'SO-20261207-001', 'DINE_IN', 'Table 04',
+        'COMPLETED', 'NORMAL', 0, 300, "datetime('now','-18 minutes')", "datetime('now','-17 minutes')", "datetime('now','-13 minutes')", "datetime('now','-12 minutes')",
+        'Less spicy sambal on side', new Date(Date.now() - 19 * 60000).toISOString().replace('T', ' ').slice(0, 19)
+      ).lastInsertRowid
+    );
+    insItem.run(t1, null, p1, 'SKU-01', 'Flame-Grilled Chicken Sambal Bowl', 'Regular', 1, 'Extra Cheddar, Extra Chicken', 'Sambal separated', stByCode.get('GRILLING') ?? null, 'GRILLING', 'READY', 270, null, null, 'Adi Saputra');
+    insItem.run(t1, null, p5, 'SKU-05', 'Iced Pandan Palm Sugar Latte', 'Regular 350ml', 2, '', '', stByCode.get('BEVERAGE') ?? null, 'BEVERAGE', 'READY', 120, null, null, 'Dewi Barista');
+    insEv.run(t1, null, 'ALL', 'TICKET_COMPLETED', 'READY', 'COMPLETED', 'Adi Saputra', 'OPERATIONAL_STAFF', 'Served to Table 04 on time');
+
+    // Ticket 2: PREPARING multi-station (Linked to SO-20261207-002, Beverage ready while Grill/Fry still cooking!)
+    const t2 = Number(
+      insTicket.run(
+        'KDS-1035', existingOrd2?.id ?? null, o1, 'SO-20261207-002', 'TAKEAWAY', 'Queue #14',
+        'PREPARING', 'RUSH', 1, 270,
+        new Date(Date.now() - 5 * 60000).toISOString().replace('T', ' ').slice(0, 19),
+        new Date(Date.now() - 4.2 * 60000).toISOString().replace('T', ' ').slice(0, 19),
+        null, null, 'Extra napkins · Priority takeaway',
+        new Date(Date.now() - 5.2 * 60000).toISOString().replace('T', ' ').slice(0, 19)
+      ).lastInsertRowid
+    );
+    insItem.run(t2, null, p7, 'SKU-07', 'Combo Hemat! Chicken Bowl (Grill)', 'Combo', 2, 'Sambal Matah Bali', '', stByCode.get('GRILLING') ?? null, 'GRILLING', 'PREPARING', 270, new Date(Date.now() - 4.2 * 60000).toISOString().replace('T', ' ').slice(0, 19), null, 'Adi Saputra');
+    insItem.run(t2, null, p7, 'SKU-07', 'Combo Hemat! Pandan Latte (Bev)', 'Combo', 2, 'Less Ice', '', stByCode.get('BEVERAGE') ?? null, 'BEVERAGE', 'READY', 120, new Date(Date.now() - 4.2 * 60000).toISOString().replace('T', ' ').slice(0, 19), new Date(Date.now() - 2.1 * 60000).toISOString().replace('T', ' ').slice(0, 19), 'Dewi Barista');
+    insItem.run(t2, null, p6, 'SKU-06', 'Crispy Skin & Rempah Fries', '', 1, '', '', stByCode.get('FRYING') ?? null, 'FRYING', 'PREPARING', 180, new Date(Date.now() - 3.5 * 60000).toISOString().replace('T', ' ').slice(0, 19), null, 'Bima Fryer');
+    insEv.run(t2, null, 'GRILLING', 'TICKET_PREPARING', 'ACCEPTED', 'PREPARING', 'Adi Saputra', 'OPERATIONAL_STAFF', 'Parallel grill + beverage + fryer prep active');
+
+    // Ticket 3: NEW
+    const t3 = Number(
+      insTicket.run(
+        'KDS-1047', null, o1, 'SO-20261208-1047', 'DINE_IN', 'Table 05',
+        'NEW', 'NORMAL', 0, 270, null, null, null, null, 'Hot fresh batch',
+        new Date(Date.now() - 45000).toISOString().replace('T', ' ').slice(0, 19)
+      ).lastInsertRowid
+    );
+    insItem.run(t3, null, p2, 'SKU-02', 'Smoked Beef Brisket Rice Bowl', 'Regular Brisket', 1, 'Extra Cheddar Cheese Melt', 'No pickle', stByCode.get('GRILLING') ?? null, 'GRILLING', 'PENDING', 270, null, null, '');
+    insItem.run(t3, null, p6, 'SKU-06', 'Crispy Skin & Rempah Fries', '', 1, '', '', stByCode.get('FRYING') ?? null, 'FRYING', 'PENDING', 180, null, null, '');
+    insEv.run(t3, null, 'ALL', 'TICKET_CREATED', null, 'NEW', 'Sari Dewi', 'CASHIER', 'Routed to Grilling & Frying stations');
+
+    // Ticket 4: ACCEPTED
+    const t4 = Number(
+      insTicket.run(
+        'KDS-1048', null, o1, 'SO-20261208-1048', 'DELIVERY', 'GrabFood #GF-882',
+        'ACCEPTED', 'NORMAL', 0, 240,
+        new Date(Date.now() - 95000).toISOString().replace('T', ' ').slice(0, 19),
+        null, null, null, 'Seal tamper sticker',
+        new Date(Date.now() - 125000).toISOString().replace('T', ' ').slice(0, 19)
+      ).lastInsertRowid
+    );
+    insItem.run(t4, null, p3, 'SKU-03', 'Crispy Chicken Karaage Matah Box', '', 2, 'Sambal Matah Bali', '', stByCode.get('FRYING') ?? null, 'FRYING', 'PENDING', 240, null, null, 'Bima Fryer');
+    insItem.run(t4, null, p3, 'SKU-03', 'Karaage Delivery Seal & Cutlery Pack', '', 2, '', 'Chili sauce sachet', stByCode.get('PACKING') ?? null, 'PACKING', 'PENDING', 90, null, null, 'Rina Packer');
+    insEv.run(t4, null, 'FRYING', 'TICKET_ACCEPTED', 'NEW', 'ACCEPTED', 'Bima Fryer', 'OPERATIONAL_STAFF', 'Accepted by Frying Station');
+
+    // Ticket 5: READY
+    const t5 = Number(
+      insTicket.run(
+        'KDS-1031', null, o1, 'SO-20261208-1031', 'DRIVE_THRU', 'Lane #02',
+        'READY', 'VIP', 0, 240,
+        new Date(Date.now() - 220000).toISOString().replace('T', ' ').slice(0, 19),
+        new Date(Date.now() - 200000).toISOString().replace('T', ' ').slice(0, 19),
+        new Date(Date.now() - 25000).toISOString().replace('T', ' ').slice(0, 19),
+        null, 'Ready at Packing pass-through',
+        new Date(Date.now() - 240000).toISOString().replace('T', ' ').slice(0, 19)
+      ).lastInsertRowid
+    );
+    insItem.run(t5, null, p1, 'SKU-01', 'Flame-Grilled Chicken Sambal Bowl', 'Large Double Protein', 1, '', '', stByCode.get('ASSEMBLY') ?? null, 'ASSEMBLY', 'READY', 150, null, new Date(Date.now() - 40000).toISOString().replace('T', ' ').slice(0, 19), 'Adi Saputra');
+    insItem.run(t5, null, p5, 'SKU-05', 'Iced Pandan Palm Sugar Latte', 'Large 500ml', 1, 'Oat Milk Upgrade', '', stByCode.get('BEVERAGE') ?? null, 'BEVERAGE', 'READY', 120, null, new Date(Date.now() - 25000).toISOString().replace('T', ' ').slice(0, 19), 'Dewi Barista');
+    insEv.run(t5, null, 'PACKING', 'TICKET_READY', 'PREPARING', 'READY', 'Adi Saputra', 'OPERATIONAL_STAFF', 'All stations completed · Ready for pickup');
+
+    // Seed Production Orders & Batches (with consumption, outputs, PASS / HOLD / REJECT QC coverage)
+    const today = new Date().toISOString().slice(0, 10);
+    const insPO = db.prepare(`
+      INSERT INTO production_orders (prod_order_number, outlet_id, product_id, recipe_version, planned_qty, actual_output_qty, waste_qty, yield_pct, scheduled_date, status, assigned_chef, source_type, notes, created_by, completed_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const po1Id = Number(insPO.run('PRD-20261208-001', o1, p1, 'v1.2', 200, 194, 6, 97.0, today, 'COMPLETED', 'Chef Arif', 'DAILY_PLAN', 'Morning marinated flame-grilled chicken prep batch', 'Raka Pratama', new Date().toISOString().replace('T', ' ').slice(0, 19)).lastInsertRowid);
+    const po2Id = Number(insPO.run('PRD-20261208-002', o1, p2, 'v1.1', 120, 96, 4, 96.0, today, 'IN_PROGRESS', 'Chef Arif', 'FORECAST_DEMAND', 'Smoked brisket lunch surge pre-batch', 'Raka Pratama', null).lastInsertRowid);
+    const po3Id = Number(insPO.run('PRD-20261208-003', o1, p5, 'v1.0', 150, 146, 4, 97.3, today, 'COMPLETED', 'Dewi Barista', 'DAILY_PLAN', 'Pandan syrup & cold brew base batch', 'Raka Pratama', new Date().toISOString().replace('T', ' ').slice(0, 19)).lastInsertRowid);
+
+    const insBatch = db.prepare(`
+      INSERT INTO production_batches (batch_code, production_order_id, outlet_id, product_id, recipe_version, planned_qty, actual_qty, remaining_qty, waste_qty, yield_pct, qc_status, release_blocked, produced_at, expires_at, shelf_life_hours, created_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const expFuture24 = new Date(Date.now() + 24 * 3600000).toISOString().replace('T', ' ').slice(0, 19);
+    const expFuture12 = new Date(Date.now() + 12 * 3600000).toISOString().replace('T', ' ').slice(0, 19);
+    const b1Id = Number(insBatch.run('BCH-20261208-001', po1Id, o1, p1, 'v1.2', 200, 194, 142, 6, 97.0, 'PASS', 0, new Date(Date.now() - 4 * 3600000).toISOString().replace('T', ' ').slice(0, 19), expFuture24, 24, 'Chef Arif').lastInsertRowid);
+    const b2Id = Number(insBatch.run('BCH-20261208-002', po2Id, o1, p2, 'v1.1', 120, 96, 96, 4, 96.0, 'HOLD', 1, new Date(Date.now() - 1 * 3600000).toISOString().replace('T', ' ').slice(0, 19), expFuture12, 12, 'Chef Arif').lastInsertRowid);
+    const b3Id = Number(insBatch.run('BCH-20261208-003', po3Id, o1, p5, 'v1.0', 150, 146, 0, 4, 97.3, 'REJECT', 1, new Date(Date.now() - 2 * 3600000).toISOString().replace('T', ' ').slice(0, 19), expFuture24, 24, 'Dewi Barista').lastInsertRowid);
+
+    const i1 = (db.prepare(`SELECT id, unit, unit_cost_idr FROM ingredients WHERE code = 'ING-01' LIMIT 1`).get() as { id: number; unit: string; unit_cost_idr: number } | undefined);
+    if (i1) {
+      db.prepare(`INSERT INTO production_consumption (production_order_id, batch_id, ingredient_id, planned_qty, actual_qty, waste_qty, unit, unit_cost_idr, total_cost_idr) VALUES (?, ?, ?, 36.0, 35.8, 0.8, ?, ?, ?)`).run(
+        po1Id, b1Id, i1.id, i1.unit, i1.unit_cost_idr, Math.round(35.8 * i1.unit_cost_idr)
+      );
+    }
+    db.prepare(`INSERT INTO production_outputs (production_order_id, batch_id, product_id, output_qty, good_qty, waste_qty, unit_cost_idr, total_value_idr, recorded_by) VALUES (?, ?, ?, 200, 194, 6, 16500, ?, 'Chef Arif')`).run(
+      po1Id, b1Id, p1, 194 * 16500
+    );
+
+    const tpl1 = (db.prepare(`SELECT id FROM qc_templates WHERE template_code = 'TPL-BATCH-CK'`).get() as { id: number } | undefined)?.id ?? 1;
+    const emp1 = (db.prepare(`SELECT id FROM employees ORDER BY id ASC LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+    const insQc = db.prepare(`
+      INSERT INTO qc_inspections (inspection_number, outlet_id, template_id, batch_id, employee_id, inspector_name, checklist_results_json, measured_temp_c, holding_minutes, result, corrective_action, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insQc.run('QC-20261208-001', o1, tpl1, b1Id, emp1, 'Chef Arif', JSON.stringify([{ code: 'QC-1', passed: true }, { code: 'QC-4', passed: true }]), 74.2, 12, 'PASS', 'Approved for hot service line release', 'Consistent sear & core temperature verified');
+    insQc.run('QC-20261208-002', o1, tpl1, b2Id, emp1, 'Raka Pratama', JSON.stringify([{ code: 'QC-1', passed: true }, { code: 'QC-4', passed: false }]), 61.4, 24, 'HOLD', 'Re-thermalize smoker cabinet to >= 65°C and re-test within 10 mins', 'Slightly below hot-hold floor on probe check');
+    insQc.run('QC-20261208-003', o1, tpl1, b3Id, emp1, 'Chef Arif', JSON.stringify([{ code: 'QC-2', passed: false }, { code: 'QC-4', passed: false }]), 14.5, 45, 'REJECT', 'Quarantined & discarded — chiller door left ajar raised cold base temp > 6°C', 'Blocked from POS release automatically');
+
+    const insTemp = db.prepare(`
+      INSERT INTO food_temperature_logs (outlet_id, station_id, batch_id, item_name, target_min_c, target_max_c, recorded_temp_c, in_range, holding_minutes, max_hold_minutes, recorded_by, corrective_action)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insTemp.run(o1, stByCode.get('GRILLING') ?? null, b1Id, 'Flame-Grilled Chicken Hot Hold', 65.0, 85.0, 74.2, 1, 12, 45, 'Adi Saputra', '');
+    insTemp.run(o1, stByCode.get('FRYING') ?? null, null, 'Deep Fryer Vat #1 Oil Temp', 172.0, 182.0, 177.5, 1, 0, 120, 'Bima Fryer', '');
+    insTemp.run(o1, stByCode.get('BEVERAGE') ?? null, b3Id, 'Pandan Latte Base Chiller', 2.0, 6.0, 14.5, 0, 45, 30, 'Dewi Barista', 'Batch BCH-20261208-003 rejected; compressor reset');
+  });
+  tx();
+}
+
+export function seedInventoryWarehouseIfPopulated(): void {
+  const ingCount = (db.prepare(`SELECT COUNT(*) as c FROM ingredients`).get() as { c: number }).c;
+  const whCount = (db.prepare(`SELECT COUNT(*) as c FROM warehouses`).get() as { c: number }).c;
+  const outletCount = (db.prepare(`SELECT COUNT(*) as c FROM outlets`).get() as { c: number }).c;
+  if (ingCount === 0 || outletCount === 0 || whCount > 0) return;
+
+  const tx = db.transaction(() => {
+    db.prepare(`INSERT OR IGNORE INTO inventory_valuation_config (id, active_valuation_method, default_perishable_picking, allow_negative_stock, expiry_alert_days, updated_by) VALUES (1, 'WEIGHTED_AVG', 'FEFO', 0, 7, 'System Baseline')`).run();
+
+    // Ensure Raw Material, Ingredient, Packaging, Semi-Finished, and Finished Good categories all exist
+    const sup1 = (db.prepare(`SELECT id FROM suppliers WHERE code = 'SUP-01' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+    const sup2 = (db.prepare(`SELECT id FROM suppliers WHERE code = 'SUP-02' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+    const sup3 = (db.prepare(`SELECT id FROM suppliers WHERE code = 'SUP-03' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+    const sup4 = (db.prepare(`SELECT id FROM suppliers WHERE code = 'SUP-04' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+
+    db.prepare(
+      `INSERT OR IGNORE INTO ingredients (code, name, unit, unit_cost_idr, current_stock, reorder_point, safety_stock, waste_rate_pct, item_category, barcode, qr_code, is_perishable, default_shelf_life_days, picking_rule, preferred_supplier_id)
+       VALUES ('ING-09', 'Eco Kraft Bowl & Tamper Seal Pack', 'pcs', 1850, 2400, 800, 400, 0.5, 'PACKAGING', '899200100009', 'QR-ING-09', 0, 365, 'FIFO', ?)`
+    ).run(sup4);
+    db.prepare(
+      `INSERT OR IGNORE INTO ingredients (code, name, unit, unit_cost_idr, current_stock, reorder_point, safety_stock, waste_rate_pct, item_category, barcode, qr_code, is_perishable, default_shelf_life_days, picking_rule, preferred_supplier_id)
+       VALUES ('ING-10', 'Ready-to-Serve Vacuum Chicken Portion', 'pack', 18200, 180, 60, 30, 1.5, 'FINISHED_GOOD', '899200100010', 'QR-ING-10', 1, 7, 'FEFO', ?)`
+    ).run(sup1);
+
+    const catByCode: Record<string, { cat: string; perish: number; shelf: number; sup: number | null; pick: string }> = {
+      'ING-01': { cat: 'INGREDIENT', perish: 1, shelf: 7, sup: sup1, pick: 'FEFO' },
+      'ING-02': { cat: 'INGREDIENT', perish: 1, shelf: 10, sup: sup2, pick: 'FEFO' },
+      'ING-03': { cat: 'RAW_MATERIAL', perish: 0, shelf: 180, sup: sup3, pick: 'FIFO' },
+      'ING-04': { cat: 'SEMI_FINISHED', perish: 1, shelf: 14, sup: sup3, pick: 'FEFO' },
+      'ING-05': { cat: 'RAW_MATERIAL', perish: 1, shelf: 5, sup: sup3, pick: 'FEFO' },
+      'ING-06': { cat: 'RAW_MATERIAL', perish: 0, shelf: 90, sup: sup3, pick: 'FIFO' },
+      'ING-07': { cat: 'INGREDIENT', perish: 1, shelf: 10, sup: sup3, pick: 'FEFO' },
+      'ING-08': { cat: 'INGREDIENT', perish: 1, shelf: 30, sup: sup2, pick: 'FEFO' },
+      'ING-09': { cat: 'PACKAGING', perish: 0, shelf: 365, sup: sup4, pick: 'FIFO' },
+      'ING-10': { cat: 'FINISHED_GOOD', perish: 1, shelf: 7, sup: sup1, pick: 'FEFO' },
+    };
+    const updMeta = db.prepare(
+      `UPDATE ingredients SET item_category = ?, barcode = ?, qr_code = ?, is_perishable = ?, default_shelf_life_days = ?, picking_rule = ?, preferred_supplier_id = COALESCE(preferred_supplier_id, ?) WHERE code = ?`
+    );
+    const allIngs = db.prepare(`SELECT * FROM ingredients ORDER BY id ASC`).all() as Array<{
+      id: number;
+      code: string;
+      name: string;
+      unit: string;
+      unit_cost_idr: number;
+      current_stock: number;
+      reorder_point: number;
+      safety_stock: number;
+    }>;
+    for (const ing of allIngs) {
+      const m = catByCode[ing.code] || { cat: 'INGREDIENT', perish: 1, shelf: 14, sup: sup1, pick: 'FEFO' };
+      const numSuffix = ing.code.replace(/\D/g, '').padStart(4, '0');
+      updMeta.run(m.cat, `8992001${numSuffix}`, `QR-${ing.code}`, m.perish, m.shelf, m.pick, m.sup, ing.code);
+    }
+
+    const outlets = db.prepare(`SELECT id, code, name, city FROM outlets ORDER BY id ASC`).all() as Array<{ id: number; code: string; name: string; city: string }>;
+    const o1 = outlets[0].id;
+    const o2 = outlets[1]?.id ?? outlets[0].id;
+
+    const insWh = db.prepare(
+      `INSERT INTO warehouses (code, name, warehouse_type, outlet_id, city, temperature_band, capacity_units, manager_name, active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
+    );
+    const whCent = Number(insWh.run('WH-CENT', 'Central Distribution Hub Jakarta', 'CENTRAL', null, 'Jakarta Selatan', 'Multi-Zone 2–22°C', 15000, 'Hendra Logistik').lastInsertRowid);
+    const whCold = Number(insWh.run('WH-COLD', 'Cold Storage Chiller & Freezer', 'COLD_STORAGE', null, 'Jakarta Selatan', 'Chilled 0–4°C / -18°C', 6000, 'Chef Arif').lastInsertRowid);
+    const whDry = Number(insWh.run('WH-DRY', 'Dry & Packaging Annex', 'DRY_STORAGE', null, 'Jakarta Selatan', 'Ambient 18–22°C', 10000, 'Siti Gudang').lastInsertRowid);
+    const whOut1 = Number(insWh.run('WH-OUT1', `${outlets[0].name} Kitchen Store`, 'OUTLET', o1, outlets[0].city, 'Kitchen Line 2–20°C', 3000, 'Raka Pratama').lastInsertRowid);
+    const whOut2 = Number(insWh.run('WH-OUT2', `${outlets[1]?.name ?? 'Senopati'} Kitchen Store`, 'KITCHEN_STORAGE', o2, outlets[1]?.city ?? 'Jakarta Selatan', 'Kitchen Line 2–20°C', 2800, 'Bima Store').lastInsertRowid);
+
+    const insLoc = db.prepare(
+      `INSERT INTO warehouse_locations (warehouse_id, location_code, zone_type, bin_label, temp_min_c, temp_max_c) VALUES (?, ?, ?, ?, ?, ?)`
+    );
+    const locCentDry = Number(insLoc.run(whCent, 'CENT-DRY-A1', 'DRY', 'Rack A1 · Grains & Oils', 18, 24).lastInsertRowid);
+    const locColdChill = Number(insLoc.run(whCold, 'COLD-CH-01', 'COLD', 'Walk-in Chiller Bay 1', 1, 4).lastInsertRowid);
+    const locColdFreezer = Number(insLoc.run(whCold, 'COLD-FZ-01', 'FREEZER', 'Blast Freezer Rack 1', -20, -15).lastInsertRowid);
+    const locDryPkg = Number(insLoc.run(whDry, 'DRY-PKG-01', 'PACKAGING', 'Pallet Zone P-01', 18, 25).lastInsertRowid);
+    const locOut1Prep = Number(insLoc.run(whOut1, 'OUT1-LINE-01', 'PREP_LINE', 'Kemang Line Cooler', 2, 6).lastInsertRowid);
+    const locOut2Prep = Number(insLoc.run(whOut2, 'OUT2-LINE-01', 'PREP_LINE', 'Senopati Line Cooler', 2, 6).lastInsertRowid);
+
+    // Seed unit conversions
+    const insConv = db.prepare(`INSERT OR IGNORE INTO unit_conversions (ingredient_id, from_unit, to_unit, factor, notes) VALUES (?, ?, ?, ?, ?)`);
+    for (const ing of allIngs) {
+      if (ing.unit === 'kg') {
+        insConv.run(ing.id, 'kg', 'g', 1000, '1 kilogram = 1,000 grams');
+        insConv.run(ing.id, 'g', 'kg', 0.001, '1 gram = 0.001 kilogram');
+      } else if (ing.unit === 'liter') {
+        insConv.run(ing.id, 'liter', 'ml', 1000, '1 liter = 1,000 milliliters');
+        insConv.run(ing.id, 'ml', 'liter', 0.001, '1 milliliter = 0.001 liter');
+      } else if (ing.unit === 'pack') {
+        insConv.run(ing.id, 'pack', 'pcs', 1, '1 portion pack = 1 piece');
+      }
+    }
+
+    const dayIso = (offsetDays: number) => new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
+    const insBatch = db.prepare(`
+      INSERT INTO inventory_batches (
+        batch_number, supplier_batch, ingredient_id, warehouse_id, location_id, supplier_id, po_number,
+        manufacturing_date, receiving_date, expiration_date, initial_qty, qty_available, reserved_qty,
+        unit_cost_idr, picking_priority, batch_status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+    `);
+    const insBal = db.prepare(`
+      INSERT INTO inventory_balances (ingredient_id, warehouse_id, qty_on_hand, qty_reserved, avg_unit_cost_idr, total_value_idr, last_ledger_id)
+      VALUES (?, ?, ?, 0, ?, ?, ?)
+    `);
+    const insLed = db.prepare(`
+      INSERT INTO inventory_ledger (
+        tx_code, ingredient_id, warehouse_id, batch_id, location_id, movement_type,
+        qty_delta, unit, unit_cost_idr, total_cost_idr, balance_after_qty,
+        reference_doc, notes, responsible_user, actor_role
+      ) VALUES (?, ?, ?, ?, ?, 'PURCHASE_RECEIPT', ?, ?, ?, ?, ?, ?, ?, 'Hendra Logistik', 'OUTLET_MANAGER')
+    `);
+    const insRule = db.prepare(`
+      INSERT INTO reorder_rules (ingredient_id, warehouse_id, preferred_supplier_id, avg_daily_usage, lead_time_days, safety_stock, reorder_point, min_stock, max_stock, reorder_qty_policy, auto_create_pr)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+    `);
+
+    let txSeq = 1;
+    for (const ing of allIngs) {
+      const m = catByCode[ing.code] || { cat: 'INGREDIENT', perish: 1, shelf: 14, sup: sup1, pick: 'FEFO' };
+      const totalStock = Number(ing.current_stock);
+      // Split across 2-3 batches in Primary Hub + Outlet 1 + Outlet 2 so SUM(batches) == totalStock exactly!
+      const qMainOld = Number((totalStock * 0.45).toFixed(2));
+      const qMainNew = Number((totalStock * 0.30).toFixed(2));
+      const qOut1 = Number((totalStock * 0.15).toFixed(2));
+      const qOut2 = Number((totalStock - qMainOld - qMainNew - qOut1).toFixed(2));
+
+      const primaryWh = m.cat === 'PACKAGING' ? whDry : m.perish ? whCold : whCent;
+      const primaryLoc = m.cat === 'PACKAGING' ? locDryPkg : ing.code === 'ING-08' ? locColdFreezer : m.perish ? locColdChill : locCentDry;
+
+      // Older batch slightly cheaper cost (creates authentic FIFO vs Weighted Avg delta!)
+      const olderCost = Math.round(ing.unit_cost_idr * 0.96);
+      const newerCost = Math.round(ing.unit_cost_idr * 1.04);
+      const expSoonStatus = ing.code === 'ING-01' || ing.code === 'ING-05' ? 'EXPIRING_SOON' : 'ACTIVE';
+      const oldExp = ing.code === 'ING-01' || ing.code === 'ING-05' ? dayIso(2) : dayIso(Math.max(4, Math.round(m.shelf * 0.5)));
+      const newExp = dayIso(m.shelf + 4);
+
+      const b1Id = Number(
+        insBatch.run(
+          `BCH-${ing.code}-A`, `SUP-${ing.code}-01`, ing.id, primaryWh, primaryLoc, m.sup, 'PO-2026-001',
+          dayIso(-5), dayIso(-3), oldExp, qMainOld, qMainOld, olderCost, m.pick, expSoonStatus
+        ).lastInsertRowid
+      );
+      const l1 = Number(
+        insLed.run(
+          `LED-${String(txSeq++).padStart(5, '0')}`, ing.id, primaryWh, b1Id, primaryLoc,
+          qMainOld, ing.unit, olderCost, Math.round(qMainOld * olderCost), qMainOld,
+          'PO-2026-001', `Opening receipt batch BCH-${ing.code}-A`
+        ).lastInsertRowid
+      );
+
+      const b2Id = Number(
+        insBatch.run(
+          `BCH-${ing.code}-B`, `SUP-${ing.code}-02`, ing.id, primaryWh, primaryLoc, m.sup, 'PO-2026-002',
+          dayIso(-2), dayIso(-1), newExp, qMainNew, qMainNew, newerCost, m.pick, 'ACTIVE'
+        ).lastInsertRowid
+      );
+      const primaryBalQty = Number((qMainOld + qMainNew).toFixed(2));
+      const l2 = Number(
+        insLed.run(
+          `LED-${String(txSeq++).padStart(5, '0')}`, ing.id, primaryWh, b2Id, primaryLoc,
+          qMainNew, ing.unit, newerCost, Math.round(qMainNew * newerCost), primaryBalQty,
+          'PO-2026-002', `Replenishment batch BCH-${ing.code}-B`
+        ).lastInsertRowid
+      );
+      const primaryTotalVal = Math.round(qMainOld * olderCost + qMainNew * newerCost);
+      const primaryAvg = primaryBalQty > 0 ? Math.round(primaryTotalVal / primaryBalQty) : ing.unit_cost_idr;
+      insBal.run(ing.id, primaryWh, primaryBalQty, primaryAvg, primaryTotalVal, l2);
+
+      // Outlet 1 & Outlet 2 allocations
+      const b3Id = Number(
+        insBatch.run(
+          `BCH-${ing.code}-O1`, `SUP-${ing.code}-03`, ing.id, whOut1, locOut1Prep, m.sup, 'TRF-SEED-01',
+          dayIso(-2), dayIso(-1), dayIso(Math.max(3, m.shelf - 1)), qOut1, qOut1, ing.unit_cost_idr, m.pick, 'ACTIVE'
+        ).lastInsertRowid
+      );
+      const l3 = Number(
+        insLed.run(
+          `LED-${String(txSeq++).padStart(5, '0')}`, ing.id, whOut1, b3Id, locOut1Prep,
+          qOut1, ing.unit, ing.unit_cost_idr, Math.round(qOut1 * ing.unit_cost_idr), qOut1,
+          'TRF-SEED-01', `Outlet 1 Kitchen Line allocation`
+        ).lastInsertRowid
+      );
+      insBal.run(ing.id, whOut1, qOut1, ing.unit_cost_idr, Math.round(qOut1 * ing.unit_cost_idr), l3);
+
+      const b4Id = Number(
+        insBatch.run(
+          `BCH-${ing.code}-O2`, `SUP-${ing.code}-04`, ing.id, whOut2, locOut2Prep, m.sup, 'TRF-SEED-02',
+          dayIso(-2), dayIso(-1), dayIso(Math.max(4, m.shelf)), qOut2, qOut2, ing.unit_cost_idr, m.pick, 'ACTIVE'
+        ).lastInsertRowid
+      );
+      const l4 = Number(
+        insLed.run(
+          `LED-${String(txSeq++).padStart(5, '0')}`, ing.id, whOut2, b4Id, locOut2Prep,
+          qOut2, ing.unit, ing.unit_cost_idr, Math.round(qOut2 * ing.unit_cost_idr), qOut2,
+          'TRF-SEED-02', `Outlet 2 Kitchen Line allocation`
+        ).lastInsertRowid
+      );
+      insBal.run(ing.id, whOut2, qOut2, ing.unit_cost_idr, Math.round(qOut2 * ing.unit_cost_idr), l4);
+
+      const avgDaily = Math.max(4, Math.round((ing.reorder_point - ing.safety_stock) / 2));
+      insRule.run(ing.id, primaryWh, m.sup, avgDaily, 2, ing.safety_stock, ing.reorder_point, ing.safety_stock * 1.15, ing.reorder_point * 3, Math.max(40, Math.round(ing.reorder_point * 1.2)));
+      void l1;
+    }
+
+    // Add 1 quarantined EXPIRED batch (0 qty_available or tracked separately? Keep qty_available = 0 so balances stay reconciled or keep 4kg quarantined on balance/ing!)
+    // Better: deduct 0 from stock by adding a small quarantined 3kg expired batch and syncing ING-05 current_stock + 3 so SUM(balances) === SUM(batches) === current_stock!
+    const ing5 = allIngs.find((i) => i.code === 'ING-05');
+    if (ing5) {
+      const expB = Number(
+        insBatch.run(
+          'BCH-ING-05-EXP', 'SUP-VEG-OLD', ing5.id, whCold, locColdChill, sup3, 'PO-2026-000',
+          dayIso(-10), dayIso(-8), dayIso(-1), 6, 4, ing5.unit_cost_idr, 'FEFO', 'EXPIRED'
+        ).lastInsertRowid
+      );
+      const expLed = Number(
+        insLed.run(
+          `LED-${String(txSeq++).padStart(5, '0')}`, ing5.id, whCold, expB, locColdChill,
+          4, ing5.unit, ing5.unit_cost_idr, Math.round(4 * ing5.unit_cost_idr), 0,
+          'EXP-QUAR-01', 'Quarantined expired batch pending disposal write-off'
+        ).lastInsertRowid
+      );
+      db.prepare(
+        `UPDATE inventory_balances
+         SET qty_on_hand = qty_on_hand + 4,
+             total_value_idr = total_value_idr + ?,
+             last_ledger_id = ?
+         WHERE ingredient_id = ? AND warehouse_id = ?`
+      ).run(Math.round(4 * ing5.unit_cost_idr), expLed, ing5.id, whCold);
+      db.prepare(`UPDATE inventory_ledger SET balance_after_qty = (SELECT qty_on_hand FROM inventory_balances WHERE ingredient_id = ? AND warehouse_id = ?) WHERE id = ?`).run(ing5.id, whCold, expLed);
+      db.prepare(`UPDATE ingredients SET current_stock = current_stock + 4 WHERE id = ?`).run(ing5.id);
+    }
+
+    // Seed sample Stock Transfer, Stock Opname Count, and Waste Record
+    const ing1 = allIngs[0];
+    if (ing1) {
+      const trfId = Number(
+        db.prepare(
+          `INSERT INTO stock_transfers (transfer_number, from_warehouse_id, to_warehouse_id, status, requested_by, approved_by, notes)
+           VALUES ('TRF-20261208-001', ?, ?, 'APPROVED', 'Raka Pratama', 'Hendra Logistik', 'Lunch rush chicken breast replenishment for Kemang Flagship')`
+        ).run(whCold, whOut1).lastInsertRowid
+      );
+      db.prepare(
+        `INSERT INTO stock_transfer_items (transfer_id, ingredient_id, requested_qty, dispatched_qty, received_qty, discrepancy_qty, unit_cost_idr)
+         VALUES (?, ?, 35, 0, 0, 0, ?)`
+      ).run(trfId, ing1.id, ing1.unit_cost_idr);
+
+      const cntId = Number(
+        db.prepare(
+          `INSERT INTO stock_counts (count_number, warehouse_id, count_type, is_blind, status, counted_by, approved_by, notes, completed_at, approved_at)
+           VALUES ('OPN-20261208-001', ?, 'CYCLE', 0, 'APPROVED', 'Adi Saputra', 'Raka Pratama', 'Morning chiller cycle count', datetime('now'), datetime('now'))`
+        ).run(whOut1).lastInsertRowid
+      );
+      const out1Bal = (db.prepare(`SELECT qty_on_hand FROM inventory_balances WHERE ingredient_id = ? AND warehouse_id = ?`).get(ing1.id, whOut1) as { qty_on_hand: number } | undefined)?.qty_on_hand ?? 25;
+      db.prepare(
+        `INSERT INTO stock_count_items (count_id, ingredient_id, barcode_scanned, system_qty, counted_qty, variance_qty, unit_cost_idr, variance_value_idr, notes)
+         VALUES (?, ?, '89920010001', ?, ?, 0, ?, 0, 'Verified exact match via barcode scanner')`
+      ).run(cntId, ing1.id, out1Bal, out1Bal, ing1.unit_cost_idr);
+
+      db.prepare(
+        `INSERT INTO waste_records (waste_number, warehouse_id, ingredient_id, reason_code, qty_wasted, unit_cost_idr, waste_cost_idr, status, recorded_by, approved_by, notes, approved_at)
+         VALUES ('WST-20261208-001', ?, ?, 'PREP_WASTE', 1.5, ?, ?, 'APPROVED', 'Chef Arif', 'Raka Pratama', 'Standard poultry trim loss logged', datetime('now'))`
+      ).run(whOut1, ing1.id, ing1.unit_cost_idr, Math.round(1.5 * ing1.unit_cost_idr));
+    }
+
+    // Align GL Account 1201 (Inventory Asset) exact balance to initial multi-warehouse balance valuation so Valuation == GL 1201
+    const invValRow = db.prepare(`SELECT COALESCE(SUM(total_value_idr), 0) as v FROM inventory_balances`).get() as { v: number };
+    const gl1201Row = db
+      .prepare(
+        `SELECT COALESCE(SUM(jl.debit_idr - jl.credit_idr), 0) as net
+         FROM journal_lines jl
+         JOIN chart_of_accounts coa ON jl.account_id = coa.id
+         JOIN journal_entries je ON jl.journal_entry_id = je.id
+         WHERE coa.account_code = '1201' AND je.status = 'POSTED'`
+      )
+      .get() as { net: number };
+    const deltaGl = Math.round(invValRow.v - gl1201Row.net);
+    if (Math.abs(deltaGl) > 0) {
+      const nowDate = new Date().toISOString().slice(0, 10);
+      const jeRes = db
+        .prepare(
+          `INSERT INTO journal_entries (entry_number, entry_date, period_ym, outlet_id, source_type, source_ref, description, total_debit, total_credit, status, created_by)
+           VALUES ('JE-INV-OPEN-01', ?, ?, NULL, 'MANUAL', 'WH-OPEN-BAL', 'Multi-Warehouse Opening Inventory Valuation Alignment (Account 1201)', ?, ?, 'POSTED', 'Budi Hartono')`
+        )
+        .run(nowDate, nowDate.slice(0, 7), Math.abs(deltaGl), Math.abs(deltaGl));
+      const insJL = db.prepare(`INSERT INTO journal_lines (journal_entry_id, account_id, debit_idr, credit_idr, memo) VALUES (?, (SELECT id FROM chart_of_accounts WHERE account_code = ?), ?, ?, ?)`);
+      if (deltaGl > 0) {
+        insJL.run(jeRes.lastInsertRowid, '1201', deltaGl, 0, 'Opening multi-warehouse perpetual stock asset');
+        insJL.run(jeRes.lastInsertRowid, '2101', 0, deltaGl, 'Opening inventory supplier/equity offset');
+      } else {
+        insJL.run(jeRes.lastInsertRowid, '5101', Math.abs(deltaGl), 0, 'Opening inventory valuation alignment');
+        insJL.run(jeRes.lastInsertRowid, '1201', 0, Math.abs(deltaGl), 'Opening multi-warehouse perpetual stock adjustment');
+      }
+    }
+  });
+  tx();
+}
+
+export function seedProcurementIfPopulated(): void {
+  const supCount = (db.prepare(`SELECT COUNT(*) as c FROM suppliers`).get() as { c: number }).c;
+  const prCount = (db.prepare(`SELECT COUNT(*) as c FROM purchase_requisitions`).get() as { c: number }).c;
+  const outletCount = (db.prepare(`SELECT COUNT(*) as c FROM outlets`).get() as { c: number }).c;
+  const ingCount = (db.prepare(`SELECT COUNT(*) as c FROM ingredients`).get() as { c: number }).c;
+  if (supCount === 0 || outletCount === 0 || ingCount === 0) return;
+
+  const tx = db.transaction(() => {
+    db.prepare(
+      `INSERT OR IGNORE INTO procurement_config (id, auto_approve_pr_below_idr, tier1_po_limit_idr, tier2_po_limit_idr, enforce_sod, qty_tolerance_pct, price_tolerance_pct, tax_tolerance_idr, ppn_rate_pct, min_quality_score_rfq, max_lead_time_slack_days, updated_by)
+       VALUES (1, 2000000, 15000000, 50000000, 1, 2.0, 1.5, 5000, 11.0, 70.0, 2, 'System Baseline')`
+    ).run();
+
+    // Ensure every legacy PO has purchase_order_items + synchronized header metadata
+    const existingPOs = db.prepare(`SELECT * FROM purchase_orders ORDER BY id ASC`).all() as Array<{
+      id: number;
+      po_number: string;
+      supplier_id: number;
+      outlet_id: number;
+      ingredient_id: number;
+      qty: number;
+      unit_cost_idr: number;
+      total_idr: number;
+      status: string;
+      order_date: string;
+      received_date: string | null;
+      subtotal_idr: number;
+      warehouse_id: number | null;
+      fulfillment_status: string;
+    }>;
+
+    const firstWh = (db.prepare(`SELECT id FROM warehouses ORDER BY id ASC LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+    const updPoMeta = db.prepare(
+      `UPDATE purchase_orders
+       SET warehouse_id = COALESCE(warehouse_id, ?),
+           expected_delivery_date = CASE WHEN expected_delivery_date = '' THEN date(order_date, '+2 days') ELSE expected_delivery_date END,
+           subtotal_idr = CASE WHEN subtotal_idr = 0 THEN total_idr ELSE subtotal_idr END,
+           committed_idr = CASE WHEN status = 'RECEIVED' THEN 0 ELSE total_idr END,
+           fulfillment_status = CASE WHEN status = 'RECEIVED' AND fulfillment_status = 'OPEN' THEN 'FULLY_RECEIVED' ELSE fulfillment_status END,
+           requested_by = CASE WHEN requested_by = '' THEN 'Raka Pratama' ELSE requested_by END,
+           approved_by = CASE WHEN approved_by = '' THEN 'Nadya Putri' ELSE approved_by END
+       WHERE id = ?`
+    );
+    const insPoItem = db.prepare(
+      `INSERT INTO purchase_order_items (po_id, ingredient_id, ordered_qty, received_accepted_qty, received_rejected_qty, unit, unit_cost_idr, standard_unit_cost_idr, tax_rate_pct, line_total_idr, ppv_idr, line_status)
+       VALUES (?, ?, ?, ?, 0, ?, ?, ?, 0, ?, ?, ?)`
+    );
+
+    for (const po of existingPOs) {
+      updPoMeta.run(firstWh, po.id);
+      const itemCnt = (db.prepare(`SELECT COUNT(*) as c FROM purchase_order_items WHERE po_id = ?`).get(po.id) as { c: number }).c;
+      if (itemCnt === 0) {
+        const ing = db.prepare(`SELECT unit, unit_cost_idr FROM ingredients WHERE id = ?`).get(po.ingredient_id) as
+          | { unit: string; unit_cost_idr: number }
+          | undefined;
+        const stdCost = ing?.unit_cost_idr ?? po.unit_cost_idr;
+        const ppv = Math.round((po.unit_cost_idr - stdCost) * po.qty);
+        const recQty = po.status === 'RECEIVED' ? po.qty : 0;
+        const lineStatus = po.status === 'RECEIVED' ? 'RECEIVED' : 'OPEN';
+        insPoItem.run(po.id, po.ingredient_id, po.qty, recQty, ing?.unit ?? 'kg', po.unit_cost_idr, stdCost, po.total_idr, ppv, lineStatus);
+      }
+    }
+
+    if (prCount > 0) return;
+
+    // Enrich existing suppliers with legal, NPWP, bank (restricted), contacts & contracts
+    const allSuppliers = db.prepare(`SELECT * FROM suppliers ORDER BY id ASC`).all() as Array<{
+      id: number;
+      code: string;
+      name: string;
+      category: string;
+      lead_time_days: number;
+      rating: number;
+      payment_terms_days: number;
+    }>;
+
+    const supMeta: Record<string, { legal: string; npwp: string; addr: string; city: string; phone: string; email: string; bank: string; acct: string; holder: string; cats: string[]; qual: number; otd: number; comp: number; price: number; invAcc: number; cStatus: string }> = {
+      'SUP-01': {
+        legal: 'PT Agro Unggas Nusantara Tbk',
+        npwp: '01.348.291.4-011.000',
+        addr: 'Jl. Industri Raya Kav. 18, Cikarang',
+        city: 'Bekasi',
+        phone: '+62-21-8910-4411',
+        email: 'procurement@agrounggas.co.id',
+        bank: 'Bank Mandiri',
+        acct: '1240009918273',
+        holder: 'PT Agro Unggas Nusantara',
+        cats: ['Proteins & Poultry', 'Finished Goods'],
+        qual: 95.0,
+        otd: 96.5,
+        comp: 98.0,
+        price: 89.0,
+        invAcc: 99.0,
+        cStatus: 'ACTIVE',
+      },
+      'SUP-02': {
+        legal: 'CV Daging Prima Mandiri',
+        npwp: '02.881.402.1-014.000',
+        addr: 'Komplek Cold Storage Muara Baru Blok C-09',
+        city: 'Jakarta Utara',
+        phone: '+62-21-6620-8819',
+        email: 'sales@dagingprima.id',
+        bank: 'Bank BCA',
+        acct: '4918827710',
+        holder: 'CV Daging Prima Mandiri',
+        cats: ['Beef & Cold Chain', 'Proteins & Poultry'],
+        qual: 93.0,
+        otd: 91.0,
+        comp: 95.5,
+        price: 86.0,
+        invAcc: 97.5,
+        cStatus: 'ACTIVE',
+      },
+      'SUP-03': {
+        legal: 'PT Beras & Bumbu Sejahtera',
+        npwp: '01.773.112.9-012.000',
+        addr: 'Jl. Raya Bogor KM 28, Pasar Rebo',
+        city: 'Jakarta Timur',
+        phone: '+62-21-8770-3321',
+        email: 'orders@berasbumbu.co.id',
+        bank: 'Bank BNI',
+        acct: '0298841102',
+        holder: 'PT Beras & Bumbu Sejahtera',
+        cats: ['Dry Goods & Rice', 'Fresh Produce', 'Beverage Dairy'],
+        qual: 97.0,
+        otd: 97.0,
+        comp: 99.0,
+        price: 92.0,
+        invAcc: 99.5,
+        cStatus: 'ACTIVE',
+      },
+      'SUP-04': {
+        legal: 'PT Kemasan Hijau Indonesia',
+        npwp: '03.112.990.5-018.000',
+        addr: 'Kawasan Jababeka II Blok RR-4',
+        city: 'Cikarang',
+        phone: '+62-21-8934-5500',
+        email: 'b2b@kemasanhijau.id',
+        bank: 'Bank CIMB Niaga',
+        acct: '800145992011',
+        holder: 'PT Kemasan Hijau Indonesia',
+        cats: ['Packaging & Disposables'],
+        qual: 91.5,
+        otd: 89.0,
+        comp: 96.0,
+        price: 90.0,
+        invAcc: 96.0,
+        cStatus: 'EXPIRING',
+      },
+    };
+
+    const updSup = db.prepare(
+      `UPDATE suppliers
+       SET legal_name = ?, npwp_tax_id = ?, address = ?, city = ?, phone = ?, email = ?,
+           bank_name = ?, bank_account_number = ?, bank_account_holder = ?, supplied_categories_json = ?,
+           contract_status = ?, quality_compliance_score = ?, on_time_delivery_pct = ?, order_completeness_pct = ?,
+           price_competitiveness_score = ?, invoice_accuracy_pct = ?
+       WHERE id = ?`
+    );
+
+    const insContact = db.prepare(`INSERT INTO supplier_contacts (supplier_id, contact_name, role_title, phone, email, is_primary) VALUES (?, ?, ?, ?, ?, ?)`);
+    const insContract = db.prepare(
+      `INSERT INTO supplier_contracts (contract_number, supplier_id, title, start_date, end_date, payment_terms_days, sla_max_lead_days, min_fill_rate_pct, price_lock_notes, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+
+    for (const s of allSuppliers) {
+      const m = supMeta[s.code];
+      if (m) {
+        updSup.run(
+          m.legal, m.npwp, m.addr, m.city, m.phone, m.email,
+          m.bank, m.acct, m.holder, JSON.stringify(m.cats),
+          m.cStatus, m.qual, m.otd, m.comp, m.price, m.invAcc, s.id
+        );
+        insContact.run(s.id, `${s.name.split(' ')[1] || 'Budi'} Santoso`, 'Key Account Manager', m.phone, m.email, 1);
+        insContact.run(s.id, 'Dewi Finance', 'AR & Billing Officer', m.phone, `billing@${m.email.split('@')[1] || 'vendor.id'}`, 0);
+        insContract.run(
+          `CTR-2026-${s.code}`,
+          s.id,
+          `${s.category} Master Supply SLA 2026`,
+          '2026-01-01',
+          m.cStatus === 'EXPIRING' ? '2026-12-31' : '2027-06-30',
+          s.payment_terms_days,
+          s.lead_time_days,
+          95.0,
+          '90-day quarterly price corridor ±3%',
+          m.cStatus
+        );
+      }
+    }
+
+    // Add 1 budget/non-compliant alternate supplier to showcase weighted RFQ quality/lead-time gating!
+    const s5 = Number(
+      db
+        .prepare(
+          `INSERT INTO suppliers (code, name, category, lead_time_days, rating, payment_terms_days, legal_name, npwp_tax_id, address, city, phone, email, bank_name, bank_account_number, bank_account_holder, supplied_categories_json, contract_status, is_approved_vendor, quality_compliance_score, on_time_delivery_pct, order_completeness_pct, price_competitiveness_score, complaint_count, invoice_accuracy_pct)
+           VALUES ('SUP-05', 'UD Sumber Protein Murah', 'Proteins & Poultry', 6, 3.2, 7, 'UD Sumber Protein Murah', '09.442.100.2-011.000', 'Pasar Induk Kramat Jati Blok K-2', 'Jakarta Timur', '+62-21-8099-1122', 'admin@sumberprotein.id', 'Bank BRI', '041201008821509', 'UD Sumber Protein Murah', ?, 'DRAFT', 0, 58.0, 72.0, 81.0, 98.0, 4, 84.0)`
+        )
+        .run(JSON.stringify(['Proteins & Poultry', 'Beef & Cold Chain'])).lastInsertRowid
+    );
+    insContact.run(s5, 'Pak Slamet', 'Owner / Dispatch', '+62-21-8099-1122', 'admin@sumberprotein.id', 1);
+
+    const o1 = (db.prepare(`SELECT id FROM outlets ORDER BY id ASC LIMIT 1`).get() as { id: number }).id;
+    const whCold = (db.prepare(`SELECT id FROM warehouses WHERE warehouse_type = 'COLD_STORAGE' LIMIT 1`).get() as { id: number } | undefined)?.id ?? firstWh;
+    const whDry = (db.prepare(`SELECT id FROM warehouses WHERE warehouse_type = 'DRY_STORAGE' LIMIT 1`).get() as { id: number } | undefined)?.id ?? firstWh;
+
+    const ing1 = db.prepare(`SELECT id, unit, unit_cost_idr FROM ingredients WHERE code = 'ING-01' LIMIT 1`).get() as { id: number; unit: string; unit_cost_idr: number } | undefined;
+    const ing2 = db.prepare(`SELECT id, unit, unit_cost_idr FROM ingredients WHERE code = 'ING-02' LIMIT 1`).get() as { id: number; unit: string; unit_cost_idr: number } | undefined;
+    const ing4 = db.prepare(`SELECT id, unit, unit_cost_idr FROM ingredients WHERE code = 'ING-04' LIMIT 1`).get() as { id: number; unit: string; unit_cost_idr: number } | undefined;
+    const ing9 = db.prepare(`SELECT id, unit, unit_cost_idr FROM ingredients WHERE code = 'ING-09' LIMIT 1`).get() as { id: number; unit: string; unit_cost_idr: number } | undefined;
+
+    const sup1 = allSuppliers.find((s) => s.code === 'SUP-01')?.id ?? allSuppliers[0].id;
+    const sup2 = allSuppliers.find((s) => s.code === 'SUP-02')?.id ?? allSuppliers[0].id;
+    const sup3 = allSuppliers.find((s) => s.code === 'SUP-03')?.id ?? allSuppliers[0].id;
+    const sup4 = allSuppliers.find((s) => s.code === 'SUP-04')?.id ?? allSuppliers[0].id;
+
+    if (ing1 && ing2 && ing4) {
+      // 1. Seed Purchase Requisitions (PR) across trigger types
+      const insPR = db.prepare(
+        `INSERT INTO purchase_requisitions (pr_number, trigger_source, outlet_id, warehouse_id, department, required_date, priority, reason, estimated_total_idr, status, requested_by, approved_by, approved_at, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      const insPRItem = db.prepare(
+        `INSERT INTO purchase_requisition_items (requisition_id, ingredient_id, requested_qty, unit, estimated_unit_cost_idr, estimated_total_idr, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      );
+
+      const pr1Est = 150 * ing1.unit_cost_idr + 80 * ing2.unit_cost_idr;
+      const pr1Id = Number(
+        insPR.run(
+          'PR-202612-001',
+          'PRODUCTION_PLAN',
+          o1,
+          whCold,
+          'Central Kitchen Production',
+          '2026-12-12',
+          'URGENT',
+          'Weekend central kitchen marination batch & beef brisket build',
+          pr1Est,
+          'CONVERTED_TO_RFQ',
+          'Adi Saputra',
+          'Nadya Putri',
+          '2026-12-06 09:30:00',
+          'Approved for competitive multi-vendor RFQ'
+        ).lastInsertRowid
+      );
+      insPRItem.run(pr1Id, ing1.id, 150, ing1.unit, ing1.unit_cost_idr, 150 * ing1.unit_cost_idr, 'Chilled breast fillet grade A');
+      insPRItem.run(pr1Id, ing2.id, 80, ing2.unit, ing2.unit_cost_idr, 80 * ing2.unit_cost_idr, 'Sliced brisket vacuum pack');
+
+      const pr2Est = 60 * ing4.unit_cost_idr + (ing9 ? 1000 * ing9.unit_cost_idr : 0);
+      const pr2Id = Number(
+        insPR.run(
+          'PR-202612-002',
+          'REORDER_POINT',
+          o1,
+          whDry,
+          'Outlet Supply Chain',
+          '2026-12-14',
+          'NORMAL',
+          'ROP threshold crossed on Sambal Matah & Eco Kraft Bowls',
+          pr2Est,
+          'PENDING_APPROVAL',
+          'Raka Pratama',
+          '',
+          null,
+          'Awaiting Finance / Management approval'
+        ).lastInsertRowid
+      );
+      insPRItem.run(pr2Id, ing4.id, 60, ing4.unit, ing4.unit_cost_idr, 60 * ing4.unit_cost_idr, 'Cold-chain chili garnish');
+      if (ing9) {
+        insPRItem.run(pr2Id, ing9.id, 1000, ing9.unit, ing9.unit_cost_idr, 1000 * ing9.unit_cost_idr, 'Takeaway tamper-evident bowls');
+      }
+
+      const pr3Est = 90 * ing1.unit_cost_idr;
+      const pr3Id = Number(
+        insPR.run(
+          'PR-202612-003',
+          'STOCK_SHORTAGE',
+          o1,
+          whCold,
+          'Kemang Kitchen Line',
+          '2026-12-11',
+          'CRITICAL',
+          'Emergency weekend chicken protein buffer',
+          pr3Est,
+          'APPROVED',
+          'Sari Dewi',
+          'Budi Hartono',
+          '2026-12-08 11:00:00',
+          'Approved for immediate RFQ or direct PO'
+        ).lastInsertRowid
+      );
+      insPRItem.run(pr3Id, ing1.id, 90, ing1.unit, ing1.unit_cost_idr, pr3Est, 'Same-day cold dispatch preferred');
+
+      // 2. Seed Multi-Supplier RFQ with 3 Quotations (including a low-price but disqualified bidder!)
+      const rfqId = Number(
+        db
+          .prepare(
+            `INSERT INTO rfqs (rfq_number, requisition_id, title, outlet_id, required_date, max_acceptable_lead_days, min_quality_score, status, created_by, notes)
+             VALUES ('RFQ-202612-001', ?, 'Protein & Beef Brisket Q4 Replenishment Tender', ?, '2026-12-12', 3, 75.0, 'EVALUATED', 'Nadya Putri', 'Weighted evaluation: Price 40%, Quality 25%, Lead Time 20%, Terms 15%')`
+          )
+          .run(pr1Id, o1).lastInsertRowid
+      );
+      const rfqItm1 = Number(
+        db
+          .prepare(`INSERT INTO rfq_items (rfq_id, ingredient_id, requested_qty, unit, target_unit_cost_idr) VALUES (?, ?, 150, ?, ?)`)
+          .run(rfqId, ing1.id, ing1.unit, ing1.unit_cost_idr).lastInsertRowid
+      );
+      const rfqItm2 = Number(
+        db
+          .prepare(`INSERT INTO rfq_items (rfq_id, ingredient_id, requested_qty, unit, target_unit_cost_idr) VALUES (?, ?, 80, ?, ?)`)
+          .run(rfqId, ing2.id, ing2.unit, ing2.unit_cost_idr).lastInsertRowid
+      );
+
+      const insQuot = db.prepare(
+        `INSERT INTO supplier_quotations (quotation_number, rfq_id, supplier_id, quotation_date, valid_until, quoted_lead_time_days, shipping_cost_idr, tax_rate_pct, payment_terms_days, quality_score_snapshot, delivery_score_snapshot, subtotal_idr, tax_idr, total_landed_idr, weighted_score, is_disqualified, disqualification_reason, status, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      const insQuotItem = db.prepare(
+        `INSERT INTO supplier_quotation_items (quotation_id, rfq_item_id, ingredient_id, quoted_unit_price_idr, moq, line_total_idr, quality_grade, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+
+      // Quote A: SUP-01 (High quality 95, fast 2d lead time, TOP 14d, fair price -> Highest weighted score)
+      const q1Sub = 150 * 53500 + 80 * 126500;
+      const q1Tax = Math.round(q1Sub * 0.11);
+      const q1Id = Number(
+        insQuot.run(
+          'QUO-SUP01-01', rfqId, sup1, '2026-12-06', '2026-12-20', 2, 150000, 11.0, 14, 95.0, 96.5,
+          q1Sub, q1Tax, q1Sub + q1Tax + 150000, 91.4, 0, '', 'SHORTLISTED', 'Cold-chain certified delivery with COA'
+        ).lastInsertRowid
+      );
+      insQuotItem.run(q1Id, rfqItm1, ing1.id, 53500, 50, 150 * 53500, 'GRADE_A', 'Halal & NKV certified');
+      insQuotItem.run(q1Id, rfqItm2, ing2.id, 126500, 25, 80 * 126500, 'GRADE_A', 'Chilled prime cut');
+
+      // Quote B: SUP-02 (Good quality 93, 3d lead time, TOP 21d, slightly higher poultry)
+      const q2Sub = 150 * 55500 + 80 * 124500;
+      const q2Tax = Math.round(q2Sub * 0.11);
+      const q2Id = Number(
+        insQuot.run(
+          'QUO-SUP02-01', rfqId, sup2, '2026-12-06', '2026-12-21', 3, 100000, 11.0, 21, 93.0, 91.0,
+          q2Sub, q2Tax, q2Sub + q2Tax + 100000, 88.2, 0, '', 'SUBMITTED', '21-day extended payment term'
+        ).lastInsertRowid
+      );
+      insQuotItem.run(q2Id, rfqItm1, ing1.id, 55500, 40, 150 * 55500, 'GRADE_A', 'Frozen/chilled option');
+      insQuotItem.run(q2Id, rfqItm2, ing2.id, 124500, 20, 80 * 124500, 'GRADE_A', 'Core specialty beef');
+
+      // Quote C: SUP-05 (CHEAPEST PRICE 49000 / 116000, BUT quality 58 < 75 AND 6d lead > 3d -> DISQUALIFIED!)
+      const q3Sub = 150 * 49000 + 80 * 116000;
+      const q3Tax = Math.round(q3Sub * 0.11);
+      const q3Id = Number(
+        insQuot.run(
+          'QUO-SUP05-01', rfqId, s5, '2026-12-06', '2026-12-18', 6, 0, 11.0, 7, 58.0, 72.0,
+          q3Sub, q3Tax, q3Sub + q3Tax, 41.0, 1, 'Quality score 58.0 < min 75.0 & Lead time 6d > max 3d', 'REJECTED', 'Cheapest unit price blocked by quality/SLA gate'
+        ).lastInsertRowid
+      );
+      insQuotItem.run(q3Id, rfqItm1, ing1.id, 49000, 100, 150 * 49000, 'GRADE_B', 'Unverified cold chain');
+      insQuotItem.run(q3Id, rfqItm2, ing2.id, 116000, 50, 80 * 116000, 'GRADE_B', '6-day delivery SLA');
+
+      // 3. Seed Goods Receipts (GRN) + 3-Way Matched & Variance Supplier Invoices for existing baseline POs!
+      const po1 = existingPOs.find((p) => p.po_number === 'PO-2026-001');
+      const po2 = existingPOs.find((p) => p.po_number === 'PO-2026-002');
+      const po1Item = po1 ? (db.prepare(`SELECT id FROM purchase_order_items WHERE po_id = ? LIMIT 1`).get(po1.id) as { id: number } | undefined) : undefined;
+      const po2Item = po2 ? (db.prepare(`SELECT id FROM purchase_order_items WHERE po_id = ? LIMIT 1`).get(po2.id) as { id: number } | undefined) : undefined;
+      const jeGrn = db.prepare(`SELECT id FROM journal_entries WHERE source_type = 'PURCHASE_GRN' ORDER BY id ASC LIMIT 1`).get() as { id: number } | undefined;
+
+      const insGrn = db.prepare(
+        `INSERT INTO goods_receipts (grn_number, po_id, supplier_id, warehouse_id, outlet_id, receipt_date, expected_date, is_late, days_late, delivery_note_no, inspected_by, received_by, qc_overall_result, has_discrepancy, discrepancy_notes, total_received_value_idr, journal_entry_id, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      const insGrnItem = db.prepare(
+        `INSERT INTO goods_receipt_items (grn_id, po_item_id, ingredient_id, ordered_qty, previously_received_qty, received_qty, accepted_qty, rejected_qty, damaged_qty, unit_cost_idr, accepted_value_idr, batch_number, supplier_batch, expiration_date, inspection_result, rejection_reason)
+         VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+
+      let grn1Id: number | null = null;
+      let grn2Id: number | null = null;
+      if (po1 && po1Item && whCold) {
+        grn1Id = Number(
+          insGrn.run(
+            'GRN-20261203-001', po1.id, po1.supplier_id, whCold, po1.outlet_id,
+            '2026-12-03', '2026-12-03', 0, 0, 'SJ-AGRO-1203', 'Chef Arif', 'Hendra Logistik',
+            'PASS', 0, '', po1.total_idr, jeGrn?.id ?? null, 'On-time cold-chain delivery verified at 2.4°C'
+          ).lastInsertRowid
+        );
+        insGrnItem.run(grn1Id, po1Item.id, po1.ingredient_id, po1.qty, po1.qty, po1.qty, 0, 0, po1.unit_cost_idr, po1.total_idr, 'BCH-ING-01-A', 'SUP-ING-01-01', '2026-12-15', 'PASS', '');
+      }
+      if (po2 && po2Item && whCold) {
+        grn2Id = Number(
+          insGrn.run(
+            'GRN-20261204-002', po2.id, po2.supplier_id, whCold, po2.outlet_id,
+            '2026-12-04', '2026-12-04', 0, 0, 'SJ-DP-1204', 'Chef Arif', 'Hendra Logistik',
+            'PASS', 0, '', po2.total_idr, jeGrn?.id ?? null, 'Full vacuum brisket lot passed QC'
+          ).lastInsertRowid
+        );
+        insGrnItem.run(grn2Id, po2Item.id, po2.ingredient_id, po2.qty, po2.qty, po2.qty, 0, 0, po2.unit_cost_idr, po2.total_idr, 'BCH-ING-02-A', 'SUP-ING-02-01', '2026-12-20', 'PASS', '');
+      }
+
+      // Supplier Invoices: 1 CLEAN 3-way matched (UNPAID ready for payment) + 1 VARIANCE_BLOCKED showcase!
+      const insInv = db.prepare(
+        `INSERT INTO supplier_invoices (invoice_number, supplier_id, po_id, grn_id, invoice_date, due_date, subtotal_idr, tax_idr, unapproved_charges_idr, total_billed_idr, matching_status, payment_status, discrepancy_summary, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      const insMatch = db.prepare(
+        `INSERT INTO invoice_matches (invoice_id, po_id, po_item_id, ingredient_id, po_qty, grn_accepted_qty, invoice_qty, po_unit_price_idr, invoice_unit_price_idr, qty_variance, price_variance_idr, tax_variance_idr, unapproved_charge_idr, match_result, within_tolerance)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+
+      if (po1 && po1Item && grn1Id) {
+        const inv1Id = Number(
+          insInv.run(
+            'INV-AGRO-2026-101', po1.supplier_id, po1.id, grn1Id,
+            '2026-12-03', '2026-12-17', po1.total_idr, 0, 0, po1.total_idr,
+            'MATCHED', 'UNPAID', '3-way match verified (PO = GRN = Invoice)', 'Budi Hartono'
+          ).lastInsertRowid
+        );
+        insMatch.run(inv1Id, po1.id, po1Item.id, po1.ingredient_id, po1.qty, po1.qty, po1.qty, po1.unit_cost_idr, po1.unit_cost_idr, 0, 0, 0, 0, 'MATCHED', 1);
+        db.prepare(`UPDATE purchase_orders SET invoice_number = 'INV-AGRO-2026-101' WHERE id = ?`).run(po1.id);
+      }
+
+      if (po2 && po2Item && grn2Id) {
+        // Billed unit price +5,000 above PO + 250,000 unapproved cold surcharge -> VARIANCE_BLOCKED
+        const billedSub = po2.qty * (po2.unit_cost_idr + 5000);
+        const inv2Id = Number(
+          insInv.run(
+            'INV-DP-2026-209', po2.supplier_id, po2.id, grn2Id,
+            '2026-12-04', '2026-12-25', billedSub, 0, 250000, billedSub + 250000,
+            'VARIANCE_BLOCKED', 'BLOCKED', 'Unit price +IDR 5,000/kg over PO & unapproved IDR 250,000 cold-freight surcharge', 'Finance AP'
+          ).lastInsertRowid
+        );
+        insMatch.run(inv2Id, po2.id, po2Item.id, po2.ingredient_id, po2.qty, po2.qty, po2.qty, po2.unit_cost_idr, po2.unit_cost_idr + 5000, 0, 5000 * po2.qty, 0, 250000, 'PRICE_MISMATCH', 0);
+        db.prepare(`UPDATE purchase_orders SET invoice_number = 'INV-DP-2026-209' WHERE id = ?`).run(po2.id);
+      }
+
+      // 4. Seed Supplier Scorecards for active period
+      const periodYm = new Date().toISOString().slice(0, 7);
+      const insSc = db.prepare(
+        `INSERT INTO supplier_scorecards (supplier_id, period_ym, price_score, quality_score, delivery_score, completeness_score, complaint_penalty, invoice_accuracy_score, composite_score, orders_evaluated, on_time_deliveries, late_deliveries, defects_count, complaint_count, evaluated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      insSc.run(sup1, periodYm, 89.0, 95.0, 96.5, 98.0, 0, 99.0, 94.8, 12, 12, 0, 0, 0, 'Procurement QA');
+      insSc.run(sup2, periodYm, 86.0, 93.0, 91.0, 95.5, 4.0, 91.0, 89.2, 8, 7, 1, 1, 1, 'Procurement QA');
+      insSc.run(sup3, periodYm, 92.0, 97.0, 97.0, 99.0, 0, 99.5, 96.4, 15, 15, 0, 0, 0, 'Procurement QA');
+      insSc.run(sup4, periodYm, 90.0, 91.5, 89.0, 96.0, 0, 96.0, 92.1, 6, 5, 1, 0, 0, 'Procurement QA');
+      insSc.run(s5, periodYm, 98.0, 58.0, 72.0, 81.0, 12.0, 84.0, 65.4, 4, 2, 2, 3, 4, 'Procurement QA');
+
+      // 5. Seed Approval Trail
+      const insApp = db.prepare(
+        `INSERT INTO procurement_approvals (doc_type, doc_id, doc_number, requester, approver, approver_role, amount_idr, decision, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      insApp.run('PR', pr1Id, 'PR-202612-001', 'Adi Saputra', 'Nadya Putri', 'MANAGEMENT', pr1Est, 'APPROVED', 'SoD verified; approved for competitive RFQ');
+      insApp.run('PR', pr3Id, 'PR-202612-003', 'Sari Dewi', 'Budi Hartono', 'FINANCE', pr3Est, 'APPROVED', 'Urgent shortage approved');
+      if (po1) insApp.run('PO', po1.id, po1.po_number, 'Raka Pratama', 'Nadya Putri', 'MANAGEMENT', po1.total_idr, 'APPROVED', 'Within Tier-1 authority limit');
+    }
+  });
+  tx();
+}
+
+export function seedEnterpriseFinanceIfPopulated(): void {
+  const outletCount = (db.prepare(`SELECT COUNT(*) as c FROM outlets`).get() as { c: number }).c;
+  const coaCount = (db.prepare(`SELECT COUNT(*) as c FROM chart_of_accounts`).get() as { c: number }).c;
+  if (coaCount === 0) return;
+
+  const tx = db.transaction(() => {
+    // 1. Enrich COA with parent hierarchy, statement mapping, and supplementary control accounts
+    const insCoaExtra = db.prepare(`
+      INSERT OR IGNORE INTO chart_of_accounts (account_code, account_name, account_type, normal_balance, parent_account, statement_mapping, is_active, description)
+      VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+    `);
+    insCoaExtra.run('1103', 'Outlet Petty Cash & Float', 'ASSET', 'DEBIT', '1101', 'BALANCE_SHEET', 'Store-level POS cashier floats & petty cash drawers');
+    insCoaExtra.run('2102', 'Accrued Payroll & BPJS Payable', 'LIABILITY', 'CREDIT', '2101', 'BALANCE_SHEET', 'Accrued monthly store & HQ payroll liabilities');
+    insCoaExtra.run('4102', 'Central Kitchen Intercompany Transfer Revenue', 'REVENUE', 'CREDIT', '4101', 'PROFIT_AND_LOSS', 'Eliminated upon group consolidation');
+    insCoaExtra.run('5104', 'Central Kitchen Intercompany Transfer COGS', 'COGS', 'DEBIT', '5101', 'PROFIT_AND_LOSS', 'Eliminated upon group consolidation');
+
+    const mapCoaMeta: Array<[string, string | null, string, string]> = [
+      ['1101', null, 'BALANCE_SHEET', 'Primary corporate operating bank & cash clearing'],
+      ['1102', null, 'BALANCE_SHEET', 'Delivery aggregator & corporate AR clearing'],
+      ['1201', null, 'BALANCE_SHEET', 'Weighted-average raw ingredient & packaging inventory'],
+      ['1501', null, 'BALANCE_SHEET', 'Leasehold fit-out, kitchen equipment & POS hardware'],
+      ['1509', '1501', 'BALANCE_SHEET', 'Contra-asset accumulated straight-line depreciation'],
+      ['2101', null, 'BALANCE_SHEET', 'Trade accounts payable to approved F&B suppliers'],
+      ['2201', null, 'BALANCE_SHEET', 'PBJT regional tax & DJP withholding/CIT payable'],
+      ['2301', null, 'BALANCE_SHEET', 'Long-term expansion loan facilities'],
+      ['3101', null, 'BALANCE_SHEET', 'Issued and paid-in shareholder equity capital'],
+      ['3201', null, 'BALANCE_SHEET', 'Cumulative undistributed corporate earnings'],
+      ['4101', null, 'PROFIT_AND_LOSS', 'Gross F&B restaurant & delivery sales before discounts'],
+      ['4109', '4101', 'PROFIT_AND_LOSS', 'Contra-revenue promotional discounts & POS refunds'],
+      ['5101', null, 'PROFIT_AND_LOSS', 'Direct food, protein, sauce & beverage COGS'],
+      ['5102', '5101', 'PROFIT_AND_LOSS', 'Packaging boxes & GoFood/Grab/QRIS MDR fees'],
+      ['5103', '5101', 'PROFIT_AND_LOSS', 'Spoilage, expired batch quarantine & waste loss'],
+      ['6101', null, 'PROFIT_AND_LOSS', 'Store crew wages, overtime & BPJS load'],
+      ['6102', null, 'PROFIT_AND_LOSS', 'Outlet premises lease & service charge'],
+      ['6103', null, 'PROFIT_AND_LOSS', 'Electricity, water, gas & preventive maintenance'],
+      ['6104', null, 'PROFIT_AND_LOSS', 'Local store marketing & HQ shared G&A'],
+      ['6201', null, 'PROFIT_AND_LOSS', 'Monthly straight-line fixed asset depreciation'],
+      ['7101', null, 'PROFIT_AND_LOSS', 'Term debt financing interest cost'],
+      ['8101', null, 'PROFIT_AND_LOSS', 'Corporate income tax / PPh Final UMKM provision'],
+    ];
+    const updCoa = db.prepare(`UPDATE chart_of_accounts SET parent_account = ?, statement_mapping = ?, description = ? WHERE account_code = ? AND description = ''`);
+    for (const [code, parent, stmtMap, desc] of mapCoaMeta) {
+      updCoa.run(parent, stmtMap, desc, code);
+    }
+
+    // Backfill accounting_period on journal_entries
+    db.prepare(`UPDATE journal_entries SET accounting_period = period_ym WHERE accounting_period IS NULL`).run();
+
+    // 2. Configurable Automated Accounting Mappings (11 Core Events)
+    const insMap = db.prepare(`
+      INSERT OR IGNORE INTO accounting_mappings (event_code, event_name, source_module, debit_account_code, credit_account_code, secondary_debit_code, secondary_credit_code, description)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const defaultMappings: Array<[string, string, string, string, string, string, string, string]> = [
+      ['POS_SALE', 'POS Cash & Non-Cash Order Sale', 'POS', '1101', '4101', '1102', '2201', 'Debits Cash/Bank (or 1102 Aggregator AR), credits 4101 Sales + 2201 PBJT Tax'],
+      ['POS_PAYMENT_SETTLEMENT', 'Aggregator / Gateway Settlement Clearing', 'POS', '1101', '1102', '5102', '', 'Clears 1102 Aggregator AR into 1101 Operating Bank net of 5102 MDR fee'],
+      ['POS_DISCOUNT', 'Promotional & Loyalty Discount Recognition', 'POS', '4109', '4101', '', '', 'Tracks promotional/voucher reduction in contra-revenue 4109'],
+      ['POS_REFUND', 'Authorized POS Customer Refund & Tax Reversal', 'POS', '4109', '1101', '2201', '', 'Reverses net sales + PBJT tax and credits cash/bank'],
+      ['INVENTORY_CONSUMPTION', 'POS / Kitchen Recipe & Production Consumption', 'INVENTORY', '5101', '1201', '5103', '', 'Recognizes 5101 Food COGS (or 5103 Waste) and relieves 1201 Inventory'],
+      ['PURCHASE_RECEIPT', 'Goods Receipt Note (GRN) Inventory Capitalization', 'PROCUREMENT', '1201', '2101', '', '', 'Capitalizes accepted GRN batch value into 1201 Inventory & accrues 2101 AP'],
+      ['SUPPLIER_INVOICE_PAYMENT', 'Supplier AP Invoice Settlement', 'PROCUREMENT', '2101', '1101', '', '', 'Clears 2101 Accounts Payable via 1101 Operating Bank disbursement'],
+      ['PAYROLL_ACCRUAL', 'Monthly Store & HQ Payroll Accrual', 'WORKFORCE', '6101', '2102', '', '', 'Accrues store labor + BPJS into 6101 Labor Expense & 2102 Accrued Payroll'],
+      ['OPERATING_EXPENSE', 'Direct Outlet & HQ Operating Expense Posting', 'FINANCE', '6103', '1101', '6102', '6104', 'Posts rent (6102), utilities (6103), or marketing/HQ (6104) vs Cash/AP'],
+      ['DEPRECIATION_RUN', 'Monthly Fixed Asset Straight-Line Depreciation', 'CAPITAL', '6201', '1509', '', '', 'Debits 6201 Depreciation Expense & credits 1509 Accumulated Depreciation'],
+      ['TAX_ACCRUAL', 'Tax Provision & Settlement Posting (DJP / Pemda)', 'TAX', '8101', '2201', '2201', '1101', 'Accrues tax liability in 2201 and clears 2201 vs 1101 upon remittance'],
+    ];
+    for (const m of defaultMappings) insMap.run(...m);
+
+    // 3. Accounting Periods synced with period_locks
+    const activeYm = new Date().toISOString().slice(0, 7);
+    const insPeriod = db.prepare(`
+      INSERT OR IGNORE INTO accounting_periods (period_ym, fiscal_year, quarter_label, start_date, end_date, status, closed_by, locked_by, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insPeriod.run('2026-10', 2026, 'Q4 2026', '2026-10-01', '2026-10-31', 'LOCKED', 'Budi Hartono', 'Budi Hartono', 'Q4 opening period closed & audited');
+    insPeriod.run('2026-11', 2026, 'Q4 2026', '2026-11-01', '2026-11-30', 'LOCKED', 'Budi Hartono', 'Budi Hartono', 'November 2026 closed & reconciled');
+    insPeriod.run('2026-12', 2026, 'Q4 2026', '2026-12-01', '2026-12-31', 'OPEN', '', '', 'Active current reporting & closing period');
+    if (activeYm !== '2026-12') {
+      const yr = Number(activeYm.slice(0, 4)) || 2026;
+      const mo = Number(activeYm.slice(5, 7)) || 12;
+      const q = `Q${Math.ceil(mo / 3)} ${yr}`;
+      const lastDay = new Date(yr, mo, 0).getDate();
+      insPeriod.run(activeYm, yr, q, `${activeYm}-01`, `${activeYm}-${String(lastDay).padStart(2, '0')}`, 'OPEN', '', '', 'Current live transactional period');
+    }
+
+    if (outletCount === 0) return;
+
+    const existingBudgets = (db.prepare(`SELECT COUNT(*) as c FROM financial_budgets`).get() as { c: number }).c;
+    const outlets = db.prepare(`SELECT id, code, name FROM outlets ORDER BY id ASC`).all() as Array<{ id: number; code: string; name: string }>;
+    const o1 = outlets[0]?.id ?? null;
+    const o2 = outlets[1]?.id ?? null;
+
+    if (existingBudgets === 0) {
+      // 4. Seed Multi-Dimensional Financial Budgets & Lines
+      const insBud = db.prepare(`
+        INSERT INTO financial_budgets (budget_code, budget_name, budget_scope, fiscal_year, period_ym, outlet_id, department, status, revision_no, total_budget_idr, created_by, approved_by, locked_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      const b1Id = Number(
+        insBud.run('BUD-2026-12-CONS', 'December 2026 Consolidated Operating Budget', 'MONTHLY', 2026, '2026-12', null, 'CONSOLIDATED', 'APPROVED', 1, 580000000, 'FP&A Lead', 'Budi Hartono', '').lastInsertRowid
+      );
+      const insLine = db.prepare(`
+        INSERT INTO budget_lines (budget_id, account_code, category, period_ym, budget_amount_idr, revised_amount_idr, notes)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      insLine.run(b1Id, '4101', 'REVENUE', '2026-12', 580000000, 580000000, 'Target net F&B sales across 3 operational outlets');
+      insLine.run(b1Id, '5101', 'COGS', '2026-12', 197200000, 197200000, 'Target food & beverage cost 34.0%');
+      insLine.run(b1Id, '5102', 'COGS', '2026-12', 29000000, 29000000, 'Packaging & MDR channel commissions 5.0%');
+      insLine.run(b1Id, '6101', 'LABOR', '2026-12', 84000000, 84000000, 'Outlet crew & kitchen shift payroll');
+      insLine.run(b1Id, '6102', 'OCCUPANCY', '2026-12', 64000000, 64000000, 'Store lease amortization');
+      insLine.run(b1Id, '6103', 'UTILITIES', '2026-12', 24000000, 24000000, 'Utilities & store maintenance');
+      insLine.run(b1Id, '6104', 'MARKETING', '2026-12', 43000000, 43000000, 'Local marketing & HQ corporate G&A');
+
+      const insApp = db.prepare(`
+        INSERT INTO budget_approvals (budget_id, revision_no, action, actor_name, actor_role, notes)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `);
+      insApp.run(b1Id, 1, 'SUBMIT', 'FP&A Lead', 'MANAGEMENT', 'Submitted monthly consolidated operating plan');
+      insApp.run(b1Id, 1, 'APPROVE', 'Budi Hartono', 'FINANCE', 'Verified against outlet capacity & Central Kitchen assumptions');
+
+      if (o1) {
+        const b2Id = Number(
+          insBud.run('BUD-2026-12-OUT1', 'Kemang Flagship Store OPEX & Labor Envelope', 'OUTLET', 2026, '2026-12', o1, 'OPERATIONS', 'LOCKED', 1, 215000000, 'Raka Pratama', 'Budi Hartono', 'Hendra Wijaya').lastInsertRowid
+        );
+        insLine.run(b2Id, '4101', 'REVENUE', '2026-12', 265000000, 265000000, 'Flagship monthly revenue target');
+        insLine.run(b2Id, '6101', 'LABOR', '2026-12', 38500000, 38500000, 'Kemang shift budget');
+        insLine.run(b2Id, '6102', 'OCCUPANCY', '2026-12', 28000000, 28000000, 'Kemang lease commitment');
+        insApp.run(b2Id, 1, 'APPROVE', 'Budi Hartono', 'FINANCE', 'Approved flagship operating budget');
+        insApp.run(b2Id, 1, 'LOCK', 'Hendra Wijaya', 'OWNER', 'Locked for Q4 budget variance governance');
+      }
+
+      const b3Id = Number(
+        insBud.run('BUD-2027-Q1-CAPEX', 'Q1 2027 Expansion CapEx Envelope (BSD & Bandung)', 'CAPEX', 2027, '2027-01', null, 'EXPANSION', 'SUBMITTED', 1, 520000000, 'Nadya Putri', '', '').lastInsertRowid
+      );
+      insLine.run(b3Id, '1501', 'CAPEX', '2027-01', 520000000, 520000000, 'Cold storage + kitchen equipment fitout pending gate signoff');
+      insApp.run(b3Id, 1, 'SUBMIT', 'Nadya Putri', 'MANAGEMENT', 'Awaiting Finance Controller liquidity gate approval');
+    }
+
+    // 5. Rolling Forecast Versions (12M, 24M, 36M)
+    const fvCount = (db.prepare(`SELECT COUNT(*) as c FROM forecast_versions`).get() as { c: number }).c;
+    if (fvCount === 0) {
+      const insFv = db.prepare(`
+        INSERT INTO forecast_versions (version_code, version_name, horizon_months, scenario_type, calc_version, baseline_source, assumptions_snapshot_json, summary_json, status, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      insFv.run(
+        'FCST-12M-BASE',
+        '12-Month Rolling Operating & Liquidity Plan (BASE)',
+        12,
+        'BASE',
+        'IMPROVED',
+        'ACTUAL_2025_2026_PLUS_ASSUMPTIONS',
+        JSON.stringify({ promo_discount_pct: 3.0, waste_rate_pct: 2.5, ck_active: true }),
+        JSON.stringify({ note: 'Live rolling 12M forecast anchored to posted actuals & outlet ramp' }),
+        'ACTIVE',
+        'FP&A Lead'
+      );
+      insFv.run(
+        'FCST-24M-EXP',
+        '24-Month Multi-City Expansion Forecast (UPSIDE)',
+        24,
+        'UPSIDE',
+        'IMPROVED',
+        'ACTUAL_PLUS_ASSUMPTIONS',
+        JSON.stringify({ tx_lift_pct: 12, ck_savings_pct: 3.2 }),
+        JSON.stringify({ note: 'Captures Greater Jakarta & Bandung hub ramp-up' }),
+        'ACTIVE',
+        'FP&A Lead'
+      );
+      insFv.run(
+        'FCST-36M-STRAT',
+        '36-Month Full Enterprise DCF & Cash Forecast (BASE)',
+        36,
+        'BASE',
+        'IMPROVED',
+        'MASTER_MODEL_V2',
+        JSON.stringify({ wacc_pct: 13.4, terminal_growth_pct: 3.5 }),
+        JSON.stringify({ note: 'Aligned with 5-Outlet strategic capital plan' }),
+        'ACTIVE',
+        'Budi Hartono'
+      );
+    }
+
+    // 6. Cash & Bank Accounts, Cash Transactions, Bank Statements & Reconciliations
+    const caCount = (db.prepare(`SELECT COUNT(*) as c FROM cash_accounts`).get() as { c: number }).c;
+    if (caCount === 0) {
+      const gl1101 = (db.prepare(`SELECT COALESCE(SUM(jl.debit_idr - jl.credit_idr), 0) as net FROM journal_lines jl JOIN chart_of_accounts c ON jl.account_id = c.id JOIN journal_entries je ON jl.journal_entry_id = je.id WHERE c.account_code = '1101' AND je.status = 'POSTED'`).get() as { net: number }).net;
+      const gl1102 = (db.prepare(`SELECT COALESCE(SUM(jl.debit_idr - jl.credit_idr), 0) as net FROM journal_lines jl JOIN chart_of_accounts c ON jl.account_id = c.id JOIN journal_entries je ON jl.journal_entry_id = je.id WHERE c.account_code = '1102' AND je.status = 'POSTED'`).get() as { net: number }).net;
+
+      const insCa = db.prepare(`
+        INSERT INTO cash_accounts (account_code, account_name, account_type, bank_name, account_number, outlet_id, gl_account_code, opening_balance_idr, current_balance_idr)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      const bankOpBal = Math.max(0, Math.round(gl1101));
+      const arClearingBal = Math.max(0, Math.round(gl1102));
+      const ca1Id = Number(insCa.run('BCA-OPS-01', 'BCA Corporate Operating Account', 'BANK_OPERATING', 'Bank BCA', '5420-8812-001', null, '1101', bankOpBal, bankOpBal).lastInsertRowid);
+      const ca2Id = Number(insCa.run('PETTY-KEMANG', 'Kemang Store Cash Drawer Float', 'PETTY_CASH', 'Outlet Cash Safe', 'DRAWER-KEMANG', o1, '1103', 2500000, 2655100).lastInsertRowid);
+      const ca3Id = Number(insCa.run('MANDIRI-ESCROW', 'Mandiri QRIS & Aggregator Clearing', 'ESCROW_AGGREGATOR', 'Bank Mandiri', '1270-0091-442', null, '1102', arClearingBal, arClearingBal).lastInsertRowid);
+
+      const insCashTx = db.prepare(`
+        INSERT INTO cash_transactions (tx_ref, cash_account_id, tx_date, tx_type, category, amount_idr, counterparty, description, reconciled, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      const tx1 = Number(insCashTx.run('CT-202612-001', ca1Id, '2026-12-01', 'OPENING', 'CAPITAL_INJECTION', 2400000000, 'Shareholders', 'Paid-in share capital & initial treasury balance', 1, 'Budi Hartono').lastInsertRowid);
+      const tx2 = Number(insCashTx.run('CT-202612-002', ca1Id, '2026-12-05', 'INFLOW', 'POS_SETTLEMENT', 124500000, 'POS & QRIS Batch', 'Consolidated weekly store cash & QRIS settlement', 1, 'Treasury').lastInsertRowid);
+      const tx3 = Number(insCashTx.run('CT-202612-003', ca1Id, '2026-12-06', 'OUTFLOW', 'SUPPLIER_AP', 48500000, 'PT Agro Pangan Nusantara', 'Weekly poultry & dry goods disbursement', 1, 'Budi Hartono').lastInsertRowid);
+      insCashTx.run('CT-202612-004', ca2Id, '2026-12-07', 'INFLOW', 'CASH_SALES', 155100, 'POS Cashier Shift #001', 'Takeaway order cash tender net of change', 1, 'Sari Dewi');
+      insCashTx.run('CT-202612-005', ca3Id, '2026-12-07', 'INFLOW', 'AGGREGATOR_SETTLEMENT', arClearingBal, 'GoFood / GrabFood', 'Pending T+2 aggregator clearing balance', 0, 'System');
+
+      const insStmt = db.prepare(`
+        INSERT INTO bank_statements (statement_ref, cash_account_id, statement_date, period_ym, description, reference_no, amount_idr, direction, match_status, matched_cash_tx_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      insStmt.run('STMT-BCA-001', ca1Id, '2026-12-01', '2026-12', 'RTGS CAPITAL DEPOSIT PT NUSA KULINER', 'BCA-RTGS-1001', 2400000000, 'CREDIT', 'MATCHED', tx1);
+      insStmt.run('STMT-BCA-002', ca1Id, '2026-12-05', '2026-12', 'QRIS & MERCHANT BATCH SETTLEMENT', 'BCA-QRIS-4410', 124500000, 'CREDIT', 'MATCHED', tx2);
+      insStmt.run('STMT-BCA-003', ca1Id, '2026-12-06', '2026-12', 'LLG TRANSFER AGRO PANGAN NUSANTARA', 'BCA-LLG-9120', 48500000, 'DEBIT', 'MATCHED', tx3);
+      insStmt.run('STMT-BCA-004', ca1Id, '2026-12-07', '2026-12', 'BI-FAST FEE & ADMIN CHARGE', 'BCA-ADM-0009', 25000, 'DEBIT', 'UNMATCHED', null);
+
+      db.prepare(`
+        INSERT INTO bank_reconciliations (recon_number, cash_account_id, period_ym, statement_ending_balance_idr, book_ending_balance_idr, unreconciled_diff_idr, matched_count, unmatched_count, status, reconciled_by, notes)
+        VALUES (?, ?, '2026-12', ?, ?, ?, 3, 1, 'IN_PROGRESS', 'Budi Hartono', '1 unmatched bank admin fee (IDR 25,000) awaiting GL expense posting')
+      `).run('RECON-202612-BCA', ca1Id, bankOpBal - 25000, bankOpBal, 25000);
+    }
+
+    // 7. Financial Closing Checklist
+    const closeCount = (db.prepare(`SELECT COUNT(*) as c FROM financial_closings`).get() as { c: number }).c;
+    if (closeCount === 0) {
+      const insClose = db.prepare(`
+        INSERT OR IGNORE INTO financial_closings (period_ym, step_code, step_name, category, status, check_detail, completed_by, completed_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      insClose.run('2026-11', 'CLS-01', 'POS Sales to General Ledger Parity', 'POS_GL', 'COMPLETED', 'All November POS settlements posted to 4101/2201', 'Budi Hartono', '2026-12-02 10:15:00');
+      insClose.run('2026-11', 'CLS-02', 'Inventory Ledger to GL Account 1201 Reconciliation', 'INVENTORY_GL', 'COMPLETED', 'Zero valuation variance against physical stock count', 'Budi Hartono', '2026-12-02 11:00:00');
+      insClose.run('2026-11', 'CLS-03', 'Bank Statement & Cash Drawer Reconciliation', 'BANK_GL', 'COMPLETED', 'BCA Operating & Kemang Safe matched 100%', 'Budi Hartono', '2026-12-02 14:20:00');
+      insClose.run('2026-11', 'CLS-04', 'Trial Balance & Balance Sheet Identity Check', 'GL_INTEGRITY', 'COMPLETED', 'Assets = Liabilities + Equity (0 IDR diff)', 'Hendra Wijaya', '2026-12-02 16:00:00');
+
+      insClose.run('2026-12', 'CLS-01', 'POS Sales to General Ledger Parity', 'POS_GL', 'COMPLETED', '0 unposted settled POS orders', 'System Auto-Check', null);
+      insClose.run('2026-12', 'CLS-02', 'Inventory Ledger to GL Account 1201 Reconciliation', 'INVENTORY_GL', 'COMPLETED', 'Subledger matched with GL 1201 within tolerance', 'System Auto-Check', null);
+      insClose.run('2026-12', 'CLS-03', 'Supplier AP Subledger to GL Account 2101 Reconciliation', 'AP_GL', 'COMPLETED', 'All paid supplier invoices reconciled to GL 2101', 'System Auto-Check', null);
+      insClose.run('2026-12', 'CLS-04', 'Bank Statement & Cash Drawer Reconciliation', 'BANK_GL', 'PENDING', 'IDR 25,000 BCA admin fee pending bank-to-GL match', '', null);
+      insClose.run('2026-12', 'CLS-05', 'Monthly Fixed Asset Depreciation & Payroll Run', 'ACCRUALS', 'PENDING', 'Execute monthly 6201 depreciation & 6101 payroll run before lock', '', null);
+      insClose.run('2026-12', 'CLS-06', 'PBJT & DJP Tax Filing Verification', 'TAX', 'PENDING', 'Verify PBJT Pemda & PPh 21 accruals prior to period lock', '', null);
+    }
+
+    // 8. Granular Tax Transactions (Central DJP vs Regional Pemda)
+    const txTaxCount = (db.prepare(`SELECT COUNT(*) as c FROM tax_transactions`).get() as { c: number }).c;
+    if (txTaxCount === 0) {
+      const insTaxTx = db.prepare(`
+        INSERT INTO tax_transactions (tx_code, period_ym, tax_code, jurisdiction_scope, outlet_id, source_type, source_ref, tax_base_idr, tax_rate_pct, tax_amount_idr, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      insTaxTx.run('TAXTX-202612-01', '2026-12', 'PBJT', 'REGIONAL_PEMDA', o1, 'POS_BATCH', 'SO-202612-KEMANG', 268000000, 10.0, 26800000, 'ACCRUED');
+      insTaxTx.run('TAXTX-202612-02', '2026-12', 'PBJT', 'REGIONAL_PEMDA', o2, 'POS_BATCH', 'SO-202612-SENOPATI', 299100800, 10.0, 29910080, 'ACCRUED');
+      insTaxTx.run('TAXTX-202612-03', '2026-12', 'PPH_FINAL_UMKM', 'CENTRAL_DJP', null, 'REVENUE_TURNOVER', 'CORP-REV-202612', 567100800, 0.5, 2835504, 'PAID');
+      insTaxTx.run('TAXTX-202612-04', '2026-12', 'PPH_21', 'CENTRAL_DJP', null, 'PAYROLL', 'PAYROLL-202612', 122000000, 3.2, 3904000, 'ACCRUED');
+      insTaxTx.run('TAXTX-202612-05', '2026-12', 'PPH_4_2', 'CENTRAL_DJP', o1, 'LEASE_RENT', 'LEASE-202612', 96000000, 10.0, 9600000, 'PAID');
+    }
+
+    // 9. Intercompany Transactions (for Group Consolidation Elimination)
+    const icCount = (db.prepare(`SELECT COUNT(*) as c FROM intercompany_transactions`).get() as { c: number }).c;
+    if (icCount === 0 && o1 && o2) {
+      const insIc = db.prepare(`
+        INSERT INTO intercompany_transactions (ic_number, period_ym, tx_date, from_outlet_id, to_outlet_id, ic_type, amount_idr, description, elimination_status, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      insIc.run('IC-202612-001', '2026-12', '2026-12-04', o1, o2, 'CENTRAL_KITCHEN_TRANSFER', 28500000, 'Pre-marinated chicken & sambal batch internal transfer (eliminated in consolidated P&L)', 'ELIMINATED', 'Budi Hartono');
+      insIc.run('IC-202612-002', '2026-12', '2026-12-06', null, o1, 'HQ_MANAGEMENT_FEE', 12000000, 'Shared HQ finance & tech service allocation to Kemang flagship', 'ELIMINATED', 'Budi Hartono');
+    }
+  });
+  tx();
+}
+
+export function seedHrWorkforceIfPopulated(): void {
+  const tx = db.transaction(() => {
+    // 1. Configurable Indonesian Labor Law, Overtime, BPJS & PPh 21 TER rules
+    const insRule = db.prepare(`
+      INSERT OR IGNORE INTO hr_compliance_rules (rule_code, jurisdiction, rule_category, rule_name, config_json, version_tag, effective_from, updated_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insRule.run(
+      'IDN_LABOR_HOURS',
+      'Indonesia (UU No. 6/2023 & PP 35/2021)',
+      'LABOR_LAW',
+      'Standard Working Hours & Max Overtime Cap',
+      JSON.stringify({ maxRegularHoursPerWeek: 40, maxOvertimePerDay: 4, maxOvertimePerWeek: 18, minRestHoursBetweenShifts: 11, standardMonthlyHoursDivisor: 173 }),
+      'IDN-2026.1',
+      '2026-01-01',
+      'HR & Compliance'
+    );
+    insRule.run(
+      'IDN_OVERTIME_MULT',
+      'Indonesia (PP 35/2021 Pasal 31)',
+      'OVERTIME',
+      'Weekday & Holiday Overtime Multipliers',
+      JSON.stringify({ weekdayHour1: 1.5, weekdayHourNext: 2.0, holidayFirst7Hours: 2.0, holidayHour8: 3.0, holidayHour9Plus: 4.0 }),
+      'IDN-2026.1',
+      '2026-01-01',
+      'HR & Compliance'
+    );
+    insRule.run(
+      'IDN_BPJS_RATES',
+      'Indonesia (BPJS Kesehatan & Ketenagakerjaan)',
+      'BPJS',
+      'Statutory BPJS Contribution Rates (11.24% Employer Load)',
+      JSON.stringify({
+        kesEmployerPct: 4.0,
+        kesEmployeePct: 1.0,
+        kesSalaryCapIdr: 12000000,
+        jkkEmployerPct: 1.24,
+        jkmEmployerPct: 0.30,
+        jhtEmployerPct: 3.70,
+        jhtEmployeePct: 2.00,
+        jpEmployerPct: 2.00,
+        jpEmployeePct: 1.00,
+        jpSalaryCapIdr: 10042300,
+      }),
+      'IDN-2026.1',
+      '2026-01-01',
+      'Finance & HR'
+    );
+    insRule.run(
+      'IDN_PPH21_TER',
+      'Indonesia (PP 58/2023 & PMK 168/2023)',
+      'PPH21_TER',
+      'Effective Monthly PPh 21 TER Bracket Table (Cat A/B/C)',
+      JSON.stringify({
+        categoryA: [
+          { upToIdr: 5400000, ratePct: 0 },
+          { upToIdr: 5650000, ratePct: 0.25 },
+          { upToIdr: 5950000, ratePct: 0.5 },
+          { upToIdr: 6300000, ratePct: 0.75 },
+          { upToIdr: 6750000, ratePct: 1.0 },
+          { upToIdr: 7500000, ratePct: 1.25 },
+          { upToIdr: 8550000, ratePct: 1.5 },
+          { upToIdr: 9650000, ratePct: 1.75 },
+          { upToIdr: 10700000, ratePct: 2.0 },
+          { upToIdr: 15000000, ratePct: 3.5 },
+          { upToIdr: 999999999, ratePct: 6.0 },
+        ],
+        categoryB: [
+          { upToIdr: 6200000, ratePct: 0 },
+          { upToIdr: 6500000, ratePct: 0.25 },
+          { upToIdr: 7250000, ratePct: 0.75 },
+          { upToIdr: 8550000, ratePct: 1.25 },
+          { upToIdr: 10500000, ratePct: 1.75 },
+          { upToIdr: 15000000, ratePct: 3.0 },
+          { upToIdr: 999999999, ratePct: 5.5 },
+        ],
+        categoryC: [
+          { upToIdr: 6600000, ratePct: 0 },
+          { upToIdr: 7450000, ratePct: 0.5 },
+          { upToIdr: 8800000, ratePct: 1.0 },
+          { upToIdr: 11200000, ratePct: 1.75 },
+          { upToIdr: 16000000, ratePct: 2.75 },
+          { upToIdr: 999999999, ratePct: 5.0 },
+        ],
+      }),
+      'PMK168-2026.1',
+      '2026-01-01',
+      'Tax & Payroll Lead'
+    );
+
+    // 2. Payroll Components Catalog
+    const insComp = db.prepare(`
+      INSERT OR IGNORE INTO payroll_components (component_code, component_name, component_type, calc_basis, rate_or_amount, cap_idr, is_taxable, is_statutory, account_code, description)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const compSeed: Array<[string, string, string, string, number, number, number, number, string, string]> = [
+      ['BASE_SALARY', 'Monthly Basic Salary', 'EARNING', 'FIXED', 0, 0, 1, 1, '6101', 'Contractual base monthly salary'],
+      ['ALLOW_MEAL_TRANS', 'Fixed Meal & Transport Allowance', 'EARNING', 'PCT_BASE', 8.0, 0, 1, 0, '6101', '8% fixed daily operational meal/commute allowance'],
+      ['ALLOW_SHIFT_VAR', 'Variable Shift & Attendance Incentive', 'EARNING', 'FIXED', 250000, 0, 1, 0, '6101', 'Full attendance & peak shift incentive bonus'],
+      ['OT_STATUTORY', 'Overtime Pay (1/173 Formula)', 'EARNING', 'OVERTIME_FORMULA', 173, 0, 1, 1, '6101', 'Indonesian statutory 1/173 hourly overtime pay'],
+      ['BPJS_KES_EMP', 'BPJS Kesehatan Employee (1%)', 'EMPLOYEE_DEDUCTION', 'PCT_CAPPED', 1.0, 12000000, 0, 1, '2102', 'Statutory employee healthcare deduction capped at IDR 12M'],
+      ['BPJS_JHT_EMP', 'BPJS Ketenagakerjaan JHT Employee (2%)', 'EMPLOYEE_DEDUCTION', 'PCT_BASE', 2.0, 0, 0, 1, '2102', 'Statutory old-age savings employee share'],
+      ['BPJS_JP_EMP', 'BPJS Ketenagakerjaan JP Employee (1%)', 'EMPLOYEE_DEDUCTION', 'PCT_CAPPED', 1.0, 10042300, 0, 1, '2102', 'Statutory pension employee deduction capped at IDR 10.04M'],
+      ['PPH21_TER', 'PPh Pasal 21 Withholding (TER)', 'TAX', 'TER_BRACKET', 0, 0, 0, 1, '2201', 'PMK 168/2023 Effective Monthly Rate withholding'],
+      ['BPJS_KES_EMPR', 'BPJS Kesehatan Employer (4%)', 'EMPLOYER_CONTRIBUTION', 'PCT_CAPPED', 4.0, 12000000, 0, 1, '6101', 'Employer healthcare share'],
+      ['BPJS_JKK_EMPR', 'BPJS JKK Work Accident Employer (1.24%)', 'EMPLOYER_CONTRIBUTION', 'PCT_BASE', 1.24, 0, 0, 1, '6101', 'Restaurant kitchen work injury risk tier'],
+      ['BPJS_JKM_EMPR', 'BPJS JKM Death Benefit Employer (0.30%)', 'EMPLOYER_CONTRIBUTION', 'PCT_BASE', 0.30, 0, 0, 1, '6101', 'Employer life/death coverage'],
+      ['BPJS_JHT_EMPR', 'BPJS JHT Employer (3.70%)', 'EMPLOYER_CONTRIBUTION', 'PCT_BASE', 3.70, 0, 0, 1, '6101', 'Employer old-age contribution'],
+      ['BPJS_JP_EMPR', 'BPJS JP Employer (2.00%)', 'EMPLOYER_CONTRIBUTION', 'PCT_CAPPED', 2.00, 10042300, 0, 1, '6101', 'Employer pension contribution capped at IDR 10.04M'],
+    ];
+    for (const c of compSeed) insComp.run(...c);
+
+    // Skip transactional seeding if database has no outlets or employees
+    const outletCount = (db.prepare(`SELECT COUNT(*) as c FROM outlets`).get() as { c: number }).c;
+    const empCount = (db.prepare(`SELECT COUNT(*) as c FROM employees`).get() as { c: number }).c;
+    if (outletCount === 0 || empCount === 0) return;
+
+    const existingDepts = (db.prepare(`SELECT COUNT(*) as c FROM departments`).get() as { c: number }).c;
+    if (existingDepts > 0) return;
+
+    const outlets = db.prepare(`SELECT id, code, name, city FROM outlets ORDER BY id ASC`).all() as Array<{ id: number; code: string; name: string; city: string }>;
+    const o1 = outlets[0]?.id;
+
+    // 3. Organization Structure: Departments & Job Positions
+    const insDept = db.prepare(`
+      INSERT INTO departments (dept_code, dept_name, category, regional_zone, budget_headcount, description)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    const dOps = Number(insDept.run('DEPT-OPS', 'Outlet Store Operations', 'STORE_OPS', 'Jabodetabek / Bandung / Surabaya', 18, 'Front-of-house cashiers, outlet managers, and guest service').lastInsertRowid);
+    const dKit = Number(insDept.run('DEPT-KIT', 'Culinary & Kitchen Production', 'KITCHEN', 'All Outlets & Central Kitchen', 20, 'Grill masters, line cooks, prep crew, and QC chefs').lastInsertRowid);
+    const dHq = Number(insDept.run('DEPT-HQ', 'Corporate HQ & Finance Control', 'HQ_FINANCE', 'Jakarta HQ', 4, 'Executive, HRIS, Accounting & FP&A').lastInsertRowid);
+
+    const insPos = db.prepare(`
+      INSERT INTO job_positions (position_code, title, department_id, grade_level, min_salary_idr, max_salary_idr, kpi_template_json, default_employer_load_pct, is_managerial, description)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const posMgr = Number(insPos.run('POS-OM', 'Outlet Manager', dOps, 'M1', 7500000, 11000000, JSON.stringify([{ metric: 'Outlet EBITDA Margin %', weight: 40, target: 22 }, { metric: 'Schedule Adherence %', weight: 30, target: 96 }, { metric: 'Order Accuracy & CSAT', weight: 30, target: 95 }]), 11.24, 1, 'Full P&L and shift roster accountability per outlet').lastInsertRowid);
+    const posSup = Number(insPos.run('POS-KS', 'Kitchen Supervisor', dKit, 'S2', 5800000, 7800000, JSON.stringify([{ metric: 'Ticket Prep SLA <= 5m', weight: 40, target: 94 }, { metric: 'Food Cost Variance %', weight: 35, target: 1.5 }, { metric: 'HACCP QC Pass Rate', weight: 25, target: 98 }]), 11.24, 1, 'Leads multi-station KDS execution and cold chain compliance').lastInsertRowid);
+    const posCook = Number(insPos.run('POS-LC', 'Line Cook', dKit, 'L2', 4600000, 5800000, JSON.stringify([{ metric: 'Station Speed & Accuracy', weight: 50, target: 95 }, { metric: 'Portion Yield Adherence', weight: 30, target: 96 }, { metric: 'Attendance Reliability', weight: 20, target: 96 }]), 11.24, 0, 'Executes grilling, frying, and bowl assembly stations').lastInsertRowid);
+    const posCash = Number(insPos.run('POS-CS', 'Cashier', dOps, 'L1', 4400000, 5400000, JSON.stringify([{ metric: 'Drawer Reconciliation Accuracy', weight: 40, target: 100 }, { metric: 'Orders per Hour Throughput', weight: 35, target: 28 }, { metric: 'Upsell / Loyalty Attachment', weight: 25, target: 18 }]), 11.24, 0, 'POS order capture, QRIS/cash settlement, and handoff').lastInsertRowid);
+    const posPrep = Number(insPos.run('POS-CP', 'Service & Prep Crew', dKit, 'L1', 4200000, 5200000, JSON.stringify([{ metric: 'Prep Batch Readiness', weight: 50, target: 98 }, { metric: 'Sanitation Checklist', weight: 30, target: 100 }, { metric: 'Attendance Reliability', weight: 20, target: 96 }]), 11.24, 0, 'Ingredients prep, packaging stock, and dining cleanliness').lastInsertRowid);
+
+    // 4. Enrich existing employees + seed contracts, outlet assignment history, attendance, shifts, leave, overtime, training, performance
+    const emps = db.prepare(`SELECT * FROM employees ORDER BY id ASC`).all() as Array<{
+      id: number;
+      code: string;
+      name: string;
+      role_title: string;
+      outlet_id: number;
+      base_salary_idr: number;
+      employer_load_pct: number;
+      status: string;
+    }>;
+
+    const mgrByOutlet = new Map<number, number>();
+    emps.forEach((e) => {
+      if (e.role_title.toLowerCase().includes('manager')) mgrByOutlet.set(e.outlet_id, e.id);
+    });
+
+    const updEmp = db.prepare(`
+      UPDATE employees
+      SET department_id = ?, position_id = ?, employment_type = ?, start_date = ?, manager_employee_id = ?,
+          brand_name = 'NusaQSR Flame', ptkp_status = ?, npwp_masked = ?, nik_encrypted = ?, bank_account_encrypted = ?,
+          emergency_contact_name = ?, emergency_contact_phone = ?, work_email = ?
+      WHERE id = ?
+    `);
+    const insContract = db.prepare(`
+      INSERT INTO employee_contracts (contract_number, employee_id, contract_type, start_date, end_date, base_salary_idr, fixed_allowance_idr, work_hours_per_week, status, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)
+    `);
+    const insAssign = db.prepare(`
+      INSERT INTO employee_outlet_assignments (employee_id, outlet_id, position_title, change_type, effective_date, salary_before_idr, salary_after_idr, approved_by, reason, is_current)
+      VALUES (?, ?, ?, 'INITIAL', ?, ?, ?, 'Hendra Wijaya', 'Baseline multi-outlet workforce deployment', 1)
+    `);
+
+    const ptkpPool = ['TK/0', 'TK/1', 'K/0', 'K/1', 'K/2'];
+    emps.forEach((e, idx) => {
+      const rt = e.role_title.toLowerCase();
+      const isMgr = rt.includes('manager');
+      const isSup = rt.includes('supervisor');
+      const isCook = rt.includes('cook');
+      const isCash = rt.includes('cashier');
+      const deptId = isMgr || isCash ? dOps : dKit;
+      const posId = isMgr ? posMgr : isSup ? posSup : isCook ? posCook : isCash ? posCash : posPrep;
+      const empType = idx % 7 === 6 ? 'PART_TIME' : idx % 3 === 0 ? 'FULL_TIME' : 'CONTRACT';
+      const contractType = empType === 'PART_TIME' ? 'PART_TIME' : isMgr || isSup ? 'PKWTT' : 'PKWT';
+      const mgrId = isMgr ? null : mgrByOutlet.get(e.outlet_id) ?? null;
+      const ptkp = ptkpPool[idx % ptkpPool.length];
+      const slug = e.name.toLowerCase().replace(/[^a-z0-9]+/g, '.');
+      const last4 = String(4100 + idx * 17).slice(-4);
+
+      updEmp.run(
+        deptId,
+        posId,
+        empType,
+        '2026-01-15',
+        mgrId,
+        ptkp,
+        `94.***.***.*-01${(idx % 9) + 1}.000`,
+        `ENC:NIK:${e.code}:317401${last4}`,
+        `ENC:BCA:5420${last4}88`,
+        `Keluarga ${e.name.split(' ')[0]}`,
+        `+62812-8800-${last4}`,
+        `${slug}@nusaqsr.id`,
+        e.id
+      );
+
+      insContract.run(
+        `CTR-2026-${e.code}`,
+        e.id,
+        contractType,
+        '2026-01-15',
+        contractType === 'PKWTT' ? null : '2027-01-14',
+        e.base_salary_idr,
+        Math.round(e.base_salary_idr * 0.08),
+        empType === 'PART_TIME' ? 24 : 40,
+        `${contractType} employment agreement synchronized with Compensation Master`
+      );
+
+      insAssign.run(e.id, e.outlet_id, e.role_title, '2026-01-15', e.base_salary_idr, e.base_salary_idr);
+    });
+
+    // Update HQ department head pointer if first manager exists
+    if (emps[0]) {
+      db.prepare(`UPDATE departments SET head_employee_id = ? WHERE id = ?`).run(emps[0].id, dOps);
+    }
+
+    // 5. Attendance Devices (Explicitly UNCONFIGURED / DISCONNECTED until tested!)
+    const insDev = db.prepare(`
+      INSERT OR IGNORE INTO attendance_devices (device_code, device_name, device_type, outlet_id, endpoint_url, connection_status, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    outlets.slice(0, 3).forEach((o, idx) => {
+      insDev.run(
+        `DEV-BIO-${o.code}`,
+        `${o.name} Biometric Fingerprint Terminal`,
+        idx === 0 ? 'BIOMETRIC_FINGERPRINT' : 'FACE_TERMINAL',
+        o.id,
+        '',
+        'UNCONFIGURED',
+        'Endpoint not yet configured; test connection explicitly before enabling automatic punch sync.'
+      );
+    });
+
+    // 6. Shift Schedules, Shift Assignments, Attendance Logs, Corrections, Leave & Overtime
+    const today = '2026-12-09';
+    const insSched = db.prepare(`
+      INSERT INTO shift_schedules (schedule_code, outlet_id, period_type, start_date, end_date, min_morning_staff, min_afternoon_staff, min_night_staff, max_weekly_hours, status, generated_from_forecast, created_by)
+      VALUES (?, ?, 'WEEKLY', '2026-12-07', '2026-12-13', 2, 2, 1, 40, 'PUBLISHED', 1, 'Raka Pratama')
+    `);
+    const insShiftAssign = db.prepare(`
+      INSERT INTO shift_assignments (schedule_id, outlet_id, employee_id, shift_date, shift_type, start_time, end_time, scheduled_hours, hourly_rate_idr, status, compliance_warning, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'SCHEDULED', ?, ?)
+    `);
+    const insAtt = db.prepare(`
+      INSERT INTO attendance_records (attendance_code, employee_id, outlet_id, shift_assignment_id, attendance_date, clock_in_at, clock_out_at, scheduled_start, scheduled_end, break_minutes, worked_minutes, late_minutes, early_leave_minutes, overtime_minutes, status, source_device, notes, approved_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MOBILE_ESS', ?, ?)
+    `);
+
+    const schedByOutlet = new Map<number, number>();
+    outlets.slice(0, 3).forEach((o) => {
+      const sid = Number(insSched.run(`SCH-2026W50-${o.code}`, o.id).lastInsertRowid);
+      schedByOutlet.set(o.id, sid);
+    });
+
+    const dates = ['2026-12-07', '2026-12-08', '2026-12-09'];
+    let attSeq = 1;
+    let firstAttIdForCorr: { attId: number; empId: number; empName: string } | null = null;
+    emps.filter((e) => outlets.slice(0, 3).some((o) => o.id === e.outlet_id)).forEach((e, idx) => {
+      const schedId = schedByOutlet.get(e.outlet_id) ?? null;
+      const shiftType = idx % 3 === 0 ? 'MORNING' : idx % 3 === 1 ? 'AFTERNOON' : 'NIGHT';
+      const [sTime, eTime] = shiftType === 'MORNING' ? ['08:00', '16:00'] : shiftType === 'AFTERNOON' ? ['13:00', '21:00'] : ['15:00', '23:00'];
+      const hrRate = Math.round(e.base_salary_idr / 173);
+
+      dates.forEach((d, dIdx) => {
+        const saId = Number(
+          insShiftAssign.run(schedId, e.outlet_id, e.id, d, shiftType, sTime, eTime, 8, hrRate, '', `${shiftType} planned shift`).lastInsertRowid
+        );
+        const isLate = idx % 6 === 2 && dIdx === 1;
+        const isAbsent = idx % 11 === 9 && dIdx === 2;
+        const hasOt = idx % 4 === 1 && dIdx === 0;
+        const status = isAbsent ? 'ABSENT' : isLate ? 'LATE' : 'PRESENT';
+        const lateMin = isLate ? 18 : 0;
+        const otMin = hasOt ? 90 : 0;
+        const workedMin = isAbsent ? 0 : 480 - lateMin + otMin;
+        const attId = Number(
+          insAtt.run(
+            `ATT-202612-${String(attSeq++).padStart(4, '0')}`,
+            e.id,
+            e.outlet_id,
+            saId,
+            d,
+            isAbsent ? null : `${d} ${sTime.slice(0, 2)}:${isLate ? '18' : '00'}:00`,
+            isAbsent ? null : `${d} ${eTime}:00`,
+            sTime,
+            eTime,
+            60,
+            workedMin,
+            lateMin,
+            0,
+            otMin,
+            status,
+            isLate ? 'Traffic delay reported at morning check-in' : isAbsent ? 'Unexcused absence pending verification' : 'Shift verified',
+            isAbsent ? '' : 'Outlet Manager'
+          ).lastInsertRowid
+        );
+        if (!firstAttIdForCorr && isLate) {
+          firstAttIdForCorr = { attId, empId: e.id, empName: e.name };
+        }
+      });
+    });
+
+    const pickedCorr = firstAttIdForCorr as { attId: number; empId: number; empName: string } | null;
+    if (pickedCorr) {
+      db.prepare(`
+        INSERT INTO attendance_corrections (correction_code, attendance_id, employee_id, requested_clock_in, requested_clock_out, requested_status, reason, status, requested_by)
+        VALUES ('COR-202612-001', ?, ?, '2026-12-08 15:00:00', '2026-12-08 23:00:00', 'PRESENT', 'Biometric queue caused 18-minute punch delay; arrived on floor at 15:00.', 'PENDING', ?)
+      `).run(pickedCorr.attId, pickedCorr.empId, pickedCorr.empName);
+    }
+
+    // Leave & Overtime Seed
+    if (emps.length >= 4) {
+      db.prepare(`
+        INSERT INTO leave_requests (leave_code, employee_id, outlet_id, leave_type, start_date, end_date, total_days, reason, status, conflict_count, requested_by, approved_by, decided_at)
+        VALUES ('LV-202612-001', ?, ?, 'ANNUAL', '2026-12-18', '2026-12-19', 2, 'Family year-end travel', 'APPROVED', 0, ?, 'Hendra Wijaya', datetime('now'))
+      `).run(emps[2].id, emps[2].outlet_id, emps[2].name);
+      db.prepare(`
+        INSERT INTO leave_requests (leave_code, employee_id, outlet_id, leave_type, start_date, end_date, total_days, reason, status, conflict_count, requested_by)
+        VALUES ('LV-202612-002', ?, ?, 'SICK', '2026-12-11', '2026-12-11', 1, 'Medical dental appointment', 'PENDING', 1, ?)
+      `).run(emps[3].id, emps[3].outlet_id, emps[3].name);
+
+      const otPay1 = Math.round((emps[1].base_salary_idr / 173) * (1.5 + 2.0 * 0.5));
+      db.prepare(`
+        INSERT INTO overtime_records (overtime_code, employee_id, outlet_id, overtime_date, hours, rate_multiplier, calculated_pay_idr, reason, status, requested_by, approved_by, decided_at)
+        VALUES ('OT-202612-001', ?, ?, ?, 1.5, 1.67, ?, 'Weekend lunch rush & grill deep-clean coverage', 'APPROVED', ?, 'Raka Pratama', datetime('now'))
+      `).run(emps[1].id, emps[1].outlet_id, '2026-12-07', otPay1, emps[1].name);
+      const otPay2 = Math.round((emps[4].base_salary_idr / 173) * (1.5 + 2.0));
+      db.prepare(`
+        INSERT INTO overtime_records (overtime_code, employee_id, outlet_id, overtime_date, hours, rate_multiplier, calculated_pay_idr, reason, status, requested_by)
+        VALUES ('OT-202612-002', ?, ?, ?, 2.0, 1.75, ?, 'Catering corporate 80-box prep extension', 'PENDING', ?)
+      `).run(emps[4].id, emps[4].outlet_id, today, otPay2, emps[4].name);
+    }
+
+    // 7. Training & Performance Reviews
+    const insTrain = db.prepare(`
+      INSERT INTO training_records (training_code, employee_id, program_name, category, provider, training_date, expiry_date, hours, score, certification_no, competency_level, attendance_status, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED', ?)
+    `);
+    emps.slice(0, 8).forEach((e, idx) => {
+      const cat = idx % 3 === 0 ? 'HYGIENE_HACCP' : idx % 3 === 1 ? 'POS_SYSTEM' : 'FOOD_SAFETY';
+      const prog = cat === 'HYGIENE_HACCP' ? 'QSR Food Hygiene & HACCP Level 2' : cat === 'POS_SYSTEM' ? 'FEEF POS & Cash Settlement Mastery' : 'Flame-Grill Temp & Cold Chain Safety';
+      const exp = idx === 2 ? '2026-12-28' : '2027-11-30';
+      const st = idx === 2 ? 'EXPIRING_SOON' : 'ACTIVE';
+      insTrain.run(`TRN-2026-${String(idx + 1).padStart(3, '0')}`, e.id, prog, cat, 'NusaQSR Academy', '2026-06-15', exp, 8, 86 + (idx % 12), `CERT-NQ-${202600 + idx}`, idx < 3 ? 'EXPERT' : 'PROFICIENT', st);
+    });
+
+    const insPerf = db.prepare(`
+      INSERT INTO performance_reviews (review_code, employee_id, outlet_id, reviewer_name, review_period, kpi_metrics_json, kpi_score, competency_score, attendance_score, overall_rating, review_outcome, pip_required, pip_plan, promotion_recommended, notes, status)
+      VALUES (?, ?, ?, ?, '2026-H2', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'FINALIZED')
+    `);
+    emps.slice(0, 8).forEach((e, idx) => {
+      const kpi = idx === 5 ? 69 : 84 + (idx % 14);
+      const comp = idx === 5 ? 72 : 85 + (idx % 12);
+      const att = idx === 5 ? 80 : 96;
+      const overall = Number((kpi * 0.5 + comp * 0.3 + att * 0.2).toFixed(1));
+      const outcome = overall >= 90 ? 'EXCEEDS' : overall >= 78 ? 'MEETS' : overall >= 72 ? 'NEEDS_IMPROVEMENT' : 'PIP';
+      insPerf.run(
+        `PRV-2026H2-${String(idx + 1).padStart(3, '0')}`,
+        e.id,
+        e.outlet_id,
+        'Raka Pratama',
+        JSON.stringify([
+          { kpi: 'Operational Throughput / SLA', weightPct: 50, score: kpi },
+          { kpi: 'Standard Recipe & SOP Compliance', weightPct: 30, score: comp },
+          { kpi: 'Schedule & Attendance Adherence', weightPct: 20, score: att },
+        ]),
+        kpi,
+        comp,
+        att,
+        overall,
+        outcome,
+        outcome === 'PIP' ? 1 : 0,
+        outcome === 'PIP' ? '30-day station speed & morning punctuality coaching plan with bi-weekly supervisor check-in.' : '',
+        overall >= 92 ? 1 : 0,
+        'Deterministic weighted KPI + competency + attendance scorecard (transparent formula).'
+      );
+    });
+
+    // 8. Seed Initial Reproducible Payroll Period (2026-12 CALCULATED) with Payslips
+    const ppId = Number(
+      db.prepare(`
+        INSERT INTO payroll_periods (period_ym, period_name, start_date, end_date, status, rule_version, calculation_version, employee_count, calculated_by, calculated_at)
+        VALUES ('2026-12', 'December 2026 Monthly Payroll', '2026-12-01', '2026-12-31', 'CALCULATED', 'IDN-2026.1', 1, ?, 'Budi Hartono', datetime('now'))
+      `).run(emps.filter((x) => x.status === 'ACTIVE').length).lastInsertRowid
+    );
+
+    const insPayRec = db.prepare(`
+      INSERT INTO payroll_records (
+        payroll_period_id, employee_id, outlet_id, calc_version, attendance_days, late_count, absent_days, overtime_hours,
+        base_salary_idr, fixed_allowance_idr, variable_allowance_idr, overtime_pay_idr, incentive_idr, gross_pay_idr,
+        bpjs_kes_emp_idr, bpjs_jht_emp_idr, bpjs_jp_emp_idr, attendance_deduction_idr, other_deduction_idr,
+        pph21_ter_rate_pct, pph21_idr, total_employee_deductions_idr, net_pay_idr,
+        bpjs_kes_empr_idr, bpjs_jkk_empr_idr, bpjs_jkm_empr_idr, bpjs_jht_empr_idr, bpjs_jp_empr_idr,
+        total_employer_contrib_idr, total_employer_cost_idr, breakdown_json
+      ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const insSlip = db.prepare(`
+      INSERT INTO payslips (payslip_number, payroll_record_id, payroll_period_id, employee_id, period_ym, access_token_hash, status)
+      VALUES (?, ?, ?, ?, '2026-12', ?, 'ISSUED')
+    `);
+
+    let sumGross = 0;
+    let sumEmpDed = 0;
+    let sumEmpr = 0;
+    let sumTax = 0;
+    let sumNet = 0;
+
+    emps.filter((x) => x.status === 'ACTIVE').forEach((e, idx) => {
+      const base = Math.round(e.base_salary_idr);
+      const fixedAllow = Math.round(base * 0.08);
+      const varAllow = 250000;
+      const otHrs = idx === 1 ? 1.5 : 0;
+      const otPay = otHrs > 0 ? Math.round((base / 173) * 1.5 * otHrs) : 0;
+      const incentive = idx % 5 === 0 ? 350000 : 0;
+      const gross = base + fixedAllow + varAllow + otPay + incentive;
+
+      const kesCap = Math.min(base, 12000000);
+      const jpCap = Math.min(base, 10042300);
+      const bpjsKesEmp = Math.round(kesCap * 0.01);
+      const bpjsJhtEmp = Math.round(base * 0.02);
+      const bpjsJpEmp = Math.round(jpCap * 0.01);
+      const terRate = gross <= 5400000 ? 0 : gross <= 6300000 ? 0.5 : gross <= 7500000 ? 1.25 : gross <= 9650000 ? 1.75 : 2.5;
+      const pph21 = Math.round(gross * (terRate / 100));
+      const totalEmpDed = bpjsKesEmp + bpjsJhtEmp + bpjsJpEmp + pph21;
+      const net = gross - totalEmpDed;
+
+      const bpjsKesEmpr = Math.round(kesCap * 0.04);
+      const bpjsJkkEmpr = Math.round(base * 0.0124);
+      const bpjsJkmEmpr = Math.round(base * 0.003);
+      const bpjsJhtEmpr = Math.round(base * 0.037);
+      const bpjsJpEmpr = Math.round(jpCap * 0.02);
+      const totalEmpr = bpjsKesEmpr + bpjsJkkEmpr + bpjsJkmEmpr + bpjsJhtEmpr + bpjsJpEmpr;
+      const totalCost = gross + totalEmpr;
+
+      const prId = Number(
+        insPayRec.run(
+          ppId, e.id, e.outlet_id, 22, idx % 6 === 2 ? 1 : 0, 0, otHrs,
+          base, fixedAllow, varAllow, otPay, incentive, gross,
+          bpjsKesEmp, bpjsJhtEmp, bpjsJpEmp, 0,
+          terRate, pph21, totalEmpDed, net,
+          bpjsKesEmpr, bpjsJkkEmpr, bpjsJkmEmpr, bpjsJhtEmpr, bpjsJpEmpr,
+          totalEmpr, totalCost,
+          JSON.stringify({ ruleVersion: 'IDN-2026.1', ptkpStatus: ptkpPool[idx % ptkpPool.length], formula: 'PMK 168/2023 TER + BPJS' })
+        ).lastInsertRowid
+      );
+      insSlip.run(`SLP-202612-${e.code}`, prId, ppId, e.id, `HASH-${e.code}-202612`);
+
+      sumGross += gross;
+      sumEmpDed += totalEmpDed;
+      sumEmpr += totalEmpr;
+      sumTax += pph21;
+      sumNet += net;
+    });
+
+    db.prepare(`
+      UPDATE payroll_periods
+      SET total_gross_idr = ?, total_employee_deductions_idr = ?, total_employer_contributions_idr = ?, total_pph21_idr = ?, total_net_pay_idr = ?
+      WHERE id = ?
+    `).run(sumGross, sumEmpDed, sumEmpr, sumTax, sumNet, ppId);
+  });
+  tx();
+}
+
+function normalizePhoneStatic(raw: string): string {
+  const digits = String(raw || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  return digits;
+}
+
+export function seedCrmLoyaltyIfPopulated(): void {
+  const tx = db.transaction(() => {
+    // 1. Membership Tiers (Configurable)
+    const insTier = db.prepare(`
+      INSERT OR IGNORE INTO membership_tiers (tier_code, tier_name, rank_order, min_annual_spend_idr, min_annual_visits, points_multiplier, member_discount_pct, birthday_bonus_points, grace_period_days, perks_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 365, ?)
+    `);
+    insTier.run('BRONZE', 'NusaMember Bronze', 1, 0, 0, 1.0, 2.0, 25, JSON.stringify(['1 pt per IDR 10,000 net spend', 'Birthday bonus 25 pts']));
+    insTier.run('SILVER', 'NusaMember Silver', 2, 750000, 5, 1.25, 5.0, 50, JSON.stringify(['1.25x points earning', '5% Member Day discount', 'Birthday bonus 50 pts']));
+    insTier.run('GOLD', 'NusaMember Gold', 3, 2500000, 15, 1.5, 10.0, 120, JSON.stringify(['1.5x points earning', '10% Member VIP discount', 'Priority birthday reward']));
+    insTier.run('CORPORATE', 'Corporate Pantry Partner', 4, 10000000, 10, 1.75, 12.0, 250, JSON.stringify(['1.75x points earning', '12% B2B catering privilege', 'Dedicated account desk']));
+
+    // 2. Configurable RFM Segments (7 standard CRM segments)
+    const insSeg = db.prepare(`
+      INSERT OR IGNORE INTO customer_segments (segment_code, segment_name, description, recency_min, recency_max, frequency_min, frequency_max, monetary_min, monetary_max, priority_order, auto_action)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insSeg.run('CHAMPIONS', 'Champions', 'Bought recently, order frequently, and spend the highest', 4, 5, 4, 5, 4, 5, 1, 'VIP early menu access & referral bonus invite');
+    insSeg.run('LOYAL_CUSTOMERS', 'Loyal Customers', 'Consistent repeat patrons responsive to loyalty rewards', 3, 5, 3, 5, 3, 5, 2, 'Tier upgrade nudge & combo bundle upsell');
+    insSeg.run('POTENTIAL_LOYALISTS', 'Potential Loyalists', 'Recent customers with growing visit frequency', 3, 5, 2, 4, 2, 4, 3, 'Double-points weekend campaign');
+    insSeg.run('NEW_CUSTOMERS', 'New Customers', 'Recently acquired first- or second-time guests', 4, 5, 1, 2, 1, 3, 4, 'Welcome voucher follow-up');
+    insSeg.run('AT_RISK', 'At Risk', 'Previously frequent spenders who have not visited recently', 1, 2, 3, 5, 3, 5, 5, 'Win-back fixed discount voucher');
+    insSeg.run('CANNOT_LOSE', 'Cannot Lose Them', 'High-value champions whose recency dropped sharply', 1, 2, 4, 5, 4, 5, 6, 'Personal manager outreach & VIP voucher');
+    insSeg.run('HIBERNATING', 'Hibernating', 'Low recency, low frequency, and minimal recent spend', 1, 2, 1, 2, 1, 2, 7, 'Low-cost reactivation seasonal offer');
+
+    // 3. Configurable Communication Providers (Never assume live until tested!)
+    const insProv = db.prepare(`
+      INSERT OR IGNORE INTO crm_comm_providers (provider_code, provider_name, channel, endpoint_url, connection_status, notes)
+      VALUES (?, ?, ?, ?, 'UNCONFIGURED', ?)
+    `);
+    insProv.run('WA_GATEWAY', 'WhatsApp Business Cloud API', 'WHATSAPP', '', 'Not yet verified; run endpoint test before live dispatch.');
+    insProv.run('EMAIL_SMTP', 'Transactional & Campaign SMTP Relay', 'EMAIL', '', 'Not yet verified; run endpoint test before live dispatch.');
+    insProv.run('SMS_MASKING', 'Indonesian Masking SMS Gateway', 'SMS', '', 'Not yet verified; run endpoint test before live dispatch.');
+
+    const outletCount = (db.prepare(`SELECT COUNT(*) as c FROM outlets`).get() as { c: number }).c;
+    if (outletCount === 0) return;
+
+    db.prepare(
+      `UPDATE promotion_campaigns SET promo_code = 'WELCOME10'
+       WHERE promo_code = 'PROMO'
+         AND NOT EXISTS (SELECT 1 FROM promotion_campaigns WHERE promo_code = 'WELCOME10')`
+    ).run();
+
+    const existingAccounts = (db.prepare(`SELECT COUNT(*) as c FROM loyalty_accounts`).get() as { c: number }).c;
+    if (existingAccounts > 0) return;
+
+    const outlets = db.prepare(`SELECT id, code FROM outlets ORDER BY id ASC`).all() as Array<{ id: number; code: string }>;
+    const o1 = outlets[0].id;
+    const o2 = outlets[1]?.id ?? o1;
+    const o3 = outlets[2]?.id ?? o1;
+
+    // 4. Add additional Indonesian QSR customers so RFM covers all lifecycle cohorts
+    const extraCusts: Array<[string, string, string, string, string, number, number, number, string, string, number, number, string]> = [
+      ['CUST-003', 'Rina Hartati', '+628157788990', 'rina.hartati@mail.id', 'GOLD', 310, 2680000, 14, '1994-12-18', 'INSTAGRAM', 28000, o2, '2026-12-06 13:15:00'],
+      ['CUST-004', 'Dimas Nugroho', '+628176655443', 'dimas.nugroho@mail.id', 'SILVER', 95, 890000, 6, '1991-06-22', 'REFERRAL', 15000, o1, '2026-11-28 19:20:00'],
+      ['CUST-005', 'Siti Rahayu', '+628191122334', 'siti.rahayu@mail.id', 'BRONZE', 45, 295000, 2, '1998-03-11', 'QR_TABLE', 12000, o1, '2026-12-08 12:30:00'],
+      ['CUST-006', 'Bagus Setiawan', '+628114455667', 'bagus.setiawan@mail.id', 'GOLD', 140, 3150000, 16, '1988-08-09', 'DELIVERY_APP', 42000, o3, '2026-09-10 18:45:00'],
+      ['CUST-007', 'Dewi Anggraini', '+628123344556', 'dewi.anggraini@mail.id', 'BRONZE', 20, 145000, 1, '1996-12-10', 'WALK_IN', 25000, o2, '2026-08-14 14:00:00'],
+    ];
+    const insCustExtra = db.prepare(`
+      INSERT OR IGNORE INTO customers (customer_code, name, phone, email, tier, loyalty_points, total_spend_idr, visits_count, birth_date, acquisition_channel, acquisition_cost_idr, preferred_outlet_id, last_order_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const c of extraCusts) insCustExtra.run(...c);
+
+    // Enrich all customers with normalized identifiers, referral codes, historical contribution & loyalty accounts
+    const allCusts = db.prepare(`SELECT * FROM customers ORDER BY id ASC`).all() as Array<{
+      id: number;
+      customer_code: string;
+      name: string;
+      phone: string;
+      email: string;
+      tier: string;
+      loyalty_points: number;
+      total_spend_idr: number;
+      visits_count: number;
+      preferred_outlet_id: number | null;
+      last_order_at: string;
+      referral_code: string;
+    }>;
+
+    const updCustMeta = db.prepare(`
+      UPDATE customers
+      SET phone_normalized = ?, email_normalized = ?, referral_code = ?, preferred_outlet_id = COALESCE(preferred_outlet_id, ?),
+          last_order_at = CASE WHEN last_order_at = '' THEN ? ELSE last_order_at END,
+          historical_contribution_idr = ?
+      WHERE id = ?
+    `);
+    const insIdent = db.prepare(`
+      INSERT OR IGNORE INTO customer_identifiers (customer_id, identifier_type, identifier_raw, identifier_normalized, verified, is_primary)
+      VALUES (?, ?, ?, ?, 1, ?)
+    `);
+    const insCons = db.prepare(`
+      INSERT OR IGNORE INTO customer_consents (customer_id, channel, consent_status, legal_basis, source, granted_at, updated_by)
+      VALUES (?, ?, ?, 'EXPLICIT_CONSENT', 'POS_MEMBERSHIP', datetime('now'), 'CRM Baseline')
+    `);
+    const insAcc = db.prepare(`
+      INSERT INTO loyalty_accounts (customer_id, account_number, tier_code, points_balance, lifetime_points_earned, lifetime_points_redeemed, points_expiring_next_30d, expiry_policy_days)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 365)
+    `);
+    const insLoyTx = db.prepare(`
+      INSERT INTO loyalty_transactions (tx_code, loyalty_account_id, customer_id, tx_type, points_delta, balance_after, reference_type, reference_id, idempotency_key, expiry_date, reason, created_by)
+      VALUES (?, ?, ?, ?, ?, ?, 'BASELINE', ?, ?, '2027-12-31', ?, 'CRM Baseline')
+    `);
+
+    allCusts.forEach((c, idx) => {
+      const normPhone = normalizePhoneStatic(c.phone);
+      const normEmail = String(c.email || '').trim().toLowerCase();
+      const refCode = c.referral_code || `REF-${c.customer_code}`;
+      const histContrib = Math.round(c.total_spend_idr * 0.58);
+      const fallbackLastOrder = idx === 0 ? '2026-12-09 12:15:00' : idx === 1 ? '2026-12-07 18:10:00' : '2026-12-05 14:20:00';
+      updCustMeta.run(normPhone, normEmail, refCode, o1, fallbackLastOrder, histContrib, c.id);
+
+      if (normPhone) insIdent.run(c.id, 'PHONE', c.phone, normPhone, 1);
+      if (normEmail) insIdent.run(c.id, 'EMAIL', c.email, normEmail, 0);
+      insIdent.run(c.id, 'MEMBER_CARD', c.customer_code, c.customer_code.toUpperCase(), 0);
+
+      // Consent preferences (some opted-out for realistic compliance testing!)
+      insCons.run(c.id, 'DATA_PROCESSING', 'OPT_IN');
+      insCons.run(c.id, 'WHATSAPP', idx % 4 === 3 ? 'OPT_OUT' : 'OPT_IN');
+      insCons.run(c.id, 'EMAIL', idx % 3 === 2 ? 'OPT_OUT' : 'OPT_IN');
+      insCons.run(c.id, 'SMS', idx % 2 === 0 ? 'OPT_IN' : 'OPT_OUT');
+      insCons.run(c.id, 'PROMOTIONS', idx === 5 ? 'OPT_OUT' : 'OPT_IN');
+
+      const accNum = `LOY-${String(100000 + c.id)}`;
+      const redeemedSeed = idx === 0 ? 120 : idx === 1 ? 50 : 0;
+      const earnedSeed = c.loyalty_points + redeemedSeed;
+      const accId = Number(
+        insAcc.run(c.id, accNum, c.tier, c.loyalty_points, earnedSeed, redeemedSeed, Math.round(c.loyalty_points * 0.15)).lastInsertRowid
+      );
+      if (earnedSeed > 0) {
+        insLoyTx.run(`LTX-INIT-${c.id}`, accId, c.id, 'EARN', earnedSeed, earnedSeed, c.customer_code, `seed-earn-${c.id}`, 'Historical loyalty points opening balance');
+      }
+      if (redeemedSeed > 0) {
+        insLoyTx.run(`LTX-REDM-${c.id}`, accId, c.id, 'REDEEM', -redeemedSeed, c.loyalty_points, `RDM-${c.id}`, `seed-redeem-${c.id}`, 'Redeemed menu voucher reward');
+      }
+    });
+
+    // 5. Reward Catalog & Sample Redemption
+    const prod1 = (db.prepare(`SELECT id FROM products WHERE sku = 'SKU-01' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+    const prod5 = (db.prepare(`SELECT id FROM products WHERE sku = 'SKU-05' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+    const prod6 = (db.prepare(`SELECT id FROM products WHERE sku = 'SKU-06' LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+
+    const insReward = db.prepare(`
+      INSERT OR IGNORE INTO reward_catalog (reward_code, reward_name, category, product_id, points_required, monetary_value_idr, min_tier_code, stock_remaining, valid_days)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const rw1 = Number(insReward.run('RWD-LATTE', 'Free Iced Pandan Palm Sugar Latte', 'MENU_ITEM', prod5, 80, 24000, 'BRONZE', 250, 30).lastInsertRowid);
+    insReward.run('RWD-FRIES', 'Free Crispy Rempah Fries', 'MENU_ITEM', prod6, 70, 21000, 'BRONZE', 250, 30);
+    insReward.run('RWD-BOWL', 'Free Flame-Grilled Chicken Sambal Bowl', 'MENU_ITEM', prod1, 160, 49000, 'SILVER', 150, 30);
+    insReward.run('RWD-VCH50', 'IDR 50,000 VIP Dining Voucher', 'VOUCHER', null, 180, 50000, 'GOLD', 100, 60);
+    insReward.run('RWD-BDAY', 'Birthday Special Treat + Double Points', 'BIRTHDAY', prod5, 25, 24000, 'BRONZE', 500, 14);
+
+    // 6. Promotion Campaigns & Rules (Linked with existing commercial promotions!)
+    const basePromos = db.prepare(`SELECT id, name, promo_code, discount_pct, min_spend_idr FROM promotions ORDER BY id ASC`).all() as Array<{
+      id: number;
+      name: string;
+      promo_code: string;
+      discount_pct: number;
+      min_spend_idr: number;
+    }>;
+    const insCamp = db.prepare(`
+      INSERT OR IGNORE INTO promotion_campaigns (promo_code, campaign_name, promo_type, discount_value, max_discount_idr, min_purchase_idr, outlet_id, channel_code, member_only, allowed_tiers_json, product_ids_json, stackable, stack_priority, usage_limit_total, usage_limit_per_customer, used_count, valid_from, valid_until, valid_hours_start, valid_hours_end, approval_status, approved_by, linked_promotion_id, active, created_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '2026-01-01', '2026-12-31', ?, ?, 'APPROVED', 'Hendra Wijaya', ?, 1, 'Commercial Lead')
+    `);
+    const firstPromoCode =
+      basePromos[0]?.promo_code && basePromos[0].promo_code !== 'PROMO' ? basePromos[0].promo_code : 'WELCOME10';
+    const cWelcomeId = Number(
+      insCamp.run(
+        firstPromoCode,
+        basePromos[0]?.name || 'New Member Welcome 10%',
+        'PERCENTAGE',
+        basePromos[0]?.discount_pct || 10,
+        35000,
+        basePromos[0]?.min_spend_idr || 50000,
+        null,
+        'ALL',
+        0,
+        JSON.stringify(['BRONZE', 'SILVER', 'GOLD', 'CORPORATE']),
+        JSON.stringify([]),
+        1,
+        1,
+        1000,
+        3,
+        12,
+        '00:00',
+        '23:59',
+        basePromos[0]?.id ?? null
+      ).lastInsertRowid
+    );
+    const cVipId = Number(
+      insCamp.run(
+        'GOLD15K',
+        'Gold & Corporate Member Fixed IDR 15,000 Off',
+        'FIXED',
+        15000,
+        15000,
+        80000,
+        null,
+        'ALL',
+        1,
+        JSON.stringify(['GOLD', 'CORPORATE']),
+        JSON.stringify([]),
+        1,
+        2,
+        500,
+        5,
+        8,
+        '00:00',
+        '23:59',
+        basePromos[1]?.id ?? null
+      ).lastInsertRowid
+    );
+    insCamp.run(
+      'LUNCHBOGO',
+      'Happy Hour 11:00–15:00 Pandan Latte BOGO',
+      'BOGO',
+      100,
+      24000,
+      45000,
+      o1,
+      'DINE_IN',
+      0,
+      JSON.stringify([]),
+      JSON.stringify(prod5 ? [prod5] : []),
+      0,
+      3,
+      300,
+      2,
+      19,
+      '11:00',
+      '15:00',
+      null
+    );
+    insCamp.run(
+      'COMBOSAVE20',
+      'Signature Bowl + Drink Bundle Deal',
+      'BUNDLE',
+      20000,
+      20000,
+      90000,
+      null,
+      'ALL',
+      0,
+      JSON.stringify([]),
+      JSON.stringify(prod1 ? [prod1] : []),
+      0,
+      4,
+      400,
+      4,
+      14,
+      '00:00',
+      '23:59',
+      null
+    );
+
+    if (cWelcomeId > 0) {
+      db.prepare(`INSERT INTO promotion_rules (campaign_id, rule_type, rule_config_json, description) VALUES (?, 'MIN_SPEND', ?, 'Minimum basket IDR 50,000 after item discounts')`).run(cWelcomeId, JSON.stringify({ minSpendIdr: 50000 }));
+    }
+    if (cVipId > 0) {
+      db.prepare(`INSERT INTO promotion_rules (campaign_id, rule_type, rule_config_json, description) VALUES (?, 'MEMBER_TIER', ?, 'Restricted to GOLD and CORPORATE members; stackable with WELCOME10')`).run(cVipId, JSON.stringify({ tiers: ['GOLD', 'CORPORATE'] }));
+    }
+
+    // 7. Vouchers & Redemption
+    const firstCust = allCusts[0];
+    const secondCust = allCusts[1] ?? allCusts[0];
+    if (firstCust && rw1 > 0) {
+      const firstAcc = db.prepare(`SELECT id FROM loyalty_accounts WHERE customer_id = ?`).get(firstCust.id) as { id: number };
+      const rdmId = Number(
+        db.prepare(`
+          INSERT INTO reward_redemptions (redemption_code, customer_id, loyalty_account_id, reward_id, voucher_code, points_spent, status, expires_at)
+          VALUES ('RDM-202612-001', ?, ?, ?, 'VCH-RWD-GOLD01', 80, 'ISSUED', '2027-01-31')
+        `).run(firstCust.id, firstAcc.id, rw1).lastInsertRowid
+      );
+      db.prepare(`
+        INSERT OR IGNORE INTO crm_vouchers (voucher_code, campaign_id, customer_id, reward_redemption_id, voucher_type, discount_type, discount_value, min_purchase_idr, max_uses, uses_count, expires_at, status, issued_by)
+        VALUES ('VCH-RWD-GOLD01', NULL, ?, ?, 'REWARD', 'FIXED', 24000, 30000, 1, 0, '2027-01-31', 'ACTIVE', 'Loyalty Engine')
+      `).run(firstCust.id, rdmId);
+    }
+    if (secondCust) {
+      db.prepare(`
+        INSERT OR IGNORE INTO crm_vouchers (voucher_code, campaign_id, customer_id, voucher_type, discount_type, discount_value, min_purchase_idr, max_uses, uses_count, expires_at, status, issued_by)
+        VALUES ('VCH-BDAY-MAYA', ?, ?, 'BIRTHDAY', 'PERCENTAGE', 15, 40000, 1, 0, '2026-12-31', 'ACTIVE', 'Birthday Automation')
+      `).run(cWelcomeId || null, secondCust.id);
+      db.prepare(`
+        INSERT OR IGNORE INTO crm_vouchers (voucher_code, campaign_id, customer_id, voucher_type, discount_type, discount_value, min_purchase_idr, max_uses, uses_count, expires_at, status, issued_by)
+        VALUES ('VCH-RECOV-001', NULL, ?, 'SERVICE_RECOVERY', 'FIXED', 25000, 0, 1, 0, '2027-01-15', 'ACTIVE', 'Outlet Manager')
+      `).run(secondCust.id);
+    }
+
+    // 8. Customer Feedback & Complaints
+    const sampleOrder = db.prepare(`SELECT id FROM sales_orders ORDER BY id ASC LIMIT 1`).get() as { id: number } | undefined;
+    const insFb = db.prepare(`
+      INSERT OR IGNORE INTO customer_feedback (feedback_code, customer_id, order_id, outlet_id, rating, channel, category, comment, sentiment_label)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    if (firstCust) {
+      insFb.run('FBK-202612-001', firstCust.id, sampleOrder?.id ?? null, o1, 5, 'QR_RECEIPT', 'FOOD_QUALITY', 'Sambal matah smokey chicken bowl was hot and super crispy.', 'POSITIVE');
+      insFb.run('FBK-202612-002', firstCust.id, null, o1, 5, 'WHATSAPP', 'SERVICE', 'Cashier Sari applied my Gold promo seamlessly.', 'POSITIVE');
+    }
+    if (secondCust) {
+      insFb.run('FBK-202612-003', secondCust.id, null, o2, 3, 'DELIVERY_APP', 'SPEED', 'Wait time took 12 minutes during Friday lunch peak.', 'NEUTRAL');
+      insFb.run('FBK-202612-004', allCusts[3]?.id ?? secondCust.id, null, o1, 2, 'POS', 'ORDER_ACCURACY'.replace('ORDER_ACCURACY', 'FOOD_QUALITY'), 'Missing extra onsen egg add-on on takeaway bag.', 'NEGATIVE');
+
+      db.prepare(`
+        INSERT OR IGNORE INTO customer_complaints (complaint_code, customer_id, order_id, outlet_id, category, severity, subject, description, status, assigned_to, escalation_level, service_recovery_type, refund_request_idr, response_minutes, sla_target_minutes, resolution_notes)
+        VALUES ('CMP-202612-001', ?, ?, ?, 'ORDER_ACCURACY', 'MEDIUM', 'Missing Onsen Egg Add-on on Takeaway Order', 'Customer reported add-on egg missing from sealed takeaway bag.', 'RESOLVED', 'Raka Pratama', 1, 'VOUCHER', 0, 18, 60, 'Issued IDR 25,000 service recovery voucher VCH-RECOV-001.')
+      `).run(secondCust.id, sampleOrder?.id ?? null, o1);
+
+      db.prepare(`
+        INSERT OR IGNORE INTO customer_complaints (complaint_code, customer_id, order_id, outlet_id, category, severity, subject, description, status, assigned_to, escalation_level, service_recovery_type, refund_request_idr, response_minutes, sla_target_minutes)
+        VALUES ('CMP-202612-002', ?, NULL, ?, 'WAIT_TIME', 'HIGH', 'Peak Lunch Order Delay > 15 Minutes', 'Takeaway order exceeded target prep SLA during lunch rush.', 'OPEN', 'Outlet Manager', 2, 'NONE', 24000, 0, 60)
+      `).run(allCusts[3]?.id ?? secondCust.id, o2);
+    }
+
+    // 9. Initial Marketing Event Attribution Record
+    const segChamp = db.prepare(`SELECT id FROM customer_segments WHERE segment_code = 'CHAMPIONS' LIMIT 1`).get() as { id: number } | undefined;
+    db.prepare(`
+      INSERT OR IGNORE INTO marketing_events (event_code, campaign_id, segment_id, channel, provider_code, audience_count, consented_count, skipped_opt_out_count, sent_count, converted_count, attributed_revenue_idr, status, scheduled_for, dispatched_at, message_template, created_by)
+      VALUES ('MKT-202612-001', ?, ?, 'WHATSAPP', 'WA_GATEWAY', 6, 5, 1, 5, 3, 645000, 'DISPATCHED', '2026-12-05 10:00:00', '2026-12-05 10:05:00', 'Hi {{name}}, enjoy VIP promo {{promo_code}} at NusaQSR!', 'Nadya Putri')
+    `).run(cVipId || null, segChamp?.id ?? null);
+  });
+  tx();
+}
+
+export function seedBiAnalyticsIfPopulated(): void {
+  const outletCount = (db.prepare(`SELECT COUNT(*) as c FROM outlets`).get() as { c: number }).c;
+  const defCount = (db.prepare(`SELECT COUNT(*) as c FROM metric_definitions`).get() as { c: number }).c;
+  if (outletCount === 0 || defCount > 0) return;
+
+  const tx = db.transaction(() => {
+    // 1. Menu Engineering default configurable thresholds
+    db.prepare(`
+      INSERT OR IGNORE INTO menu_engineering_config (id, popularity_threshold_pct, margin_basis, include_modifiers, updated_by)
+      VALUES (1, 70.0, 'CONTRIBUTION_MARGIN_IDR', 1, 'Nadya Putri')
+    `).run();
+
+    // 2. Centralized Analytical Metric Definitions
+    const insDef = db.prepare(`
+      INSERT OR IGNORE INTO metric_definitions (metric_code, metric_name, category, unit, formula_spec, source_module, data_scope_default, owner_role)
+      VALUES (?, ?, ?, ?, ?, ?, 'ACTUAL_ONLY', ?)
+    `);
+    const defs: Array<[string, string, string, string, string, string, string]> = [
+      ['NET_REVENUE_IDR', 'Net Food & Beverage Revenue', 'REVENUE', 'IDR', 'SUM(net_sales_idr) from PAID sales_orders + COMPLETED pos_transactions (excluding synthetic unless labeled)', 'MOD-03/04B POS', 'FINANCE'],
+      ['GROSS_AOV_IDR', 'Average Order Value (Net)', 'REVENUE', 'IDR / Order', 'Net Revenue / Verified Paid Order Count', 'MOD-04B POS', 'MANAGEMENT'],
+      ['FOOD_COST_PCT', 'Actual Food Cost Ratio', 'COST', '% Net Sales', '(Production & POS Ingredient Consumption + Waste) / Net Sales * 100', 'MOD-04C/05 Inventory', 'OUTLET_MANAGER'],
+      ['LABOR_COST_PCT', 'Store Labor Cost Ratio', 'COST', '% Net Sales', 'Total Employer Payroll Cost / Net Revenue * 100', 'MOD-04D HRIS', 'FINANCE'],
+      ['PRIME_COST_PCT', 'QSR Prime Cost Ratio', 'COST', '% Net Sales', 'Food Cost % + Store Labor Cost %', 'MOD-05/04D/07B', 'MANAGEMENT'],
+      ['WASTE_RATE_PCT', 'Inventory Spoilage & Waste %', 'INVENTORY', '% COGS', 'Total Waste Valuation / Theoretical COGS * 100', 'MOD-05 Inventory', 'OUTLET_MANAGER'],
+      ['EBITDA_MARGIN_PCT', 'Consolidated EBITDA Margin', 'PROFITABILITY', '% Net Sales', '(Net Revenue - COGS - Store Opex - HQ Opex) / Net Revenue * 100', 'MOD-07B/08 Finance', 'FINANCE'],
+      ['PPV_VARIANCE_IDR', 'Purchase Price Variance (PPV)', 'PROCUREMENT', 'IDR', '(Actual Invoice Unit Price - Standard Ingredient Cost) * Received Qty', 'MOD-05B Procurement', 'FINANCE'],
+      ['AVG_TICKET_PREP_MIN', 'Kitchen Ticket Prep Time', 'OPERATIONS', 'Minutes', 'AVG((ready_at - created_at) * 1440) on READY/SERVED KDS tickets', 'MOD-04C KDS', 'OUTLET_MANAGER'],
+      ['REPEAT_CUSTOMER_RATE_PCT', 'CRM Repeat Purchase Rate', 'CRM', '% Customers', 'Customers with >= 2 visits / Active CRM Customers * 100', 'MOD-03B CRM', 'MANAGEMENT'],
+      ['MENU_CONTRIBUTION_MARGIN_IDR', 'Unit Menu Contribution Margin', 'PROFITABILITY', 'IDR / Unit', 'Effective Net Selling Price - BOM Recipe Ingredient + Packaging Cost', 'MOD-03/05 BOM', 'MANAGEMENT'],
+      ['OPERATING_CASH_FLOW_IDR', 'Monthly Operating Cash Flow', 'FINANCE', 'IDR', 'Cash Inflows from Operating Settlements - Supplier AP, Payroll & Tax Outflows', 'MOD-07B Treasury', 'FINANCE'],
+    ];
+    for (const d of defs) insDef.run(...d);
+
+    // 3. Forecast Models Registry (7 Domains)
+    const insModel = db.prepare(`
+      INSERT OR IGNORE INTO forecast_models (model_code, model_name, target_domain, method_type, min_sample_size, horizon_default, confidence_level_pct, drift_mape_threshold_pct)
+      VALUES (?, ?, ?, ?, ?, ?, 95.0, 18.0)
+    `);
+    const models: Array<[string, string, string, string, number, number]> = [
+      ['FM-SALES-DAILY', 'Daily Revenue Holt-Winters Exponential Smoothing', 'DAILY_SALES', 'EXPONENTIAL_SMOOTHING', 7, 14],
+      ['FM-SALES-WEEKLY', 'Weekly Outlet Sales Seasonal Decomposition', 'WEEKLY_SALES', 'SEASONAL_DECOMPOSITION', 4, 8],
+      ['FM-SALES-MONTHLY', 'Monthly Consolidated Sales SARIMA-Seasonal', 'MONTHLY_SALES', 'SARIMA_SEASONAL', 4, 6],
+      ['FM-SKU-DEMAND', 'Menu Product Demand Gradient Boosted Trend', 'PRODUCT_DEMAND', 'GRADIENT_BOOST_TREND', 5, 7],
+      ['FM-INV-USAGE', 'Ingredient Demand Moving Average + Safety Buffer', 'INVENTORY_DEMAND', 'MOVING_AVERAGE', 4, 14],
+      ['FM-LABOR-SHIFT', 'Workforce Shift Requirement Linear Regression', 'WORKFORCE_DEMAND', 'LINEAR_REGRESSION', 4, 7],
+      ['FM-CASH-FLOW', 'Monthly Operating Cash Flow Exponential Smoothing', 'CASH_FLOW', 'EXPONENTIAL_SMOOTHING', 4, 6],
+    ];
+    for (const m of models) insModel.run(...m);
+
+    // 4. Anomaly Detection Rules (All 9 Required QSR Anomaly Types)
+    const insRule = db.prepare(`
+      INSERT OR IGNORE INTO anomaly_rules (rule_code, rule_name, category, severity_default, threshold_value, threshold_unit, zscore_cutoff)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    const rules: Array<[string, string, string, string, number, string, number]> = [
+      ['ANM-FOOD-COST', 'Food Cost % Spike Above Target', 'FOOD_COST_SPIKE', 'HIGH', 37.5, 'PCT', 1.8],
+      ['ANM-INV-USAGE', 'Unexpected Ingredient Consumption vs BOM', 'UNEXPECTED_CONSUMPTION', 'HIGH', 15.0, 'PCT_VARIANCE', 2.0],
+      ['ANM-WASTE', 'Abnormal Kitchen Spoilage & Waste', 'ABNORMAL_WASTE', 'HIGH', 3.5, 'PCT_COGS', 1.8],
+      ['ANM-CASH-VAR', 'POS Shift Cashier Drawer Variance', 'CASH_VARIANCE', 'CRITICAL', 25000, 'IDR', 2.0],
+      ['ANM-REV-DROP', 'Same-Store Revenue Decline vs Rolling Baseline', 'REVENUE_DECLINE', 'HIGH', 15.0, 'PCT_DROP', 1.8],
+      ['ANM-DISC-ABUSE', 'Abnormal POS Discount Depth', 'ABNORMAL_DISCOUNT', 'MEDIUM', 12.0, 'PCT_GROSS', 2.0],
+      ['ANM-REFUND', 'Unusual Refund Velocity vs Net Sales', 'UNUSUAL_REFUND', 'CRITICAL', 5.0, 'PCT_NET', 2.0],
+      ['ANM-PPV', 'Supplier Purchase Price Variance Spike', 'PURCHASE_PRICE_SPIKE', 'HIGH', 8.0, 'PCT_INCREASE', 1.8],
+      ['ANM-PAYROLL-OT', 'Payroll Overtime & Labor Load Spike', 'PAYROLL_ANOMALY', 'MEDIUM', 16.0, 'PCT_OVERTIME', 1.8],
+    ];
+    for (const r of rules) insRule.run(...r);
+
+    // 5. Initial Analytics Metrics & Snapshots from actual historical_actuals (is_synthetic = 0)
+    const histRows = db.prepare(`SELECT * FROM historical_actuals WHERE COALESCE(is_synthetic, 0) = 0 ORDER BY period_ym ASC`).all() as Array<{
+      period_ym: string;
+      active_outlets: number;
+      transactions: number;
+      net_revenue_idr: number;
+      food_cost_idr: number;
+      labor_cost_idr: number;
+      rent_cost_idr: number;
+      ebitda_idr: number;
+    }>;
+    const o1 = (db.prepare(`SELECT id FROM outlets ORDER BY id ASC LIMIT 1`).get() as { id: number } | undefined)?.id ?? null;
+
+    const insSnap = db.prepare(`
+      INSERT OR IGNORE INTO analytics_snapshots (snapshot_code, period_ym, outlet_id, data_status, revenue_net_idr, cogs_idr, labor_cost_idr, waste_cost_idr, ebitda_idr, net_income_idr, orders_count, aov_idr, food_cost_pct, prime_cost_pct, validation_status)
+      VALUES (?, ?, ?, 'ACTUAL', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED')
+    `);
+    const insMetric = db.prepare(`
+      INSERT INTO analytics_metrics (metric_code, period_ym, period_date, outlet_id, brand_name, channel_code, data_status, source_system, metric_value, validation_status)
+      VALUES (?, ?, ?, ?, 'NusaQSR Flame', 'ALL', 'ACTUAL', 'HIST_ACTUALS_AUDITED', ?, 'VERIFIED')
+    `);
+
+    for (const h of histRows) {
+      const aov = h.transactions > 0 ? Math.round(h.net_revenue_idr / h.transactions) : 0;
+      const foodPct = h.net_revenue_idr > 0 ? Number(((h.food_cost_idr / h.net_revenue_idr) * 100).toFixed(2)) : 0;
+      const laborPct = h.net_revenue_idr > 0 ? Number(((h.labor_cost_idr / h.net_revenue_idr) * 100).toFixed(2)) : 0;
+      const wasteEst = Math.round(h.food_cost_idr * 0.025);
+      const netInc = Math.round(h.ebitda_idr * 0.82);
+      insSnap.run(`SNP-ACT-${h.period_ym}`, h.period_ym, null, h.net_revenue_idr, h.food_cost_idr, h.labor_cost_idr, wasteEst, h.ebitda_idr, netInc, h.transactions, aov, foodPct, Number((foodPct + laborPct).toFixed(2)));
+      insMetric.run('NET_REVENUE_IDR', h.period_ym, `${h.period_ym}-28`, null, h.net_revenue_idr);
+      insMetric.run('FOOD_COST_PCT', h.period_ym, `${h.period_ym}-28`, null, foodPct);
+      insMetric.run('LABOR_COST_PCT', h.period_ym, `${h.period_ym}-28`, null, laborPct);
+    }
+
+    // 6. Initial Prescriptive Recommendations (Require Human Approval — ai_auto_executable = 0)
+    const insRec = db.prepare(`
+      INSERT OR IGNORE INTO ai_recommendations (rec_code, source_module, category, outlet_id, title, factual_basis, calculated_impact_idr, recommended_action, risk_note, assumption_tag, target_action_type, requires_human_approval, ai_auto_executable, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'PENDING_APPROVAL')
+    `);
+    insRec.run(
+      'AI-REC-001',
+      'MENU_ENGINEERING',
+      'MENU_ENGINEERING',
+      o1,
+      'Promote High-Margin Flame-Grilled Chicken Bowl via Direct QR Bundles',
+      '[FACTUAL DATA] Chicken Sambal Bowl carries 61.5% contribution margin and leads POS unit volume; aggregator commissions compress delivery net margin by 20–25%.',
+      28500000,
+      'Create a Direct QR Dine-In / Takeaway lunch bundle pairing Chicken Sambal Bowl + Pandan Latte (IDR 64,000) for Outlet Manager approval.',
+      '[UNVERIFIED ASSUMPTION] Assumes 18% aggregator-to-direct migration without increasing discount depth above 3.0%.',
+      '[UNVERIFIED ASSUMPTION]',
+      'COMMERCIAL_PROMO_DRAFT'
+    );
+    insRec.run(
+      'AI-REC-002',
+      'COST_INTELLIGENCE',
+      'PROCUREMENT',
+      null,
+      'Lock 90-Day Poultry Contract & Enforce Central Kitchen Portion Yield Audit',
+      '[FACTUAL DATA] Chicken Thigh Boneless represents the largest ingredient cost share across SKU-01/SKU-04/SKU-07; +1% Food Cost shift reduces 36M EBITDA materially.',
+      44200000,
+      'Issue RFQ lock for 90-day chicken contract and assign Head Chef to verify Central Kitchen marination yield weights before AP commitment.',
+      '[UNVERIFIED ASSUMPTION] Supplier price elasticity depends on minimum weekly volume commitment across 5 outlets.',
+      '[UNVERIFIED ASSUMPTION]',
+      'PROCUREMENT_RFQ_REVIEW'
+    );
+    insRec.run(
+      'AI-REC-003',
+      'ANOMALY_DETECTION',
+      'INVENTORY',
+      o1,
+      'Investigate Waste & Stock Count Variance on Perishable Greens & Dairy',
+      '[FACTUAL DATA] Perishable items carry higher expiry sensitivity in FEFO warehouse bins; waste records require supervisor sign-off.',
+      12600000,
+      'Schedule blind cycle count on Cold Storage bins and tighten par-level reorder buffer from 7 days to 4 days.',
+      '[CORRELATION_ONLY] Higher waste variance coincides with mid-week stock transfers; operational inspection required to confirm root cause.',
+      '[UNVERIFIED ASSUMPTION]',
+      'INVENTORY_CYCLE_COUNT'
+    );
+
+    // 7. Initial Data Quality Baseline Checks
+    const insDq = db.prepare(`
+      INSERT OR IGNORE INTO data_quality_checks (check_code, check_name, source_domain, status, records_checked, issue_count, detail)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    insDq.run('DQ-SYNTH-ISO', 'Actual vs Synthetic Data Isolation Integrity', 'GLOBAL_DATA_LAYER', 'PASS', 15, 0, 'All actual BI KPI queries filter COALESCE(is_synthetic, 0) = 0 cleanly.');
+    insDq.run('DQ-POS-GL', 'POS Sales to General Ledger Parity', 'POS_FINANCE', 'PASS', 2, 0, 'All paid sales orders have balanced double-entry GL journal links.');
+    insDq.run('DQ-INV-FIFO', 'Inventory Batch & Balance Consistency', 'INVENTORY', 'PASS', 7, 0, 'Warehouse balances reconcile against active inventory batches.');
+  });
+  tx();
 }
 
 function seedSystemMetadataIfMissing(): void {
@@ -1015,6 +5677,19 @@ function seedSystemMetadataIfMissing(): void {
     db.prepare(`INSERT OR IGNORE INTO taxpayer_profile (id) VALUES (1)`).run();
     db.prepare(`INSERT OR IGNORE INTO custom_scenario_config (id) VALUES (1)`).run();
     db.prepare(`INSERT OR IGNORE INTO cost_engine_config (id) VALUES (1)`).run();
+    db.prepare(`INSERT OR IGNORE INTO pos_module_settings (id) VALUES (1)`).run();
+    db.prepare(`INSERT OR IGNORE INTO procurement_config (id) VALUES (1)`).run();
+
+    const insertPM = db.prepare(`
+      INSERT OR IGNORE INTO payment_methods (code, name, category, fee_pct, flat_fee_idr, supports_offline, requires_gateway_verification, settlement_account_code, active)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+    `);
+    insertPM.run('CASH', 'Cash Drawer', 'CASH', 0.0, 0, 1, 0, '1101');
+    insertPM.run('QRIS', 'QRIS Instant', 'QRIS', 0.7, 0, 0, 1, '1101');
+    insertPM.run('DEBIT_CARD', 'EDC Debit Card', 'DEBIT_CARD', 0.5, 0, 0, 1, '1101');
+    insertPM.run('CREDIT_CARD', 'EDC Credit Card', 'CREDIT_CARD', 1.8, 0, 0, 1, '1101');
+    insertPM.run('BANK_TRANSFER', 'Bank Transfer VA', 'BANK_TRANSFER', 0.0, 2500, 0, 1, '1101');
+    insertPM.run('EWALLET', 'Digital E-Wallet (GoPay/OVO/Dana)', 'DIGITAL_WALLET', 1.5, 0, 0, 1, '1101');
 
     const insertUser = db.prepare(`INSERT OR IGNORE INTO users (name, email, role, outlet_id) VALUES (?, ?, ?, ?)`);
     insertUser.run('Hendra Wijaya', 'owner@nusaqsr.id', 'OWNER', null);
@@ -1029,13 +5704,129 @@ function seedSystemMetadataIfMissing(): void {
 
 export function resetAllBusinessDataToEmpty(): Record<string, number> {
   const tablesToClear = [
+    'ai_feedback',
+    'ai_query_logs',
+    'ai_conversations',
+    'ai_recommendations',
+    'anomaly_events',
+    'anomaly_rules',
+    'model_evaluations',
+    'forecast_results',
+    'forecast_runs',
+    'forecast_models',
+    'analytics_snapshots',
+    'analytics_metrics',
+    'metric_definitions',
+    'data_quality_checks',
+    'menu_engineering_config',
+    'waste_records',
+    'stock_adjustments',
+    'stock_count_items',
+    'stock_counts',
+    'stock_transfer_items',
+    'stock_transfers',
+    'reorder_rules',
+    'inventory_ledger',
+    'inventory_balances',
+    'inventory_batches',
+    'unit_conversions',
+    'warehouse_locations',
+    'warehouses',
+    'inventory_valuation_config',
+    'food_temperature_logs',
+    'qc_inspections',
+    'qc_templates',
+    'production_outputs',
+    'production_consumption',
+    'production_batches',
+    'production_orders',
+    'preparation_time_standards',
+    'kitchen_status_events',
+    'kitchen_ticket_items',
+    'kitchen_order_tickets',
+    'kitchen_stations',
+    'pos_sync_queue',
+    'receipt_records',
+    'sales_order_status_history',
+    'sales_refunds',
+    'sales_discounts',
+    'payment_gateway_transactions',
+    'sales_payments',
+    'sales_item_modifiers',
+    'sales_order_items',
+    'sales_orders',
+    'pos_session_cash_movements',
+    'pos_sessions',
+    'loyalty_ledger',
+    'marketing_events',
+    'customer_complaints',
+    'customer_feedback',
+    'crm_vouchers',
+    'promotion_rules',
+    'promotion_campaigns',
+    'reward_redemptions',
+    'reward_catalog',
+    'loyalty_transactions',
+    'loyalty_accounts',
+    'customer_segment_members',
+    'customer_consents',
+    'customer_identifiers',
+    'crm_comm_providers',
+    'customer_segments',
+    'membership_tiers',
+    'customers',
+    'product_modifiers',
+    'product_variants',
     'pos_transactions',
+    'procurement_approvals',
+    'supplier_scorecards',
+    'invoice_matches',
+    'supplier_invoices',
+    'goods_receipt_items',
+    'goods_receipts',
+    'purchase_order_items',
+    'supplier_quotation_items',
+    'supplier_quotations',
+    'rfq_items',
+    'rfqs',
+    'purchase_requisition_items',
+    'purchase_requisitions',
+    'supplier_contracts',
+    'supplier_contacts',
     'stock_movements',
     'purchase_orders',
     'daily_checklists',
+    'intercompany_transactions',
+    'tax_transactions',
+    'financial_closings',
+    'bank_reconciliations',
+    'bank_statements',
+    'cash_transactions',
+    'cash_accounts',
+    'forecast_versions',
+    'budget_approvals',
+    'budget_lines',
+    'financial_budgets',
+    'accounting_periods',
     'journal_lines',
     'journal_entries',
     'tax_records',
+    'performance_reviews',
+    'training_records',
+    'payslips',
+    'payroll_records',
+    'payroll_periods',
+    'overtime_records',
+    'leave_requests',
+    'shift_assignments',
+    'shift_schedules',
+    'attendance_corrections',
+    'attendance_records',
+    'attendance_devices',
+    'employee_outlet_assignments',
+    'employee_contracts',
+    'job_positions',
+    'departments',
     'employees',
     'recipes',
     'ingredients',
@@ -1203,17 +5994,34 @@ function seedBusinessBaselineData(): void {
 
     db.prepare(`UPDATE users SET outlet_id = ? WHERE role IN ('OUTLET_MANAGER','CASHIER','OPERATIONAL_STAFF')`).run(o1);
 
-    // Products
+    // Products (with barcodes, image keys, variants, modifiers & combo bundle support)
     const insertProduct = db.prepare(`
-      INSERT INTO products (sku, name, category, selling_price_idr, product_mix_pct, packaging_cost_idr, active)
-      VALUES (?, ?, ?, ?, ?, ?, 1)
+      INSERT INTO products (sku, name, category, selling_price_idr, product_mix_pct, packaging_cost_idr, barcode, image_key, is_combo, combo_items_json, active)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
     `);
-    const p1 = Number(insertProduct.run('SKU-01', 'Flame-Grilled Chicken Sambal Bowl', 'Signature Bowls', 49000, 34.0, 2500).lastInsertRowid);
-    const p2 = Number(insertProduct.run('SKU-02', 'Smoked Beef Brisket Rice Bowl', 'Signature Bowls', 64000, 22.0, 2800).lastInsertRowid);
-    const p3 = Number(insertProduct.run('SKU-03', 'Crispy Chicken Karaage Matah Box', 'Value Boxes', 45000, 18.0, 2400).lastInsertRowid);
-    const p4 = Number(insertProduct.run('SKU-04', 'Double Grill Sharing Platter', 'Sharing Meals', 112000, 8.0, 4200).lastInsertRowid);
-    const p5 = Number(insertProduct.run('SKU-05', 'Iced Pandan Palm Sugar Latte', 'Beverages', 24000, 11.0, 1600).lastInsertRowid);
-    const p6 = Number(insertProduct.run('SKU-06', 'Crispy Skin & Rempah Fries', 'Sides & Add-ons', 21000, 7.0, 1200).lastInsertRowid);
+    const p1 = Number(insertProduct.run('SKU-01', 'Flame-Grilled Chicken Sambal Bowl', 'Signature Bowls', 49000, 32.0, 2500, '899100100101', 'chicken_bowl', 0, '[]').lastInsertRowid);
+    const p2 = Number(insertProduct.run('SKU-02', 'Smoked Beef Brisket Rice Bowl', 'Signature Bowls', 64000, 20.0, 2800, '899100100102', 'beef_bowl', 0, '[]').lastInsertRowid);
+    const p3 = Number(insertProduct.run('SKU-03', 'Crispy Chicken Karaage Matah Box', 'Value Boxes', 45000, 16.0, 2400, '899100100103', 'karaage_box', 0, '[]').lastInsertRowid);
+    const p4 = Number(insertProduct.run('SKU-04', 'Double Grill Sharing Platter', 'Sharing Meals', 112000, 7.0, 4200, '899100100104', 'grill_platter', 0, '[]').lastInsertRowid);
+    const p5 = Number(insertProduct.run('SKU-05', 'Iced Pandan Palm Sugar Latte', 'Beverages', 24000, 11.0, 1600, '899100100105', 'pandan_latte', 0, '[]').lastInsertRowid);
+    const p6 = Number(insertProduct.run('SKU-06', 'Crispy Skin & Rempah Fries', 'Sides & Add-ons', 21000, 7.0, 1200, '899100100106', 'rempah_fries', 0, '[]').lastInsertRowid);
+    const p7 = Number(
+      insertProduct.run(
+        'SKU-07',
+        'Combo Hemat! Chicken Bowl + Pandan Latte',
+        'Combo Bundles',
+        60000,
+        7.0,
+        3500,
+        '899100100107',
+        'combo_hemat',
+        1,
+        JSON.stringify([
+          { product_id: p1, qty: 1 },
+          { product_id: p5, qty: 1 },
+        ])
+      ).lastInsertRowid
+    );
 
     // Sales Channels
     const insertChannel = db.prepare(`
@@ -1524,7 +6332,69 @@ function seedBusinessBaselineData(): void {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(o1, firstEmp.id, '2026-12-06', 'MORNING_PEAK', 8, 1.5, 'PRESENT', 'Weekend lunch surge coverage');
     }
+
+    // Product Variants & Modifiers (Advanced POS)
+    const insertVar = db.prepare(`INSERT INTO product_variants (product_id, variant_name, sku_suffix, price_delta_idr, bom_multiplier) VALUES (?, ?, ?, ?, ?)`);
+    insertVar.run(p1, 'Regular Bowl', 'REG', 0, 1.0);
+    insertVar.run(p1, 'Large Double Protein', 'LRG', 14000, 1.45);
+    insertVar.run(p2, 'Regular Brisket', 'REG', 0, 1.0);
+    insertVar.run(p2, 'Extra Wagyu Slice', 'WGY', 22000, 1.4);
+    insertVar.run(p5, 'Regular 350ml', 'R', 0, 1.0);
+    insertVar.run(p5, 'Large 500ml', 'L', 7000, 1.35);
+
+    const insertMod = db.prepare(`INSERT INTO product_modifiers (product_id, group_name, modifier_name, price_delta_idr, ingredient_id, ingredient_qty, is_required) VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    insertMod.run(null, 'Protein & Topping', 'Extra Cheddar Cheese Melt', 8000, null, 0, 0);
+    insertMod.run(null, 'Protein & Topping', 'Extra Grilled Chicken / Beef', 17000, i1, 0.08, 0);
+    insertMod.run(null, 'Protein & Topping', 'Soft Boiled Onsen Egg', 6000, null, 0, 0);
+    insertMod.run(null, 'Sambal & Heat', 'Sambal Matah Bali', 4000, i4, 0.03, 0);
+    insertMod.run(null, 'Sambal & Heat', 'Extra Spicy Level 3 (No Charge)', 0, i4, 0.01, 0);
+    insertMod.run(p5, 'Drink Options', 'Oat Milk Upgrade', 8000, i7, 0.05, 0);
+    insertMod.run(p5, 'Drink Options', 'Less Ice / Less Sugar', 0, null, 0, 0);
+
+    // CRM Customers & Loyalty Seed
+    const insertCust = db.prepare(`INSERT INTO customers (customer_code, name, phone, email, tier, loyalty_points, total_spend_idr, visits_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    const c1 = Number(insertCust.run('CUST-001', 'Andi Pratama', '+628129901122', 'andi.pratama@mail.id', 'GOLD', 420, 2850000, 18).lastInsertRowid);
+    const c2 = Number(insertCust.run('CUST-002', 'Maya Kusuma', '+628138877665', 'maya.kusuma@mail.id', 'SILVER', 180, 940000, 7).lastInsertRowid);
+    insertCust.run('CUST-CORP-01', 'PT Bank Nusantara (Corporate)', '+62215558899', 'pantry@banknusantara.id', 'CORPORATE', 1250, 14500000, 12);
+
+    // Active POS Session + Sample Multi-Item Sales Orders
+    const kasirUser = db.prepare(`SELECT id FROM users WHERE role = 'CASHIER' LIMIT 1`).get() as { id: number } | undefined;
+    const sessId = Number(
+      db.prepare(`
+        INSERT INTO pos_sessions (session_code, outlet_id, cashier_id, cashier_name, opening_cash_idr, expected_cash_idr, total_cash_sales_idr, total_noncash_sales_idr, total_orders, status)
+        VALUES ('SES-KEMANG-001', ?, ?, 'Sari Dewi', 2500000, 2655100, 155100, 112200, 2, 'OPEN')
+      `).run(o1, kasirUser?.id ?? null).lastInsertRowid
+    );
+    db.prepare(`INSERT INTO pos_session_cash_movements (session_id, movement_type, amount_idr, reason, actor_name) VALUES (?, 'OPENING_FLOAT', 2500000, 'Morning drawer opening float', 'Sari Dewi')`).run(sessId);
+
+    const insOrder = db.prepare(`
+      INSERT INTO sales_orders (order_number, idempotency_key, outlet_id, session_id, cashier_id, cashier_name, customer_id, channel_code, table_or_queue_no, order_status, payment_status, fulfillment_status, subtotal_idr, item_discount_idr, order_discount_idr, total_discount_idr, net_sales_idr, service_charge_idr, tax_rate_pct, tax_idr, total_idr, paid_idr, gateway_fee_idr, order_notes, promo_code_applied, completed_at)
+      VALUES (?, ?, ?, ?, ?, 'Sari Dewi', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 10.0, ?, ?, ?, ?, ?, ?, datetime('now'))
+    `);
+    const ord1 = Number(insOrder.run('SO-20261207-001', 'seed-so-001', o1, sessId, kasirUser?.id ?? null, c1, 'DINE_IN', 'Table 04', 'COMPLETED', 'PAID', 'SERVED', 112000, 0, 10000, 10000, 102000, 10200, 112200, 112200, 785, 'Less spicy sambal on side', 'WELCOME10').lastInsertRowid);
+    const ord1Item = Number(db.prepare(`INSERT INTO sales_order_items (order_id, product_id, sku, product_name, qty, base_unit_price_idr, modifier_unit_total_idr, line_gross_idr, discount_idr, line_net_idr, special_instructions) VALUES (?, ?, 'SKU-01', 'Flame-Grilled Chicken Sambal Bowl', 1, 49000, 15000, 64000, 0, 64000, 'Sambal separated')`).run(ord1, p1).lastInsertRowid);
+    db.prepare(`INSERT INTO sales_item_modifiers (order_item_id, modifier_name, price_delta_idr) VALUES (?, 'Extra Cheddar Cheese Melt', 8000)`).run(ord1Item);
+    db.prepare(`INSERT INTO sales_item_modifiers (order_item_id, modifier_name, price_delta_idr) VALUES (?, 'Extra Grilled Chicken / Beef', 7000)`).run(ord1Item);
+    db.prepare(`INSERT INTO sales_order_items (order_id, product_id, sku, product_name, qty, base_unit_price_idr, modifier_unit_total_idr, line_gross_idr, discount_idr, line_net_idr) VALUES (?, ?, 'SKU-05', 'Iced Pandan Palm Sugar Latte', 2, 24000, 0, 48000, 0, 48000)`).run(ord1, p5);
+    db.prepare(`INSERT INTO sales_payments (payment_ref, order_id, session_id, payment_method_code, amount_idr, tendered_idr, change_idr, gateway_fee_idr, settlement_status, external_ref, reconciled, verified_at) VALUES ('PAY-SEED-001', ?, ?, 'QRIS', 112200, 112200, 0, 785, 'SETTLED', 'QRIS-MID-99812', 1, datetime('now'))`).run(ord1, sessId);
+    db.prepare(`INSERT INTO sales_order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, NULL, 'CREATED', 'Sari Dewi', 'Seed order created')`).run(ord1);
+    db.prepare(`INSERT INTO sales_order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, 'READY', 'COMPLETED', 'Sari Dewi', 'Order served and settled via QRIS')`).run(ord1);
+
+    const ord2 = Number(insOrder.run('SO-20261207-002', 'seed-so-002', o1, sessId, kasirUser?.id ?? null, c2, 'TAKEAWAY', 'Queue #14', 'PREPARING', 'PAID', 'IN_KITCHEN', 141000, 0, 0, 0, 141000, 14100, 155100, 155100, 0, 'Extra napkins', '').lastInsertRowid);
+    db.prepare(`INSERT INTO sales_order_items (order_id, product_id, sku, product_name, qty, base_unit_price_idr, modifier_unit_total_idr, line_gross_idr, discount_idr, line_net_idr) VALUES (?, ?, 'SKU-07', 'Combo Hemat! Chicken Bowl + Pandan Latte', 2, 60000, 0, 120000, 0, 120000)`).run(ord2, p7);
+    db.prepare(`INSERT INTO sales_order_items (order_id, product_id, sku, product_name, qty, base_unit_price_idr, modifier_unit_total_idr, line_gross_idr, discount_idr, line_net_idr) VALUES (?, ?, 'SKU-06', 'Crispy Skin & Rempah Fries', 1, 21000, 0, 21000, 0, 21000)`).run(ord2, p6);
+    db.prepare(`INSERT INTO sales_payments (payment_ref, order_id, session_id, payment_method_code, amount_idr, tendered_idr, change_idr, gateway_fee_idr, settlement_status, reconciled, verified_at) VALUES ('PAY-SEED-002', ?, ?, 'CASH', 155100, 200000, 44900, 0, 'SETTLED', 1, datetime('now'))`).run(ord2, sessId);
+    db.prepare(`INSERT INTO sales_order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, NULL, 'CREATED', 'Sari Dewi', 'Takeaway order')`).run(ord2);
+    db.prepare(`INSERT INTO sales_order_status_history (order_id, from_status, to_status, changed_by, note) VALUES (?, 'CONFIRMED', 'PREPARING', 'Adi Saputra', 'Sent to Grill & Fryer KDS')`).run(ord2);
+    ensurePaidOrdersHaveJournals();
   });
 
   tx();
+  seedKitchenAndProductionIfPopulated();
+  seedInventoryWarehouseIfPopulated();
+  seedProcurementIfPopulated();
+  seedEnterpriseFinanceIfPopulated();
+  seedHrWorkforceIfPopulated();
+  seedCrmLoyaltyIfPopulated();
+  seedBiAnalyticsIfPopulated();
 }

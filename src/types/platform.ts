@@ -5,11 +5,16 @@ export type NavModuleId =
   | 'strategy'
   | 'feasibility'
   | 'commercial'
+  | 'crm'
   | 'operations'
+  | 'pos'
+  | 'kds'
   | 'inventory'
+  | 'procurement'
   | 'costengine'
   | 'workforce'
   | 'accounting'
+  | 'finance'
   | 'statements'
   | 'capital'
   | 'tax'
@@ -17,6 +22,7 @@ export type NavModuleId =
   | 'expansion'
   | 'risk'
   | 'bi'
+  | 'bi_control'
   | 'reports'
   | 'synthetic'
   | 'admin';
@@ -545,4 +551,2979 @@ export interface SchemaAuditResponse {
   };
   tables: SchemaTableAudit[];
 }
+
+export type PosOrderChannel = 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY' | 'DRIVE_THRU' | 'QR_ORDER' | 'THIRD_PARTY';
+export type PosOrderStatus = 'CREATED' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED' | 'HOLD';
+export type PosPaymentStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'PENDING_OFFLINE_SYNC';
+
+export interface PosModuleSettings {
+  id: number;
+  tax_code: string;
+  tax_rate_pct: number;
+  service_charge_pct: number;
+  max_cashier_discount_pct: number;
+  max_cashier_discount_idr: number;
+  max_cashier_refund_idr: number;
+  price_override_roles: string;
+  allow_partial_payment_channels: string;
+  allow_offline_cash: number;
+  allow_offline_noncash: number;
+  loyalty_earn_per_10k: number;
+  loyalty_point_value_idr: number;
+}
+
+export interface PosProductVariant {
+  id: number;
+  product_id: number;
+  variant_name: string;
+  sku_suffix: string;
+  price_delta_idr: number;
+  bom_multiplier: number;
+}
+
+export interface PosProductModifier {
+  id: number;
+  product_id: number | null;
+  group_name: string;
+  modifier_name: string;
+  price_delta_idr: number;
+  ingredient_id: number | null;
+  ingredient_qty: number;
+  is_required: number;
+}
+
+export interface PosProduct {
+  id: number;
+  sku: string;
+  name: string;
+  category: string;
+  selling_price_idr: number;
+  packaging_cost_idr: number;
+  barcode: string;
+  image_key: string;
+  is_combo: number;
+  combo_items_json: string;
+  available_servings: number;
+  variants: PosProductVariant[];
+  modifiers: PosProductModifier[];
+}
+
+export interface PosPaymentMethod {
+  id: number;
+  code: string;
+  name: string;
+  category: 'CASH' | 'QRIS' | 'DEBIT_CARD' | 'CREDIT_CARD' | 'BANK_TRANSFER' | 'DIGITAL_WALLET';
+  fee_pct: number;
+  flat_fee_idr: number;
+  supports_offline: number;
+  requires_gateway_verification: number;
+  settlement_account_code: string;
+  active: number;
+}
+
+export interface PosCustomer {
+  id: number;
+  customer_code: string;
+  name: string;
+  phone: string;
+  email: string;
+  tier: 'BRONZE' | 'SILVER' | 'GOLD' | 'CORPORATE';
+  loyalty_points: number;
+  total_spend_idr: number;
+  visits_count: number;
+}
+
+export interface PosPromotion {
+  id: number;
+  name: string;
+  channel_code: string;
+  discount_pct: number;
+  incremental_tx_lift_pct: number;
+  promo_cost_monthly_idr: number;
+  promo_code: string;
+  min_spend_idr: number;
+  active: number;
+}
+
+export interface PosSession {
+  id: number;
+  session_code: string;
+  outlet_id: number;
+  outlet_name?: string;
+  cashier_id: number | null;
+  cashier_name: string;
+  opened_at: string;
+  closed_at: string | null;
+  opening_cash_idr: number;
+  expected_cash_idr: number;
+  actual_cash_idr: number | null;
+  cash_variance_idr: number | null;
+  total_cash_sales_idr: number;
+  total_noncash_sales_idr: number;
+  total_cash_refunds_idr: number;
+  total_orders: number;
+  status: 'OPEN' | 'CLOSED' | 'RECONCILED';
+  closed_by: string | null;
+  closing_notes: string;
+}
+
+export interface PosCashMovement {
+  id: number;
+  session_id: number;
+  movement_type: 'OPENING_FLOAT' | 'CASH_IN' | 'CASH_OUT' | 'SAFE_DROP' | 'REFUND_OUT';
+  amount_idr: number;
+  reason: string;
+  actor_name: string;
+  created_at: string;
+}
+
+export interface PosCatalogResponse {
+  settings: PosModuleSettings;
+  outlets: Outlet[];
+  products: PosProduct[];
+  modifiers: PosProductModifier[];
+  promotions: PosPromotion[];
+  paymentMethods: PosPaymentMethod[];
+  customers: PosCustomer[];
+  openSessions: PosSession[];
+}
+
+export interface SalesOrderSummary {
+  id: number;
+  order_number: string;
+  idempotency_key: string | null;
+  outlet_id: number;
+  outlet_name: string;
+  session_id: number | null;
+  cashier_name: string;
+  customer_id: number | null;
+  customer_name: string | null;
+  customer_tier: string | null;
+  channel_code: PosOrderChannel;
+  table_or_queue_no: string;
+  order_status: PosOrderStatus;
+  payment_status: PosPaymentStatus;
+  fulfillment_status: string;
+  subtotal_idr: number;
+  item_discount_idr: number;
+  order_discount_idr: number;
+  total_discount_idr: number;
+  net_sales_idr: number;
+  service_charge_idr: number;
+  tax_rate_pct: number;
+  tax_idr: number;
+  total_idr: number;
+  paid_idr: number;
+  refunded_idr: number;
+  gateway_fee_idr: number;
+  order_notes: string;
+  promo_code_applied: string;
+  is_offline_origin: number;
+  journal_entry_id: number | null;
+  item_count?: number;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+}
+
+export interface SalesOrderItemDetail {
+  id: number;
+  order_id: number;
+  product_id: number;
+  variant_id: number | null;
+  sku: string;
+  product_name: string;
+  variant_name: string;
+  qty: number;
+  base_unit_price_idr: number;
+  override_price_idr: number | null;
+  price_override_by: string | null;
+  price_override_reason: string;
+  modifier_unit_total_idr: number;
+  line_gross_idr: number;
+  discount_idr: number;
+  line_net_idr: number;
+  special_instructions: string;
+  is_combo: number;
+  modifiers: Array<{ id: number; modifier_id: number | null; modifier_name: string; price_delta_idr: number }>;
+}
+
+export interface SalesPaymentRow {
+  id: number;
+  payment_ref: string;
+  order_id: number;
+  order_number?: string;
+  channel_code?: string;
+  outlet_name?: string;
+  order_total_idr?: number;
+  session_id: number | null;
+  payment_method_code: string;
+  amount_idr: number;
+  tendered_idr: number;
+  change_idr: number;
+  gateway_fee_idr: number;
+  settlement_status: 'SETTLED' | 'PENDING_VERIFICATION' | 'FAILED' | 'REVERSED';
+  external_ref: string;
+  failure_reason: string;
+  reconciled: number;
+  verified_at: string | null;
+  created_at: string;
+}
+
+export interface PaymentGatewayTxRow {
+  id: number;
+  gateway_tx_ref: string;
+  payment_id: number;
+  provider_code: string;
+  method_code: string;
+  amount_idr: number;
+  fee_idr: number;
+  gateway_status: string;
+  response_payload_json: string;
+  created_at: string;
+}
+
+export interface SalesRefundRow {
+  id: number;
+  refund_number: string;
+  order_id: number;
+  order_number?: string;
+  outlet_name?: string;
+  refund_type: 'FULL' | 'PARTIAL' | 'VOID' | 'CANCELLATION';
+  refund_amount_idr: number;
+  net_reversal_idr: number;
+  tax_reversal_idr: number;
+  refund_method: string;
+  reason: string;
+  restock_inventory: number;
+  requested_by: string;
+  approved_by: string;
+  reversal_journal_entry_id: number | null;
+  created_at: string;
+}
+
+export interface ReceiptRecord {
+  id: number;
+  receipt_number: string;
+  order_id: number;
+  channel_format: 'THERMAL' | 'DIGITAL' | 'EMAIL' | 'WHATSAPP';
+  recipient: string;
+  reprint_count: number;
+  receipt_payload_json: string;
+  issued_by: string;
+  created_at: string;
+  last_printed_at: string | null;
+}
+
+export interface SalesOrderDetail extends SalesOrderSummary {
+  outlet_code: string;
+  outlet_city: string;
+  customer_code: string | null;
+  customer_points: number | null;
+  items: SalesOrderItemDetail[];
+  payments: SalesPaymentRow[];
+  discounts: Array<{
+    id: number;
+    discount_scope: string;
+    discount_type: string;
+    promo_code: string;
+    discount_value: number;
+    computed_amount_idr: number;
+    applied_by: string;
+  }>;
+  refunds: SalesRefundRow[];
+  history: Array<{
+    id: number;
+    from_status: string | null;
+    to_status: string;
+    changed_by: string;
+    note: string;
+    created_at: string;
+  }>;
+  receipts: ReceiptRecord[];
+}
+
+export interface PosSyncQueueRow {
+  id: number;
+  idempotency_key: string;
+  outlet_id: number;
+  outlet_name?: string;
+  local_order_ref: string;
+  payload_json: string;
+  sync_status: 'PENDING' | 'SYNCED' | 'CONFLICT' | 'FAILED';
+  retry_count: number;
+  error_message: string;
+  resolved_order_id: number | null;
+  created_at: string;
+  last_attempt_at: string | null;
+}
+
+export interface PosAnalyticsResponse {
+  kpis: {
+    total_orders: number;
+    completed_orders: number;
+    active_orders: number;
+    held_orders: number;
+    void_refund_orders: number;
+    gross_sales_idr: number;
+    total_discounts_idr: number;
+    total_refunds_idr: number;
+    net_sales_before_refunds_idr: number;
+    net_sales_idr: number;
+    total_tax_idr: number;
+    total_gateway_fees_idr: number;
+    aov_idr: number;
+  };
+  byChannel: Array<{ channel_code: string; order_count: number; net_sales_idr: number; total_idr: number }>;
+  byPaymentMethod: Array<{ payment_method_code: string; tx_count: number; settled_idr: number; fees_idr: number }>;
+  topItems: Array<{ sku: string; product_name: string; total_qty: number; net_sales_idr: number }>;
+}
+
+export interface PosHealthResponse {
+  module: string;
+  checkedAt: string;
+  overallStatus: 'HEALTHY' | 'ATTENTION' | 'DEGRADED';
+  checks: Array<{
+    id: string;
+    name: string;
+    status: 'PASS' | 'WARN' | 'FAIL';
+    detail: string;
+  }>;
+}
+
+export interface PosAcceptanceResponse {
+  executedAt: string;
+  passed: number;
+  total: number;
+  results: Array<{
+    testId: string;
+    name: string;
+    status: 'PASS' | 'FAIL';
+    durationMs: number;
+    details: string;
+  }>;
+}
+
+export interface OfflineQueuedOrderPayload {
+  idempotency_key: string;
+  local_order_ref: string;
+  created_at: string;
+  total_estimated_idr: number;
+  outlet_name: string;
+  order: {
+    outlet_id: number;
+    session_id?: number | null;
+    cashier_name?: string;
+    customer_id?: number | null;
+    channel_code: PosOrderChannel;
+    table_or_queue_no?: string;
+    items: Array<{
+      product_id: number;
+      variant_id?: number | null;
+      qty: number;
+      modifier_ids?: number[];
+      override_price_idr?: number | null;
+      price_override_reason?: string;
+      item_discount_idr?: number;
+      special_instructions?: string;
+    }>;
+    order_discount_type?: 'NONE' | 'PERCENTAGE' | 'FIXED' | 'PROMO_CODE' | 'MEMBER' | 'BUNDLE';
+    order_discount_value?: number;
+    promo_code?: string;
+    order_notes?: string;
+  };
+  payments?: Array<{
+    payment_method_code: string;
+    amount_idr: number;
+    tendered_idr?: number;
+  }>;
+  complete_immediately?: boolean;
+}
+
+// ============================================================================
+// MASTER PROMPT 02: FEEF KITCHEN DISPLAY & PRODUCTION MANAGEMENT TYPES
+// ============================================================================
+export type KdsTicketStatus = 'NEW' | 'ACCEPTED' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED' | 'PAUSED';
+export type KdsItemStatus = 'PENDING' | 'PREPARING' | 'READY' | 'UNAVAILABLE' | 'CANCELLED';
+
+export interface KitchenStationRow {
+  id: number;
+  outlet_id: number;
+  outlet_name: string;
+  code: 'FRYING' | 'GRILLING' | 'BEVERAGE' | 'ASSEMBLY' | 'PACKING' | string;
+  name: string;
+  station_type: string;
+  capacity_slots: number;
+  target_prep_sec: number;
+  display_order: number;
+  image_key: string;
+  active: number;
+  queue_length: number;
+  utilization_pct: number;
+  avg_processing_sec: number;
+  completed_items_today: number;
+}
+
+export interface KitchenTicketItemRow {
+  id: number;
+  ticket_id: number;
+  order_item_id: number | null;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  variant_name: string;
+  qty: number;
+  modifiers_text: string;
+  special_instructions: string;
+  station_id: number | null;
+  station_code: string;
+  station_name?: string;
+  image_key?: string;
+  item_status: KdsItemStatus;
+  target_prep_sec: number;
+  started_at: string | null;
+  ready_at: string | null;
+  assigned_staff: string;
+  notes: string;
+  outage_ingredient_count?: number;
+}
+
+export interface KitchenOrderTicket {
+  id: number;
+  ticket_number: string;
+  order_id: number | null;
+  outlet_id: number;
+  outlet_name?: string;
+  outlet_code?: string;
+  order_number: string;
+  channel_code: string;
+  table_or_queue_no: string;
+  kds_status: KdsTicketStatus;
+  previous_status?: string | null;
+  priority: 'NORMAL' | 'RUSH' | 'VIP';
+  is_delayed: number;
+  delay_flagged_by: string;
+  delay_reason: string;
+  target_prep_sec: number;
+  elapsed_sec: number;
+  is_sla_breached: boolean;
+  ready_items_count: number;
+  total_items_count: number;
+  all_items_ready: boolean;
+  accepted_at: string | null;
+  started_at: string | null;
+  paused_at: string | null;
+  paused_total_sec: number;
+  ready_at: string | null;
+  completed_at: string | null;
+  notes: string;
+  created_at: string;
+  items: KitchenTicketItemRow[];
+  events?: Array<{
+    id: number;
+    station_code: string;
+    event_type: string;
+    from_status: string | null;
+    to_status: string;
+    actor_name: string;
+    notes: string;
+    created_at: string;
+  }>;
+}
+
+export interface KdsOverviewResponse {
+  kpis: {
+    totalTickets: number;
+    activeQueue: number;
+    newCount: number;
+    acceptedCount: number;
+    preparingCount: number;
+    readyCount: number;
+    completedCount: number;
+    cancelledCount: number;
+    avgPrepSec: number;
+    medianPrepSec: number;
+    avgWaitSec: number;
+    delayedCount: number;
+    delayedRatePct: number;
+    onTimeRatePct: number;
+    stationUtilizationPct: number;
+    ordersPerHour: number;
+    lowStockCount: number;
+  };
+  stations: KitchenStationRow[];
+  bottleneckStation: KitchenStationRow | null;
+  tickets: KitchenOrderTicket[];
+  prepStandards: Array<{
+    id: number;
+    product_id: number;
+    station_id: number;
+    sku: string;
+    product_name: string;
+    station_code: string;
+    station_name: string;
+    target_prep_sec: number;
+    warning_threshold_sec: number;
+    critical_threshold_sec: number;
+    max_hold_sec: number;
+  }>;
+  lowStockIngredients: Array<{
+    id: number;
+    code: string;
+    name: string;
+    unit: string;
+    current_stock: number;
+    reorder_point: number;
+    kitchen_outage: number;
+    outage_reason: string;
+  }>;
+  recommendations: Array<{
+    area: string;
+    severity: 'INFO' | 'WARNING' | 'CRITICAL';
+    recommendation: string;
+    impact: string;
+  }>;
+  realtime: {
+    wsAttached: boolean;
+    activeClients: number;
+    recentEvents: Array<{
+      eventId: string;
+      type: string;
+      timestamp: string;
+    }>;
+  };
+}
+
+export interface ProductionDashboardResponse {
+  summary: {
+    totalOrders: number;
+    completedOrders: number;
+    activeOrders: number;
+    totalPlanned: number;
+    totalActual: number;
+    totalWaste: number;
+    avgYieldPct: number;
+    blockedBatches: number;
+    rejectedBatches: number;
+  };
+  orders: Array<{
+    id: number;
+    prod_order_number: string;
+    outlet_id: number;
+    outlet_name: string;
+    product_id: number;
+    sku: string;
+    product_name: string;
+    recipe_version: string;
+    planned_qty: number;
+    actual_output_qty: number;
+    waste_qty: number;
+    yield_pct: number;
+    scheduled_date: string;
+    status: string;
+    assigned_chef: string;
+    source_type: string;
+    notes: string;
+    created_at: string;
+  }>;
+  batches: Array<{
+    id: number;
+    batch_code: string;
+    production_order_id: number;
+    prod_order_number: string;
+    outlet_id: number;
+    outlet_name: string;
+    product_id: number;
+    sku: string;
+    product_name: string;
+    recipe_version: string;
+    planned_qty: number;
+    actual_qty: number;
+    remaining_qty: number;
+    waste_qty: number;
+    yield_pct: number;
+    qc_status: 'PENDING' | 'PASS' | 'HOLD' | 'REJECT';
+    release_blocked: number;
+    produced_at: string;
+    expires_at: string;
+    shelf_life_hours: number;
+    created_by: string;
+  }>;
+  consumption: Array<{
+    id: number;
+    prod_order_number: string;
+    batch_code: string | null;
+    ingredient_code: string;
+    ingredient_name: string;
+    planned_qty: number;
+    actual_qty: number;
+    waste_qty: number;
+    unit: string;
+    total_cost_idr: number;
+    stock_movement_id: number | null;
+    created_at: string;
+  }>;
+  outputs: Array<{
+    id: number;
+    prod_order_number: string;
+    batch_code: string;
+    sku: string;
+    product_name: string;
+    output_qty: number;
+    good_qty: number;
+    waste_qty: number;
+    total_value_idr: number;
+    recorded_by: string;
+    created_at: string;
+  }>;
+  recipes: Array<{
+    id: number;
+    product_id: number;
+    sku: string;
+    product_name: string;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    qty_per_unit: number;
+    unit: string;
+    yield_pct: number;
+    recipe_version: string;
+    standard_portion_g: number;
+    effective_from: string;
+    effective_to: string | null;
+    current_stock: number;
+  }>;
+}
+
+export interface QcDashboardResponse {
+  summary: {
+    totalInspections: number;
+    passedCount: number;
+    holdCount: number;
+    rejectCount: number;
+    passRatePct: number;
+    outOfRangeTemps: number;
+  };
+  templates: Array<{
+    id: number;
+    template_code: string;
+    name: string;
+    category: string;
+    items: Array<{ code: string; label: string; requirement: string }>;
+  }>;
+  inspections: Array<{
+    id: number;
+    inspection_number: string;
+    outlet_name: string;
+    template_name: string;
+    batch_id: number | null;
+    batch_code: string | null;
+    product_name: string | null;
+    ticket_number: string | null;
+    inspector_name: string;
+    measured_temp_c: number;
+    holding_minutes: number;
+    result: 'PASS' | 'HOLD' | 'REJECT';
+    corrective_action: string;
+    notes: string;
+    inspected_at: string;
+  }>;
+  tempLogs: Array<{
+    id: number;
+    station_name: string | null;
+    batch_code: string | null;
+    item_name: string;
+    target_min_c: number;
+    target_max_c: number;
+    recorded_temp_c: number;
+    in_range: number;
+    holding_minutes: number;
+    max_hold_minutes: number;
+    recorded_by: string;
+    corrective_action: string;
+    recorded_at: string;
+  }>;
+}
+
+export interface WarehouseControlOverview {
+  kpis: {
+    totalInventoryValueIdr: number;
+    lowStockCount: number;
+    outOfStockCount: number;
+    expiringSoonCount: number;
+    expiredCount: number;
+    wasteValueIdr: number;
+    annualTurnoverRatio: number;
+    totalSkus: number;
+    totalWarehouses: number;
+  };
+  valueByCategory: Array<{ category: string; label: string; value_idr: number }>;
+  turnoverTrend: Array<{ month: string; ratio: number }>;
+  alerts: Array<{ severity: 'CRITICAL' | 'WARNING' | 'INFO'; title: string; subtitle: string; badge: string }>;
+  warehouses: Array<{
+    id: number;
+    code: string;
+    name: string;
+    warehouse_type: string;
+    outlet_id: number | null;
+    outlet_name: string | null;
+    city: string;
+    temperature_band: string;
+    capacity_units: number;
+    manager_name: string;
+    active: number;
+    total_units: number;
+    total_value_idr: number;
+    alert_batches: number;
+  }>;
+  locations: Array<{
+    id: number;
+    warehouse_id: number;
+    warehouse_code: string;
+    warehouse_name: string;
+    location_code: string;
+    zone_type: string;
+    bin_label: string;
+    temp_min_c: number;
+    temp_max_c: number;
+  }>;
+  ingredients: Array<{
+    id: number;
+    code: string;
+    name: string;
+    unit: string;
+    item_category: string;
+    current_stock: number;
+    reorder_point: number;
+    safety_stock: number;
+    unit_cost_idr: number;
+    barcode: string;
+    qr_code: string;
+    picking_rule: string;
+  }>;
+  batches: Array<{
+    id: number;
+    batch_number: string;
+    supplier_batch: string;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    unit: string;
+    is_perishable: number;
+    picking_rule: string;
+    warehouse_id: number;
+    warehouse_code: string;
+    warehouse_name: string;
+    location_code: string | null;
+    bin_label: string | null;
+    supplier_name: string | null;
+    po_number: string;
+    manufacturing_date: string;
+    receiving_date: string;
+    expiration_date: string | null;
+    initial_qty: number;
+    qty_available: number;
+    unit_cost_idr: number;
+    batch_status: 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | 'QUARANTINED' | 'RECALLED' | 'DEPLETED';
+  }>;
+  ledger: Array<{
+    id: number;
+    tx_code: string;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    warehouse_id: number;
+    warehouse_code: string;
+    warehouse_name: string;
+    batch_number: string | null;
+    movement_type: string;
+    qty_delta: number;
+    unit: string;
+    unit_cost_idr: number;
+    total_cost_idr: number;
+    balance_after_qty: number;
+    reference_doc: string;
+    notes: string;
+    responsible_user: string;
+    actor_role: string;
+    created_at: string;
+  }>;
+  transfers: Array<{
+    id: number;
+    transfer_number: string;
+    from_warehouse_id: number;
+    to_warehouse_id: number;
+    from_code: string;
+    from_name: string;
+    to_code: string;
+    to_name: string;
+    status: string;
+    requested_by: string;
+    approved_by: string;
+    received_by: string;
+    discrepancy_notes: string;
+    notes: string;
+    created_at: string;
+    items: Array<{
+      id: number;
+      ingredient_id: number;
+      ingredient_code: string;
+      ingredient_name: string;
+      unit: string;
+      requested_qty: number;
+      dispatched_qty: number;
+      received_qty: number;
+      discrepancy_qty: number;
+      unit_cost_idr: number;
+    }>;
+  }>;
+  counts: Array<{
+    id: number;
+    count_number: string;
+    warehouse_id: number;
+    warehouse_code: string;
+    warehouse_name: string;
+    count_type: 'CYCLE' | 'FULL' | 'BLIND';
+    is_blind: number;
+    status: 'IN_PROGRESS' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+    counted_by: string;
+    approved_by: string;
+    notes: string;
+    created_at: string;
+    items: Array<{
+      id: number;
+      ingredient_id: number;
+      ingredient_code: string;
+      ingredient_name: string;
+      unit: string;
+      barcode: string;
+      qr_code: string;
+      barcode_scanned: string;
+      system_qty: number;
+      counted_qty: number | null;
+      variance_qty: number;
+      unit_cost_idr: number;
+      variance_value_idr: number;
+      notes: string;
+    }>;
+  }>;
+  wasteRecords: Array<{
+    id: number;
+    waste_number: string;
+    warehouse_id: number;
+    warehouse_code: string;
+    warehouse_name: string;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    unit: string;
+    batch_number: string | null;
+    reason_code: string;
+    qty_wasted: number;
+    unit_cost_idr: number;
+    waste_cost_idr: number;
+    status: 'PENDING' | 'APPROVED' | 'REJECTED';
+    recorded_by: string;
+    approved_by: string;
+    notes: string;
+    recorded_at: string;
+  }>;
+  reorders: Array<{
+    id: number;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    unit: string;
+    item_category: string;
+    warehouse_id: number;
+    warehouse_code: string;
+    warehouse_name: string;
+    supplier_name: string | null;
+    avg_daily_usage: number;
+    lead_time_days: number;
+    safety_stock: number;
+    calculated_rop: number;
+    max_stock: number;
+    qty_on_hand: number;
+    days_of_inventory: number;
+    needs_reorder: boolean;
+    suggested_reorder_qty: number;
+    est_order_value_idr: number;
+    eta_date: string;
+    urgency: 'STOCKOUT' | 'CRITICAL' | 'REORDER_NOW' | 'HEALTHY';
+  }>;
+  valuation: {
+    config: {
+      active_valuation_method: 'FIFO' | 'WEIGHTED_AVG';
+      default_perishable_picking: 'FEFO' | 'FIFO';
+      allow_negative_stock: number;
+      expiry_alert_days: number;
+      updated_by: string;
+      updated_at: string;
+    };
+    totals: {
+      weighted_avg_total_idr: number;
+      fifo_total_idr: number;
+      active_valuation_total_idr: number;
+      policy_spread_idr: number;
+      gl_account_1201_idr: number;
+      gl_reconciliation_diff_idr: number;
+      gl_reconciled: boolean;
+    };
+    lines: Array<{
+      id: number;
+      ingredient_code: string;
+      ingredient_name: string;
+      unit: string;
+      item_category: string;
+      picking_rule: string;
+      warehouse_code: string;
+      warehouse_name: string;
+      qty_on_hand: number;
+      avg_unit_cost_idr: number;
+      weighted_avg_value_idr: number;
+      fifo_value_idr: number;
+      active_value_idr: number;
+      method_delta_idr: number;
+    }>;
+  };
+  varianceReport: {
+    summary: {
+      theoretical_cost_idr: number;
+      actual_cost_idr: number;
+      variance_cost_idr: number;
+      variance_pct: number;
+      eligible_orders_count: number;
+    };
+    rows: Array<{
+      ingredient_id: number;
+      ingredient_code: string;
+      ingredient_name: string;
+      unit: string;
+      item_category: string;
+      unit_cost_idr: number;
+      theoretical_qty: number;
+      sales_consumption_qty: number;
+      production_consumption_qty: number;
+      waste_qty: number;
+      adjustment_qty: number;
+      return_restock_qty: number;
+      actual_usage_qty: number;
+      variance_qty: number;
+      variance_pct: number;
+      variance_cost_idr: number;
+      double_count_prevented: boolean;
+    }>;
+  };
+  conversions: Array<{
+    id: number;
+    ingredient_code: string | null;
+    ingredient_name: string | null;
+    from_unit: string;
+    to_unit: string;
+    factor: number;
+    notes: string;
+  }>;
+  auditMatrix: Array<{ feature: string; status: string; detail: string }>;
+}
+
+export interface ProcurementConfig {
+  id: number;
+  auto_approve_pr_below_idr: number;
+  tier1_po_limit_idr: number;
+  tier2_po_limit_idr: number;
+  enforce_sod: number;
+  qty_tolerance_pct: number;
+  price_tolerance_pct: number;
+  tax_tolerance_idr: number;
+  ppn_rate_pct: number;
+  min_quality_score_rfq: number;
+  max_lead_time_slack_days: number;
+  updated_by: string;
+  updated_at: string;
+}
+
+export interface ProcurementSupplierRow {
+  id: number;
+  code: string;
+  name: string;
+  legal_name: string;
+  category: string;
+  npwp_tax_id: string;
+  tax_status: string;
+  address: string;
+  city: string;
+  phone: string;
+  email: string;
+  lead_time_days: number;
+  rating: number;
+  payment_terms_days: number;
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_holder: string;
+  bank_details_restricted: boolean;
+  supplied_categories: string[];
+  contract_status: string;
+  is_approved_vendor: number;
+  quality_compliance_score: number;
+  on_time_delivery_pct: number;
+  order_completeness_pct: number;
+  price_competitiveness_score: number;
+  complaint_count: number;
+  invoice_accuracy_pct: number;
+  contacts: Array<{
+    id: number;
+    contact_name: string;
+    role_title: string;
+    phone: string;
+    email: string;
+    is_primary: number;
+  }>;
+  contracts: Array<{
+    id: number;
+    contract_number: string;
+    title: string;
+    start_date: string;
+    end_date: string;
+    payment_terms_days: number;
+    sla_max_lead_days: number;
+    min_fill_rate_pct: number;
+    price_lock_notes: string;
+    status: string;
+  }>;
+  latest_scorecard: {
+    composite_score: number;
+    period_ym: string;
+  } | null;
+}
+
+export interface ProcurementRequisitionRow {
+  id: number;
+  pr_number: string;
+  trigger_source: 'STOCK_SHORTAGE' | 'REORDER_POINT' | 'PRODUCTION_PLAN' | 'OUTLET_REQUIREMENT' | 'MANUAL';
+  outlet_id: number;
+  outlet_name: string;
+  warehouse_id: number | null;
+  warehouse_name: string | null;
+  department: string;
+  required_date: string;
+  priority: 'NORMAL' | 'URGENT' | 'CRITICAL';
+  reason: string;
+  estimated_total_idr: number;
+  status: string;
+  requested_by: string;
+  approved_by: string;
+  approved_at: string | null;
+  rejection_reason: string;
+  notes: string;
+  created_at: string;
+  items: Array<{
+    id: number;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    requested_qty: number;
+    unit: string;
+    estimated_unit_cost_idr: number;
+    estimated_total_idr: number;
+  }>;
+}
+
+export interface ProcurementRfqRow {
+  id: number;
+  rfq_number: string;
+  requisition_id: number | null;
+  pr_number: string | null;
+  title: string;
+  outlet_id: number;
+  outlet_name: string;
+  required_date: string;
+  max_acceptable_lead_days: number;
+  min_quality_score: number;
+  status: string;
+  created_by: string;
+  awarded_supplier_id: number | null;
+  awarded_supplier_name?: string | null;
+  awarded_quotation_id: number | null;
+  notes: string;
+  items: Array<{
+    id: number;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    requested_qty: number;
+    unit: string;
+    target_unit_cost_idr: number;
+  }>;
+  quotations: Array<{
+    id: number;
+    quotation_number: string;
+    rfq_id: number;
+    supplier_id: number;
+    supplier_code: string;
+    supplier_name: string;
+    is_approved_vendor: number;
+    quotation_date: string;
+    valid_until: string;
+    quoted_lead_time_days: number;
+    shipping_cost_idr: number;
+    tax_rate_pct: number;
+    payment_terms_days: number;
+    quality_score_snapshot: number;
+    delivery_score_snapshot: number;
+    subtotal_idr: number;
+    tax_idr: number;
+    total_landed_idr: number;
+    weighted_score: number;
+    is_disqualified: number;
+    disqualification_reason: string;
+    status: string;
+    notes: string;
+    items: Array<{
+      id: number;
+      ingredient_id: number;
+      ingredient_code: string;
+      ingredient_name: string;
+      unit: string;
+      quoted_unit_price_idr: number;
+      moq: number;
+      line_total_idr: number;
+      quality_grade: string;
+    }>;
+  }>;
+}
+
+export interface ProcurementPurchaseOrderRow {
+  id: number;
+  po_number: string;
+  requisition_code: string;
+  supplier_id: number;
+  supplier_code: string;
+  supplier_name: string;
+  outlet_id: number;
+  outlet_name: string;
+  warehouse_id: number | null;
+  warehouse_name: string | null;
+  requested_by: string;
+  approved_by: string;
+  approval_status: string;
+  status: string;
+  fulfillment_status: string;
+  fulfillment_pct: number;
+  order_date: string;
+  expected_delivery_date: string;
+  received_date: string | null;
+  payment_terms_days: number;
+  subtotal_idr: number;
+  tax_idr: number;
+  shipping_idr: number;
+  total_idr: number;
+  committed_idr: number;
+  revision_no: number;
+  required_approval_role: string;
+  invoice_number: string;
+  cancellation_reason: string;
+  notes: string;
+  amendments: Array<{
+    revision_no: number;
+    changed_at: string;
+    changed_by: string;
+    previous_total_idr?: number;
+    new_total_idr?: number;
+    change_summary: string;
+  }>;
+  items: Array<{
+    id: number;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    ordered_qty: number;
+    received_accepted_qty: number;
+    received_rejected_qty: number;
+    unit: string;
+    unit_cost_idr: number;
+    standard_unit_cost_idr: number;
+    line_total_idr: number;
+    ppv_idr: number;
+    line_status: string;
+  }>;
+}
+
+export interface ProcurementGrnRow {
+  id: number;
+  grn_number: string;
+  po_id: number;
+  po_number: string;
+  supplier_id: number;
+  supplier_name: string;
+  warehouse_id: number;
+  warehouse_name: string;
+  outlet_id: number;
+  outlet_name: string;
+  receipt_date: string;
+  expected_date: string;
+  is_late: number;
+  days_late: number;
+  delivery_note_no: string;
+  inspected_by: string;
+  received_by: string;
+  qc_overall_result: string;
+  has_discrepancy: number;
+  discrepancy_notes: string;
+  total_received_value_idr: number;
+  journal_entry_id: number | null;
+  notes: string;
+  items: Array<{
+    id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    unit: string;
+    ordered_qty: number;
+    received_qty: number;
+    accepted_qty: number;
+    rejected_qty: number;
+    damaged_qty: number;
+    unit_cost_idr: number;
+    accepted_value_idr: number;
+    batch_number: string;
+    inspection_result: string;
+    rejection_reason: string;
+  }>;
+}
+
+export interface ProcurementInvoiceRow {
+  id: number;
+  invoice_number: string;
+  supplier_id: number;
+  supplier_code: string;
+  supplier_name: string;
+  po_id: number;
+  po_number: string;
+  grn_id: number | null;
+  grn_number: string | null;
+  invoice_date: string;
+  due_date: string;
+  subtotal_idr: number;
+  tax_idr: number;
+  unapproved_charges_idr: number;
+  total_billed_idr: number;
+  matching_status: string;
+  payment_status: string;
+  discrepancy_summary: string;
+  approved_for_payment_by: string;
+  paid_at: string | null;
+  payment_ref: string;
+  payment_journal_id: number | null;
+  created_by: string;
+  matches: Array<{
+    id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    unit: string;
+    po_qty: number;
+    grn_accepted_qty: number;
+    invoice_qty: number;
+    po_unit_price_idr: number;
+    invoice_unit_price_idr: number;
+    qty_variance: number;
+    price_variance_idr: number;
+    tax_variance_idr: number;
+    unapproved_charge_idr: number;
+    match_result: string;
+    within_tolerance: number;
+  }>;
+}
+
+export interface ProcurementOverviewResponse {
+  config: ProcurementConfig;
+  actorRole: string;
+  bankDetailsMasked: boolean;
+  kpis: {
+    total_purchase_value_idr: number;
+    committed_po_value_idr: number;
+    pending_requisitions: number;
+    pending_approvals: number;
+    open_pos: number;
+    late_deliveries: number;
+    receiving_discrepancies: number;
+    invoice_mismatches: number;
+    avg_supplier_score: number;
+    budget_cogs_idr: number;
+    budget_commitment_pct: number;
+  };
+  auditMatrix: Array<{
+    feature: string;
+    classification: string;
+    existingAsset: string;
+    enhancement: string;
+  }>;
+  suppliers: ProcurementSupplierRow[];
+  requisitions: ProcurementRequisitionRow[];
+  rfqs: ProcurementRfqRow[];
+  purchaseOrders: ProcurementPurchaseOrderRow[];
+  goodsReceipts: ProcurementGrnRow[];
+  supplierInvoices: ProcurementInvoiceRow[];
+  scorecards: Array<{
+    id: number;
+    supplier_id: number;
+    supplier_code: string;
+    supplier_name: string;
+    period_ym: string;
+    price_score: number;
+    quality_score: number;
+    delivery_score: number;
+    completeness_score: number;
+    complaint_penalty: number;
+    invoice_accuracy_score: number;
+    composite_score: number;
+    orders_evaluated: number;
+    on_time_deliveries: number;
+    late_deliveries: number;
+    defects_count: number;
+    complaint_count: number;
+    evaluated_by: string;
+    evaluated_at: string;
+  }>;
+  approvals: Array<{
+    id: number;
+    doc_type: string;
+    doc_number: string;
+    requester: string;
+    approver: string;
+    approver_role: string;
+    amount_idr: number;
+    decision: string;
+    notes: string;
+    decided_at: string;
+  }>;
+  analytics: {
+    total_ppv_idr: number;
+    total_actual_spend_idr: number;
+    total_standard_spend_idr: number;
+    purchasing_efficiency_pct: number;
+    ppv_by_item: Array<{
+      ingredient_id: number;
+      ingredient_code: string;
+      ingredient_name: string;
+      unit: string;
+      standard_cost_idr: number;
+      purchased_qty: number;
+      actual_spend_idr: number;
+      standard_spend_idr: number;
+      ppv_idr: number;
+    }>;
+    spend_by_supplier: Array<{
+      supplier_id: number;
+      supplier_code: string;
+      supplier_name: string;
+      po_count: number;
+      total_spend_idr: number;
+      share_pct: number;
+    }>;
+    hhi_index: number;
+    top_supplier_share_pct: number;
+    concentration_risk_level: string;
+    price_trends: Array<{
+      order_date: string;
+      po_number: string;
+      ingredient_code: string;
+      ingredient_name: string;
+      unit_cost_idr: number;
+      standard_unit_cost_idr: number;
+      supplier_name: string;
+    }>;
+  };
+}
+
+export type FinanceStatementGranularity = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'YTD' | 'CUSTOM';
+
+export interface FinanceCoaAccount {
+  id: number;
+  account_code: string;
+  account_name: string;
+  account_type: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'COGS' | 'OPEX' | 'TAX';
+  normal_balance: 'DEBIT' | 'CREDIT';
+  parent_account: string | null;
+  statement_mapping: string;
+  is_active: number;
+  description: string;
+}
+
+export interface FinanceAccountingMapping {
+  id: number;
+  event_code: string;
+  event_name: string;
+  source_module: string;
+  debit_account_code: string;
+  credit_account_code: string;
+  secondary_debit_code: string;
+  secondary_credit_code: string;
+  description: string;
+  is_active: number;
+  updated_by: string;
+}
+
+export interface FinanceAccountingPeriod {
+  id: number;
+  period_ym: string;
+  fiscal_year: number;
+  quarter_label: string;
+  start_date: string;
+  end_date: string;
+  status: 'OPEN' | 'CLOSING' | 'CLOSED' | 'LOCKED';
+  closed_by: string;
+  closed_at: string | null;
+  locked_by: string;
+  locked_at: string | null;
+  notes: string;
+}
+
+export interface FinanceBudgetRecord {
+  id: number;
+  budget_code: string;
+  budget_name: string;
+  budget_scope: string;
+  fiscal_year: number;
+  period_ym: string;
+  outlet_id: number | null;
+  outlet_name: string | null;
+  department: string;
+  status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'LOCKED' | 'REVISED';
+  revision_no: number;
+  total_budget_idr: number;
+  created_by: string;
+  approved_by: string;
+  locked_by: string;
+  totalBudgetedExpense: number;
+  totalActualExpense: number;
+  utilizationPct: number;
+  lines: Array<{
+    id: number;
+    budget_id: number;
+    account_code: string;
+    category: string;
+    period_ym: string;
+    budget_amount_idr: number;
+    revised_amount_idr: number;
+    actual_idr: number;
+    variance_idr: number;
+    variance_pct: number;
+    notes: string;
+  }>;
+}
+
+export interface FinanceControlOverviewResponse {
+  filter: {
+    granularity: FinanceStatementGranularity;
+    startDate: string;
+    endDate: string;
+    periodYm: string;
+    label: string;
+  };
+  provenanceBreakdown: {
+    actualGlJournals: number;
+    budgetPlans: number;
+    forecastVersions: number;
+    activeScenario: ScenarioType;
+    calcVersion: CalcVersion;
+    syntheticGlCount: number;
+  };
+  kpis: {
+    revenue: number;
+    grossProfit: number;
+    ebitda: number;
+    netIncome: number;
+    cashPosition: number;
+    budgetUtilizationPct: number;
+    workingCapitalNwc: number;
+    outstandingPayables: number;
+  };
+  auditMatrix: Array<{
+    feature: string;
+    status: string;
+    detail: string;
+  }>;
+  accounts: FinanceCoaAccount[];
+  accountingMappings: FinanceAccountingMapping[];
+  accountingPeriods: FinanceAccountingPeriod[];
+  journals: Array<{
+    id: number;
+    entry_number: string;
+    entry_date: string;
+    period_ym: string;
+    outlet_id: number | null;
+    outlet_name: string | null;
+    source_type: string;
+    source_ref: string;
+    description: string;
+    total_debit: number;
+    total_credit: number;
+    status: 'DRAFT' | 'POSTED' | 'REVERSED';
+    approval_status: string;
+    approved_by: string;
+    created_by: string;
+    is_synthetic?: number;
+  }>;
+  journalLines: Array<{
+    id: number;
+    journal_entry_id: number;
+    account_id: number;
+    account_code: string;
+    account_name: string;
+    debit_idr: number;
+    credit_idr: number;
+    memo: string;
+  }>;
+  trialBalance: Array<{
+    id: number;
+    account_code: string;
+    account_name: string;
+    account_type: string;
+    normal_balance: string;
+    statement_mapping: string;
+    period_debit: number;
+    period_credit: number;
+  }>;
+  cumulativeTrialBalance: Array<{
+    id: number;
+    account_code: string;
+    account_name: string;
+    account_type: string;
+    normal_balance: string;
+    statement_mapping: string;
+    total_debit: number;
+    total_credit: number;
+  }>;
+  trialBalanceTotals: {
+    totalDebit: number;
+    totalCredit: number;
+    variance: number;
+    isBalanced: boolean;
+  };
+  financialStatements: {
+    periodLabel: string;
+    profitAndLoss: {
+      grossSales: number;
+      discountsRefunds: number;
+      netRevenue: number;
+      foodCogs: number;
+      packagingAndCommissions: number;
+      wasteLoss: number;
+      totalCogs: number;
+      grossProfit: number;
+      grossMarginPct: number;
+      laborOpex: number;
+      rentOpex: number;
+      utilitiesOpex: number;
+      marketingHqOpex: number;
+      totalOpex: number;
+      ebitda: number;
+      ebitdaMarginPct: number;
+      depreciation: number;
+      ebit: number;
+      interestExpense: number;
+      ebt: number;
+      incomeTax: number;
+      netIncome: number;
+    };
+    balanceSheet: {
+      cashAndBank: number;
+      accountsReceivable: number;
+      inventory: number;
+      fixedAssetsGross: number;
+      accumulatedDepreciation: number;
+      fixedAssetsNet: number;
+      totalAssets: number;
+      accountsPayable: number;
+      taxPayable: number;
+      termLoanDebt: number;
+      totalLiabilities: number;
+      paidInCapital: number;
+      retainedEarningsPrior: number;
+      currentEarnings: number;
+      totalEquity: number;
+      bsVariance: number;
+      isBalanced: boolean;
+    };
+    cashFlow: {
+      operatingNetIncome: number;
+      addBackDepreciation: number;
+      cfo: number;
+      cfi: number;
+      cff: number;
+      netCashChange: number;
+      endingCashBalance: number;
+    };
+    accountsReceivableLedger: Array<{
+      ref: string;
+      doc_date: string;
+      counterparty: string;
+      total_idr: number;
+      paid_idr: number;
+      open_balance_idr: number;
+      payment_status: string;
+    }>;
+    accountsPayableLedger: Array<{
+      id: number;
+      invoice_number: string;
+      supplier_name: string;
+      invoice_date: string;
+      due_date: string;
+      total_billed_idr: number;
+      matching_status: string;
+      payment_status: string;
+      days_overdue: number;
+    }>;
+    equityChanges: Array<{
+      id: number;
+      shareholder_name: string;
+      investor_type: string;
+      ownership_pct: number;
+      paid_in_capital_idr: number;
+      dividend_policy_pct: number;
+      entry_date: string;
+    }>;
+  };
+  budgets: FinanceBudgetRecord[];
+  budgetApprovals: Array<{
+    id: number;
+    budget_id: number;
+    revision_no: number;
+    action: string;
+    actor_name: string;
+    actor_role: string;
+    notes: string;
+    acted_at: string;
+  }>;
+  rollingForecast: {
+    horizonSummary: Array<{
+      horizonMonths: 12 | 24 | 36;
+      revenue: number;
+      cogs: number;
+      labor: number;
+      opex: number;
+      ebitda: number;
+      capex: number;
+      cfo: number;
+      endingCash: number;
+    }>;
+    versions: Array<{
+      id: number;
+      version_code: string;
+      version_name: string;
+      horizon_months: number;
+      scenario_type: string;
+      calc_version: string;
+      baseline_source: string;
+      summary_json: string;
+      status: string;
+      created_by: string;
+      created_at: string;
+    }>;
+    monthlySeries: MonthlyStatementRow[];
+    historicalActuals: Array<{
+      id: number;
+      period_ym: string;
+      active_outlets: number;
+      transactions: number;
+      net_revenue_idr: number;
+      food_cost_idr: number;
+      labor_cost_idr: number;
+      rent_cost_idr: number;
+      ebitda_idr: number;
+      data_source: string;
+    }>;
+  };
+  treasury: {
+    totalCashPosition: number;
+    cashAccounts: Array<{
+      id: number;
+      account_code: string;
+      account_name: string;
+      account_type: string;
+      bank_name: string;
+      account_number: string;
+      outlet_id: number | null;
+      outlet_name: string | null;
+      gl_account_code: string;
+      opening_balance_idr: number;
+      current_balance_idr: number;
+    }>;
+    cashTransactions: Array<{
+      id: number;
+      tx_ref: string;
+      cash_account_id: number;
+      account_code: string;
+      account_name: string;
+      tx_date: string;
+      tx_type: string;
+      category: string;
+      amount_idr: number;
+      counterparty: string;
+      description: string;
+      journal_entry_id: number | null;
+      reconciled: number;
+      created_by: string;
+    }>;
+    bankStatements: Array<{
+      id: number;
+      statement_ref: string;
+      cash_account_id: number;
+      account_code: string;
+      account_name: string;
+      statement_date: string;
+      period_ym: string;
+      description: string;
+      reference_no: string;
+      amount_idr: number;
+      direction: 'CREDIT' | 'DEBIT';
+      match_status: 'UNMATCHED' | 'MATCHED' | 'VARIANCE';
+      matched_cash_tx_id: number | null;
+      matched_journal_id: number | null;
+    }>;
+    bankReconciliations: Array<{
+      id: number;
+      recon_number: string;
+      cash_account_id: number;
+      account_code: string;
+      account_name: string;
+      period_ym: string;
+      statement_ending_balance_idr: number;
+      book_ending_balance_idr: number;
+      unreconciled_diff_idr: number;
+      matched_count: number;
+      unmatched_count: number;
+      status: string;
+      reconciled_by: string;
+      notes: string;
+    }>;
+    posCashClosings: Array<{
+      session_code: string;
+      outlet_name: string;
+      cashier_name: string;
+      opened_at: string;
+      closed_at: string | null;
+      opening_cash_idr: number;
+      expected_cash_idr: number;
+      actual_cash_idr: number | null;
+      cash_variance_idr: number | null;
+      status: string;
+    }>;
+    paymentSchedule: Array<{
+      id: number;
+      invoice_number: string;
+      supplier_name: string;
+      due_date: string;
+      total_billed_idr: number;
+      matching_status: string;
+      payment_status: string;
+      days_overdue: number;
+    }>;
+  };
+  outletProfitability: Array<{
+    outletId: number;
+    code: string;
+    name: string;
+    city: string;
+    status: string;
+    dataSource: string;
+    grossSales: number;
+    netSales: number;
+    cogs: number;
+    deliveryFees: number;
+    grossProfit: number;
+    labor: number;
+    occupancy: number;
+    utilities: number;
+    marketing: number;
+    otherOpex: number;
+    ebitda: number;
+    ebitdaMarginPct: number;
+    netIncome: number;
+  }>;
+  consolidation: {
+    preElimRevenue: number;
+    preElimCogs: number;
+    intercompanyEliminated: number;
+    consolidatedRevenue: number;
+    consolidatedCogs: number;
+    consolidatedEbitda: number;
+    intercompanyTransactions: Array<{
+      id: number;
+      ic_number: string;
+      period_ym: string;
+      tx_date: string;
+      from_outlet_name: string | null;
+      to_outlet_name: string | null;
+      ic_type: string;
+      amount_idr: number;
+      description: string;
+      elimination_status: string;
+    }>;
+  };
+  workingCapital: {
+    dsoDays: number;
+    dioDays: number;
+    dpoDays: number;
+    cashConversionCycleDays: number;
+    netWorkingCapital: number;
+    inventoryValuationIdr: number;
+    inventoryFundingRequirementIdr: number;
+    openPayablesIdr: number;
+  };
+  taxControl: {
+    rules: Array<{
+      id: number;
+      tax_code: string;
+      tax_name: string;
+      jurisdiction: string;
+      rate_pct: number;
+      applicability_status: string;
+      regulatory_source: string;
+    }>;
+    transactions: Array<{
+      id: number;
+      tx_code: string;
+      period_ym: string;
+      tax_code: string;
+      tax_name: string;
+      jurisdiction_scope: 'CENTRAL_DJP' | 'REGIONAL_PEMDA';
+      outlet_name: string | null;
+      source_ref: string;
+      tax_base_idr: number;
+      tax_rate_pct: number;
+      tax_amount_idr: number;
+      status: string;
+    }>;
+    records: Array<{
+      id: number;
+      period_ym: string;
+      tax_code: string;
+      tax_name: string;
+      jurisdiction: string;
+      rate_pct: number;
+      tax_base_idr: number;
+      calculated_tax_idr: number;
+      paid_amount_idr: number;
+      verification_status: string;
+      payment_status: string;
+    }>;
+    calendar: Array<{
+      id: number;
+      period_ym: string;
+      tax_code: string;
+      due_day: number;
+      filing_status: string;
+      payment_status: string;
+      notes: string;
+    }>;
+    fiscalReconciliations: Array<{
+      id: number;
+      fiscal_year: number;
+      commercial_ebt_idr: number;
+      positive_corrections_idr: number;
+      negative_corrections_idr: number;
+      taxable_income_idr: number;
+      tax_regime: string;
+      effective_rate_pct: number;
+      calculated_cit_idr: number;
+      tax_credits_idr: number;
+      net_tax_payable_idr: number;
+      notes: string;
+    }>;
+  };
+  closings: Array<{
+    id: number;
+    period_ym: string;
+    step_code: string;
+    step_name: string;
+    category: string;
+    status: 'PENDING' | 'COMPLETED' | 'BLOCKED';
+    check_detail: string;
+    completed_by: string;
+    completed_at: string | null;
+  }>;
+  auditLogs: Array<{
+    id: number;
+    actor_name: string;
+    actor_role: string;
+    action: string;
+    entity_type: string;
+    entity_id: string;
+    details_json: string;
+    created_at: string;
+  }>;
+}
+
+export interface HrHealthResponse {
+  module: string;
+  status: 'HEALTHY' | 'WARN' | 'ERROR';
+  checkedAt: string;
+  metrics: {
+    activeEmployees: number;
+    employeesMissingDepartment: number;
+    activeLeaveShiftConflicts: number;
+    payrollPeriodsCount: number;
+    payslipsCount: number;
+    payrollMathMismatches: number;
+    complianceRulesConfigured: number;
+    untestedBiometricPunches: number;
+  };
+}
+
+export interface HrWorkforceOverviewResponse {
+  access: {
+    actorRole: string;
+    canViewPayroll: boolean;
+    canUnmaskPii: boolean;
+    canManageStaff: boolean;
+  };
+  kpis: {
+    activeEmployees: number;
+    attendanceRatePct: number;
+    lateArrivals: number;
+    absenceRatePct: number;
+    monthlyLaborCostIdr: number;
+    overtimeHours: number;
+    overtimeCostIdr: number;
+    overtimeRatioPct: number;
+    salesPerLaborHourIdr: number;
+    ordersPerEmployee: number;
+    laborCostPct: number;
+    scheduleAdherencePct: number;
+    laborUtilizationPct: number;
+    staffingShortages: number;
+  };
+  outlets: Outlet[];
+  departments: Array<{
+    id: number;
+    dept_code: string;
+    dept_name: string;
+    category: string;
+    regional_zone: string;
+    budget_headcount: number;
+    head_name: string | null;
+    active_count: number;
+    description: string;
+  }>;
+  positions: Array<{
+    id: number;
+    position_code: string;
+    title: string;
+    dept_name: string | null;
+    grade_level: string;
+    min_salary_idr: number;
+    max_salary_idr: number;
+    default_employer_load_pct: number;
+    is_managerial: number;
+    kpi_template_json: string;
+  }>;
+  employees: Array<{
+    id: number;
+    code: string;
+    name: string;
+    role_title: string;
+    outlet_id: number;
+    outlet_name: string;
+    outlet_code: string;
+    dept_name: string | null;
+    position_title: string | null;
+    manager_name: string | null;
+    employment_type: string;
+    start_date: string;
+    brand_name: string;
+    ptkp_status: string;
+    base_salary_idr: number | null;
+    employer_load_pct: number;
+    status: string;
+    nik_display: string;
+    bank_account_display: string;
+    emergency_contact_name: string;
+    emergency_contact_phone: string;
+    work_email: string;
+  }>;
+  contracts: Array<{
+    id: number;
+    contract_number: string;
+    employee_id: number;
+    employee_name: string;
+    employee_code: string;
+    contract_type: string;
+    start_date: string;
+    end_date: string | null;
+    base_salary_idr: number;
+    fixed_allowance_idr: number;
+    work_hours_per_week: number;
+    status: string;
+  }>;
+  assignments: Array<{
+    id: number;
+    employee_id: number;
+    employee_name: string;
+    outlet_name: string;
+    from_outlet_name: string | null;
+    position_title: string;
+    change_type: string;
+    effective_date: string;
+    salary_before_idr: number;
+    salary_after_idr: number;
+    approved_by: string;
+    reason: string;
+    is_current: number;
+  }>;
+  devices: Array<{
+    id: number;
+    device_code: string;
+    device_name: string;
+    device_type: string;
+    outlet_id: number | null;
+    outlet_name: string | null;
+    endpoint_url: string;
+    connection_status: 'UNCONFIGURED' | 'DISCONNECTED' | 'TESTED_OK' | 'ERROR';
+    last_tested_at: string | null;
+    notes: string;
+  }>;
+  attendanceRecords: Array<{
+    id: number;
+    attendance_code: string;
+    employee_id: number;
+    employee_name: string;
+    employee_code: string;
+    role_title: string;
+    outlet_name: string;
+    attendance_date: string;
+    clock_in_at: string | null;
+    clock_out_at: string | null;
+    scheduled_start: string;
+    scheduled_end: string;
+    break_minutes: number;
+    worked_minutes: number;
+    late_minutes: number;
+    early_leave_minutes: number;
+    overtime_minutes: number;
+    status: string;
+    source_device: string;
+    notes: string;
+  }>;
+  attendanceCorrections: Array<{
+    id: number;
+    correction_code: string;
+    attendance_id: number;
+    employee_name: string;
+    attendance_date: string;
+    current_status: string;
+    requested_clock_in: string;
+    requested_clock_out: string;
+    requested_status: string;
+    reason: string;
+    status: 'PENDING' | 'APPROVED' | 'REJECTED';
+    requested_by: string;
+    approved_by: string;
+  }>;
+  shiftSchedules: Array<{
+    id: number;
+    schedule_code: string;
+    outlet_id: number;
+    outlet_name: string;
+    period_type: string;
+    start_date: string;
+    end_date: string;
+    min_morning_staff: number;
+    min_afternoon_staff: number;
+    min_night_staff: number;
+    max_weekly_hours: number;
+    status: string;
+  }>;
+  shiftAssignments: Array<{
+    id: number;
+    outlet_id: number;
+    outlet_name: string;
+    employee_id: number;
+    employee_name: string;
+    role_title: string;
+    shift_date: string;
+    shift_type: string;
+    start_time: string;
+    end_time: string;
+    scheduled_hours: number;
+    status: string;
+    compliance_warning: string;
+    notes: string;
+  }>;
+  leaveRequests: Array<{
+    id: number;
+    leave_code: string;
+    employee_id: number;
+    employee_name: string;
+    role_title: string;
+    outlet_name: string;
+    leave_type: string;
+    start_date: string;
+    end_date: string;
+    total_days: number;
+    reason: string;
+    status: string;
+    conflict_count: number;
+    requested_by: string;
+    approved_by: string;
+  }>;
+  overtimeRecords: Array<{
+    id: number;
+    overtime_code: string;
+    employee_id: number;
+    employee_name: string;
+    role_title: string;
+    outlet_name: string;
+    overtime_date: string;
+    hours: number;
+    rate_multiplier: number;
+    calculated_pay_idr: number;
+    reason: string;
+    status: string;
+    requested_by: string;
+    approved_by: string;
+  }>;
+  complianceRules: Array<{
+    id: number;
+    rule_code: string;
+    jurisdiction: string;
+    rule_category: string;
+    rule_name: string;
+    config_json: string;
+    version_tag: string;
+  }>;
+  payrollPeriods: Array<{
+    id: number;
+    period_ym: string;
+    period_name: string;
+    start_date: string;
+    end_date: string;
+    status: 'DRAFT' | 'CALCULATED' | 'APPROVED' | 'PAID' | 'LOCKED';
+    rule_version: string;
+    calculation_version: number;
+    employee_count: number;
+    total_gross_idr: number;
+    total_employee_deductions_idr: number;
+    total_employer_contributions_idr: number;
+    total_pph21_idr: number;
+    total_net_pay_idr: number;
+    journal_entry_id: number | null;
+    budget_check_json: string;
+    calculated_by: string;
+    approved_by: string;
+    paid_by: string;
+  }>;
+  activePayrollPeriod: {
+    id: number;
+    period_ym: string;
+    period_name: string;
+    status: 'DRAFT' | 'CALCULATED' | 'APPROVED' | 'PAID' | 'LOCKED';
+    rule_version: string;
+    calculation_version: number;
+    employee_count: number;
+    total_gross_idr: number;
+    total_employee_deductions_idr: number;
+    total_employer_contributions_idr: number;
+    total_pph21_idr: number;
+    total_net_pay_idr: number;
+    journal_entry_id: number | null;
+    budget_check_json: string;
+    calculated_by: string;
+    approved_by: string;
+    paid_by: string;
+  } | null;
+  payrollComponents: Array<{
+    id: number;
+    component_code: string;
+    component_name: string;
+    component_type: string;
+    calc_basis: string;
+    rate_or_amount: number;
+    cap_idr: number;
+    account_code: string;
+    description: string;
+  }>;
+  payrollRecords: Array<{
+    id: number;
+    employee_id: number;
+    employee_code: string;
+    employee_name: string;
+    role_title: string;
+    ptkp_status: string;
+    outlet_name: string;
+    attendance_days: number;
+    late_count: number;
+    absent_days: number;
+    overtime_hours: number;
+    base_salary_idr: number;
+    fixed_allowance_idr: number;
+    variable_allowance_idr: number;
+    overtime_pay_idr: number;
+    incentive_idr: number;
+    gross_pay_idr: number;
+    bpjs_kes_emp_idr: number;
+    bpjs_jht_emp_idr: number;
+    bpjs_jp_emp_idr: number;
+    attendance_deduction_idr: number;
+    pph21_ter_rate_pct: number;
+    pph21_idr: number;
+    total_employee_deductions_idr: number;
+    net_pay_idr: number;
+    bpjs_kes_empr_idr: number;
+    bpjs_jkk_empr_idr: number;
+    bpjs_jkm_empr_idr: number;
+    bpjs_jht_empr_idr: number;
+    bpjs_jp_empr_idr: number;
+    total_employer_contrib_idr: number;
+    total_employer_cost_idr: number;
+  }>;
+  payslips: Array<{
+    id: number;
+    payslip_number: string;
+    employee_id: number;
+    employee_code: string;
+    employee_name: string;
+    role_title: string;
+    period_ym: string;
+    gross_pay_idr: number;
+    net_pay_idr: number;
+    pph21_idr: number;
+    total_employer_contrib_idr: number;
+    status: string;
+  }>;
+  trainingRecords: Array<{
+    id: number;
+    training_code: string;
+    employee_id: number;
+    employee_name: string;
+    role_title: string;
+    outlet_name: string;
+    program_name: string;
+    category: string;
+    provider: string;
+    training_date: string;
+    expiry_date: string | null;
+    hours: number;
+    score: number;
+    certification_no: string;
+    competency_level: string;
+    status: string;
+  }>;
+  performanceReviews: Array<{
+    id: number;
+    review_code: string;
+    employee_id: number;
+    employee_name: string;
+    role_title: string;
+    outlet_name: string;
+    reviewer_name: string;
+    review_period: string;
+    kpi_score: number;
+    competency_score: number;
+    attendance_score: number;
+    overall_rating: number;
+    review_outcome: string;
+    pip_required: number;
+    pip_plan: string;
+    promotion_recommended: number;
+    notes: string;
+    status: string;
+  }>;
+  staffingRecommendations: Array<{
+    outletId: number;
+    outletCode: string;
+    outletName: string;
+    forecastDailyTx: number;
+    peakOrdersPerHour: number;
+    recommendedHeadcountPerShift: number;
+    activeRosterCount: number;
+    avgScheduledDailyShifts: number;
+    shortageCount: number;
+    monthlyRevenueIdr: number;
+    monthlyLaborCostIdr: number;
+    laborCostPct: number;
+    salesPerLaborHourIdr: number;
+    ordersPerEmployee: number;
+  }>;
+}
+
+export interface CrmHealthResponse {
+  module: string;
+  status: 'HEALTHY' | 'WARN' | 'DEGRADED';
+  checkedAt: string;
+  metrics: {
+    totalCustomers: number;
+    duplicatePhoneCount: number;
+    accountBalanceMismatches: number;
+    ledgerMismatches: number;
+    activeSegments: number;
+    openHighComplaints: number;
+  };
+}
+
+export interface CrmCustomerRow {
+  id: number;
+  customer_code: string;
+  name: string;
+  phone_display: string;
+  email_display: string;
+  tier: 'BRONZE' | 'SILVER' | 'GOLD' | 'CORPORATE';
+  loyalty_points: number;
+  total_spend_idr: number;
+  visits_count: number;
+  birth_date: string;
+  referral_code: string;
+  acquisition_channel: string;
+  acquisition_cost_idr: number;
+  preferred_outlet_id: number | null;
+  preferred_outlet_name: string | null;
+  last_order_at: string;
+  historical_contribution_idr: number;
+  privacy_anonymized: number;
+  active: number;
+  created_at: string;
+  segment_code: string | null;
+  segment_name: string | null;
+  rfm_r_score: number | null;
+  rfm_f_score: number | null;
+  rfm_m_score: number | null;
+  rfm_composite: number | null;
+  recency_days: number | null;
+  aov_idr: number;
+  estimated_future_clv_idr: number;
+}
+
+export interface CrmOverviewResponse {
+  access: {
+    actorRole: string;
+    canUnmask: boolean;
+    canManagePromos: boolean;
+    canAdminister: boolean;
+  };
+  kpis: {
+    totalCustomers: number;
+    activeCustomers: number;
+    repeatPurchaseRatePct: number;
+    avgOrderValueIdr: number;
+    retentionRatePct: number;
+    churnRiskCount: number;
+    churnRatePct: number;
+    loyaltyPointsOutstanding: number;
+    campaignConversionPct: number;
+    redemptionRatePct: number;
+    totalHistoricalContributionIdr: number;
+    totalEstimatedClvIdr: number;
+  };
+  customers: CrmCustomerRow[];
+  segments: Array<{
+    id: number;
+    segment_code: string;
+    segment_name: string;
+    description: string;
+    recency_min: number;
+    recency_max: number;
+    frequency_min: number;
+    frequency_max: number;
+    monetary_min: number;
+    monetary_max: number;
+    auto_action: string;
+    priority_order: number;
+    active: number;
+    member_count: number;
+    total_monetary_idr: number;
+  }>;
+  membershipTiers: Array<{
+    id: number;
+    tier_code: string;
+    tier_name: string;
+    rank_order: number;
+    min_annual_spend_idr: number;
+    min_annual_visits: number;
+    points_multiplier: number;
+    birthday_bonus_points: number;
+    perks_summary: string;
+    active: number;
+  }>;
+  loyaltyTransactions: Array<{
+    id: number;
+    tx_code: string;
+    loyalty_account_id: number;
+    customer_id: number;
+    customer_name: string;
+    customer_code: string;
+    tx_type: string;
+    points_delta: number;
+    balance_after: number;
+    reference_type: string;
+    reference_id: string;
+    idempotency_key: string | null;
+    expiry_date: string | null;
+    reason: string;
+    created_by: string;
+    created_at: string;
+  }>;
+  rewardCatalog: Array<{
+    id: number;
+    reward_code: string;
+    reward_name: string;
+    category: string;
+    points_required: number;
+    monetary_value_idr: number;
+    min_tier_code: string;
+    product_id: number | null;
+    product_name: string | null;
+    stock_remaining: number;
+    valid_days: number;
+    active: number;
+    description: string;
+  }>;
+  rewardRedemptions: Array<{
+    id: number;
+    redemption_code: string;
+    customer_id: number;
+    customer_name: string;
+    reward_id: number;
+    reward_name: string;
+    voucher_code: string;
+    points_spent: number;
+    status: string;
+    expires_at: string;
+    created_at: string;
+  }>;
+  promotionCampaigns: Array<{
+    id: number;
+    promo_code: string;
+    campaign_name: string;
+    promo_type: 'PERCENTAGE' | 'FIXED' | 'BOGO' | 'COMBO' | 'BUNDLE';
+    discount_value: number;
+    max_discount_idr: number;
+    min_purchase_idr: number;
+    outlet_id: number | null;
+    outlet_name: string | null;
+    channel_code: string;
+    member_only: number;
+    allowed_tiers_json: string;
+    product_ids_json: string;
+    stackable: number;
+    stack_priority: number;
+    usage_limit_total: number;
+    usage_limit_per_customer: number;
+    used_count: number;
+    valid_from: string;
+    valid_until: string;
+    valid_hours_start: string;
+    valid_hours_end: string;
+    approval_status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+    approved_by: string;
+    active: number;
+    created_by: string;
+  }>;
+  vouchers: Array<{
+    id: number;
+    voucher_code: string;
+    campaign_id: number | null;
+    customer_id: number | null;
+    customer_name: string | null;
+    customer_code: string | null;
+    voucher_type: string;
+    discount_type: string;
+    discount_value: number;
+    min_purchase_idr: number;
+    max_uses: number;
+    uses_count: number;
+    expires_at: string;
+    status: string;
+    issued_by: string;
+    created_at: string;
+  }>;
+  feedback: Array<{
+    id: number;
+    feedback_code: string;
+    customer_id: number | null;
+    customer_name: string | null;
+    order_id: number | null;
+    outlet_id: number;
+    outlet_name: string;
+    rating: number;
+    channel: string;
+    category: string;
+    comment: string;
+    sentiment_label: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+    created_at: string;
+  }>;
+  complaints: Array<{
+    id: number;
+    complaint_code: string;
+    customer_id: number | null;
+    customer_name: string | null;
+    order_id: number | null;
+    outlet_id: number;
+    outlet_name: string;
+    category: string;
+    severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    subject: string;
+    description: string;
+    status: 'OPEN' | 'IN_PROGRESS' | 'ESCALATED' | 'RESOLVED' | 'CLOSED';
+    assigned_to: string;
+    escalation_level: number;
+    service_recovery_type: string;
+    recovery_voucher_id: number | null;
+    recovery_voucher_code: string | null;
+    refund_request_idr: number;
+    sla_target_minutes: number;
+    response_minutes: number | null;
+    resolution_notes: string;
+    created_at: string;
+    resolved_at: string | null;
+  }>;
+  commProviders: Array<{
+    id: number;
+    provider_code: string;
+    provider_name: string;
+    channel: 'WHATSAPP' | 'EMAIL' | 'SMS';
+    endpoint_url: string;
+    connection_status: 'UNCONFIGURED' | 'DISCONNECTED' | 'TESTED_OK' | 'ERROR';
+    last_tested_at: string | null;
+    notes: string;
+  }>;
+  marketingEvents: Array<{
+    id: number;
+    event_code: string;
+    campaign_id: number | null;
+    promo_code: string | null;
+    campaign_name: string | null;
+    segment_id: number | null;
+    segment_name: string | null;
+    channel: string;
+    provider_code: string;
+    audience_count: number;
+    consented_count: number;
+    skipped_opt_out_count: number;
+    sent_count: number;
+    converted_count: number;
+    attributed_revenue_idr: number;
+    status: string;
+    dispatched_at: string | null;
+    message_template: string;
+    created_by: string;
+  }>;
+  consents: Array<{
+    id: number;
+    customer_id: number;
+    customer_name: string;
+    customer_code: string;
+    channel: string;
+    consent_status: 'OPT_IN' | 'OPT_OUT';
+    legal_basis: string;
+    source: string;
+    updated_at: string;
+  }>;
+  outlets: Array<{
+    id: number;
+    code: string;
+    name: string;
+    city: string;
+    status: string;
+  }>;
+}
+
+export interface CrmCustomer360Response {
+  profile: CrmCustomerRow & { notes?: string; anonymized_at?: string | null };
+  clvSummary: {
+    historical_spend_idr: number;
+    historical_contribution_idr: number;
+    aov_idr: number;
+    predicted_monthly_freq: number;
+    predicted_retention_months: number;
+    estimated_future_clv_idr: number;
+    acquisition_cost_idr: number;
+    ltv_to_cac_ratio: number;
+    note: string;
+  };
+  segment: {
+    segment_code: string;
+    segment_name: string;
+    auto_action: string;
+    rfm_r_score: number;
+    rfm_f_score: number;
+    rfm_m_score: number;
+    rfm_composite: number;
+    recency_days: number;
+  } | null;
+  consents: Array<{
+    id: number;
+    channel: 'WHATSAPP' | 'EMAIL' | 'SMS' | 'PROMOTIONS' | 'DATA_PROCESSING';
+    consent_status: 'OPT_IN' | 'OPT_OUT';
+    legal_basis: string;
+    updated_by: string;
+    updated_at: string;
+  }>;
+  orders: Array<{
+    id: number;
+    order_number: string;
+    channel_code: string;
+    order_status: string;
+    payment_status: string;
+    total_idr: number;
+    total_discount_idr: number;
+    outlet_name: string;
+    created_at: string;
+  }>;
+  favoriteProducts: Array<{
+    sku: string;
+    product_name: string;
+    total_qty: number;
+    total_spend_idr: number;
+  }>;
+  loyaltyTx: CrmOverviewResponse['loyaltyTransactions'];
+  vouchers: CrmOverviewResponse['vouchers'];
+  feedback: CrmOverviewResponse['feedback'];
+  complaints: CrmOverviewResponse['complaints'];
+}
+
+export type BiDataScope = 'ACTUAL_ONLY' | 'INCLUDE_SYNTHETIC' | 'SYNTHETIC_ONLY';
+
+export interface BiMenuEngineeringItem {
+  productId: number;
+  sku: string;
+  name: string;
+  category: string;
+  sellingPriceIdr: number;
+  bomFoodCostIdr: number;
+  packagingCostIdr: number;
+  unitTotalCostIdr: number;
+  contributionMarginIdr: number;
+  grossMarginPct: number;
+  observedUnits: number;
+  observedRevenueIdr: number;
+  popularityPct: number;
+  popularityBasis: string;
+  quadrant: 'STAR' | 'PLOWHORSE' | 'PUZZLE' | 'DOG';
+  recommendation: string;
+}
+
+export interface BiOverviewResponse {
+  dataScope: BiDataScope;
+  syntheticWarningBanner: string;
+  executiveSummary: {
+    actualTotalRevenueIdr: number;
+    actualEbitdaIdr: number;
+    actualEbitdaMarginPct: number;
+    actualFoodCostPct: number;
+    actualLaborCostPct: number;
+    actualPrimeCostPct: number;
+    actualOrders: number;
+    actualAovIdr: number;
+    sameStoreSalesGrowthPct: number;
+    wasteCostIdr: number;
+    ppvVarianceIdr: number;
+    livePosRevenueIdr: number;
+    livePosOrders: number;
+    livePosDiscountsIdr: number;
+    modelM1ForecastRevenueIdr: number;
+    modelTotal36MRevenueIdr: number;
+    modelTotal36MEbitdaIdr: number;
+    openAnomaliesCount: number;
+    pendingApprovalsCount: number;
+  };
+  historicalPeriods: Array<{
+    period_ym: string;
+    active_outlets: number;
+    transactions: number;
+    net_revenue_idr: number;
+    food_cost_idr: number;
+    labor_cost_idr: number;
+    rent_cost_idr: number;
+    ebitda_idr: number;
+    data_source: string;
+  }>;
+  channelsIntelligence: Array<{
+    code: string;
+    name: string;
+    observedOrders: number;
+    observedNetRevenueIdr: number;
+    observedSharePct: number;
+    baselineMixPct: number;
+    commissionPct: number;
+    netTakeRatePct: number;
+  }>;
+  outletPerformance: Array<{
+    outletId: number;
+    code: string;
+    name: string;
+    city: string;
+    status: string;
+    actualPosOrders: number;
+    actualPosRevenueIdr: number;
+    actualPayrollCostIdr: number;
+    actualWasteCostIdr: number;
+    modelAnnualRevenueIdr: number;
+    modelEbitdaMarginPct: number;
+    modelFoodCostPct: number;
+    modelLaborPct: number;
+    modelPaybackMonths: number;
+  }>;
+  operationsIntelligence: {
+    kdsTotalTickets: number;
+    kdsDelayedTickets: number;
+    avgKitchenPrepMin: number;
+    lowStockReorderCount: number;
+    payrollOvertimePayIdr: number;
+    crmActiveCustomers: number;
+    crmRepeatRatePct: number;
+  };
+  menuEngineering: {
+    config: {
+      popularityThresholdPct: number;
+      marginBasis: 'CONTRIBUTION_MARGIN_IDR' | 'GROSS_MARGIN_PCT';
+      includeModifiers: boolean;
+      popularityCutoffPct: number;
+      avgMarginBenchmark: number;
+      updatedBy: string;
+    };
+    dataBasis: string;
+    items: BiMenuEngineeringItem[];
+    summaryCounts: { STAR: number; PLOWHORSE: number; PUZZLE: number; DOG: number };
+    comboInsights: Array<{ pair: string; coOccurrenceCount: number; note: string }>;
+  };
+  forecasting: {
+    models: Array<{
+      id: number;
+      model_code: string;
+      model_name: string;
+      target_domain: string;
+      method_type: string;
+      min_sample_size: number;
+      horizon_default: number;
+      drift_mape_threshold_pct: number;
+      is_active: number;
+    }>;
+    runs: Array<{
+      id: number;
+      run_code: string;
+      model_code: string;
+      model_name: string;
+      target_domain: string;
+      method_type: string;
+      data_scope: string;
+      horizon_steps: number;
+      sample_size: number;
+      status: string;
+      mae: number | null;
+      rmse: number | null;
+      mape_pct: number | null;
+      r2_score: number | null;
+      explanation: string;
+      created_at: string;
+    }>;
+    latestResults: Array<{
+      id: number;
+      run_code: string;
+      target_domain: string;
+      step_index: number;
+      target_period: string;
+      point_forecast: number;
+      lower_ci: number;
+      upper_ci: number;
+      unit: string;
+    }>;
+    evaluations: Array<{
+      id: number;
+      model_code: string;
+      model_name: string;
+      target_domain: string;
+      sample_count: number;
+      mae: number;
+      rmse: number;
+      mape_pct: number;
+      bias_pct: number;
+      drift_status: string;
+      evaluated_at: string;
+    }>;
+  };
+  anomalies: {
+    rules: Array<{
+      id: number;
+      rule_code: string;
+      rule_name: string;
+      category: string;
+      severity_default: string;
+      threshold_value: number;
+      threshold_unit: string;
+      zscore_cutoff: number;
+    }>;
+    events: Array<{
+      id: number;
+      event_code: string;
+      category: string;
+      severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+      outlet_id: number | null;
+      outlet_name?: string | null;
+      period_ref: string;
+      observed_value: number;
+      baseline_value: number;
+      deviation_pct: number;
+      zscore: number;
+      correlation_vs_causation: 'CORRELATION_ONLY' | 'CONFIRMED_CAUSAL';
+      factual_summary: string;
+      suggested_investigation: string;
+      source_tables_json: string;
+      status: 'OPEN' | 'INVESTIGATING' | 'RESOLVED' | 'DISMISSED';
+      assigned_to: string;
+      resolution_notes: string;
+      detected_at: string;
+    }>;
+  };
+  recommendations: Array<{
+    id: number;
+    rec_code: string;
+    source_module: string;
+    category: string;
+    outlet_id: number | null;
+    outlet_name?: string | null;
+    title: string;
+    factual_basis: string;
+    calculated_impact_idr: number;
+    recommended_action: string;
+    risk_note: string;
+    assumption_tag: string;
+    target_action_type: string;
+    requires_human_approval: number;
+    ai_auto_executable: number;
+    status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'EXECUTED_BY_HUMAN';
+    decided_by: string | null;
+    decided_role: string | null;
+    decision_notes: string;
+    created_at: string;
+  }>;
+  copilotGovernance: {
+    queryLogs: Array<{
+      id: number;
+      actor_name: string;
+      actor_role: string;
+      question_text: string;
+      data_scope: string;
+      injection_flagged: number;
+      pii_masked: number;
+      status: string;
+      model_name: string;
+      latency_ms: number;
+      created_at: string;
+    }>;
+    geminiConfigured: boolean;
+  };
+  dataQuality: {
+    checks: Array<{
+      id: number;
+      check_code: string;
+      check_name: string;
+      source_domain: string;
+      status: 'PASS' | 'WARN' | 'FAIL';
+      records_checked: number;
+      issue_count: number;
+      detail: string;
+      last_checked_at: string;
+    }>;
+    metricDefinitions: Array<{
+      id: number;
+      metric_code: string;
+      metric_name: string;
+      category: string;
+      unit: string;
+      formula_spec: string;
+      source_module: string;
+      data_scope_default: string;
+      owner_role: string;
+    }>;
+  };
+}
+
+export interface BiScenarioResponse {
+  engineSource: string;
+  version: CalcVersion;
+  scenario: ScenarioType;
+  base: {
+    total36MRevenue: number;
+    total36MEbitda: number;
+    ebitdaMarginPct: number;
+    total36MNetIncome: number;
+    minCashBalance: number;
+    npv: number;
+    irrPct: number;
+    breakEvenTxMonth: number;
+  };
+  simulated: {
+    total36MRevenue: number;
+    total36MEbitda: number;
+    ebitdaMarginPct: number;
+    total36MNetIncome: number;
+    minCashBalance: number;
+    npv: number;
+    irrPct: number;
+    breakEvenTxMonth: number;
+  };
+  deltas: {
+    revenueDeltaIdr: number;
+    ebitdaDeltaIdr: number;
+    netIncomeDeltaIdr: number;
+    npvDeltaIdr: number;
+    minCashDeltaIdr: number;
+    breakEvenTxDelta: number;
+  };
+  monthlyComparison: Array<{
+    periodLabel: string;
+    baseRevenue: number;
+    simRevenue: number;
+    baseEbitda: number;
+    simEbitda: number;
+  }>;
+}
+
+export interface BiCopilotResponse {
+  queryLogId: number;
+  conversationId: number;
+  dataScope: BiDataScope;
+  modelName: string;
+  latencyMs: number;
+  rateLimitRemaining: number;
+  humanApprovalRequiredForActions: boolean;
+  structuredResponse: {
+    executiveSummary: string;
+    factualData: string[];
+    calculatedResults: string[];
+    potentialExplanations: string[];
+    recommendations: string[];
+    unverifiedAssumptions: string[];
+    riskImpact: string;
+    citations: string[];
+    chartSuggestion?: {
+      title: string;
+      labels: string[];
+      values: number[];
+      unit: string;
+    };
+  };
+}
+
+export interface BiHealthResponse {
+  module: string;
+  status: 'HEALTHY' | 'DEGRADED';
+  timestamp: string;
+  metrics: {
+    metricDefinitionsCount: number;
+    forecastModelsCount: number;
+    anomalyRulesCount: number;
+    recommendationsCount: number;
+    autoExecuteViolations: number;
+    syntheticIsolationLeakCount: number;
+    geminiConfigured: boolean;
+  };
+}
+
+
+
+
+
+
+
 
