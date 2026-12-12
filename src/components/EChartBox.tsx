@@ -11,6 +11,7 @@ interface EChartBoxProps {
   ariaLabel?: string;
   isEmpty?: boolean;
   emptyMessage?: string;
+  onChartClick?: (params: { data?: unknown; name?: string; seriesName?: string }) => void;
 }
 
 export function EChartBox({
@@ -21,9 +22,12 @@ export function EChartBox({
   ariaLabel = 'Interactive financial data chart',
   isEmpty = false,
   emptyMessage = 'No data available for the active filter or empty database.',
+  onChartClick,
 }: EChartBoxProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const clickHandlerRef = useRef(onChartClick);
+  clickHandlerRef.current = onChartClick;
 
   useEffect(() => {
     if (!containerRef.current || isEmpty) return;
@@ -32,6 +36,14 @@ export function EChartBox({
     }
     const instance = echarts.init(containerRef.current, darkMode ? 'dark' : undefined);
     chartRef.current = instance;
+
+    instance.on('click', (params) => {
+      clickHandlerRef.current?.({
+        data: params.data,
+        name: params.name,
+        seriesName: params.seriesName,
+      });
+    });
 
     const ro = new ResizeObserver(() => {
       instance.resize();

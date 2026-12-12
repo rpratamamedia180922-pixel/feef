@@ -5,6 +5,7 @@ export type NavModuleId =
   | 'strategy'
   | 'feasibility'
   | 'commercial'
+  | 'menu_engineering'
   | 'crm'
   | 'operations'
   | 'pos'
@@ -12,6 +13,8 @@ export type NavModuleId =
   | 'inventory'
   | 'procurement'
   | 'costengine'
+  | 'food_cost'
+  | 'fraud_risk'
   | 'workforce'
   | 'accounting'
   | 'finance'
@@ -3519,6 +3522,1137 @@ export interface BiHealthResponse {
     geminiConfigured: boolean;
   };
 }
+
+// ============================================================================
+// MASTER PROMPT 02: FOOD COST VARIANCE & MARGIN INTELLIGENCE ENGINE
+// ============================================================================
+export type FoodCostScope = 'ACTUAL_ONLY' | 'INCLUDE_SYNTHETIC' | 'SYNTHETIC_ONLY';
+
+export interface FoodCostConfig {
+  id: number;
+  variance_alert_pct_threshold: number;
+  variance_alert_idr_threshold: number;
+  ppv_alert_pct_threshold: number;
+  waste_alert_pct_threshold: number;
+  count_diff_alert_pct_threshold: number;
+  target_food_cost_pct: number;
+  waste_in_actual_cogs_policy: 'SEPARATED_NO_DOUBLE_COUNT' | 'INCLUDED_IN_DISAPPEARANCE';
+  auto_post_ppv_gl: number;
+  auto_create_investigation: number;
+  updated_by: string;
+  updated_at: string;
+}
+
+export interface RecipeVersionRecord {
+  id: number;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  category: string;
+  selling_price_idr: number;
+  version_code: string;
+  effective_from: string;
+  effective_to: string | null;
+  standard_portion_g: number;
+  yield_pct: number;
+  standard_food_cost_idr: number;
+  packaging_cost_idr: number;
+  total_standard_cost_idr: number;
+  approval_status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'ARCHIVED';
+  change_notes: string;
+  created_by: string;
+  approved_by: string;
+  approved_at: string | null;
+  items: Array<{
+    id: number;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    unit: string;
+    qty_per_unit: number;
+    yield_pct: number;
+    standard_unit_cost_idr: number;
+    line_standard_cost_idr: number;
+    notes: string;
+  }>;
+}
+
+export interface FoodCostOverviewResponse {
+  scope: FoodCostScope;
+  periodFilter: { outletId: number | null; startDate: string; endDate: string };
+  config: FoodCostConfig;
+  summary: {
+    net_sales_idr: number;
+    theoretical_cogs_idr: number;
+    actual_cogs_conservation_idr: number;
+    actual_cogs_with_ppv_idr: number;
+    theoretical_food_cost_pct: number;
+    actual_food_cost_pct: number;
+    packaging_cost_idr: number;
+    packaging_cost_pct: number;
+    total_variance_idr: number;
+    total_variance_pct: number;
+    waste_cost_idr: number;
+    pending_waste_cost_idr: number;
+    waste_pct_of_sales: number;
+    ppv_idr: number;
+    yield_variance_idr: number;
+    highest_variance_outlet: {
+      outlet_id: number;
+      outlet_name: string;
+      variance_idr: number;
+      variance_pct: number;
+    } | null;
+    double_count_prevented: boolean;
+    waterfall_reconciled: boolean;
+  };
+  cogsEquation: {
+    opening_inventory_idr: number;
+    net_purchases_idr: number;
+    inbound_transfers_idr: number;
+    outbound_transfers_idr: number;
+    closing_inventory_idr: number;
+    actual_cogs_idr: number;
+    formula: string;
+    waste_double_count_status: string;
+  };
+  varianceWaterfall: {
+    theoretical_cogs_idr: number;
+    price_variance_idr: number;
+    usage_variance_idr: number;
+    waste_cost_idr: number;
+    recipe_change_variance_idr: number;
+    count_diff_variance_idr: number;
+    total_variance_idr: number;
+    waterfall_sum_check_idr: number;
+    actual_total_food_cost_idr: number;
+  };
+  ingredientVariances: Array<{
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    unit: string;
+    item_category: string;
+    standard_unit_cost_idr: number;
+    theoretical_qty: number;
+    actual_qty: number;
+    usage_variance_qty: number;
+    waste_qty: number;
+    count_diff_qty: number;
+    theoretical_cost_idr: number;
+    actual_cost_idr: number;
+    usage_variance_idr: number;
+    waste_cost_idr: number;
+    count_diff_cost_idr: number;
+    ppv_idr: number;
+    total_variance_idr: number;
+    variance_pct: number;
+    affected_products: string[];
+  }>;
+  productProfitability: Array<{
+    product_id: number;
+    sku: string;
+    product_name: string;
+    category: string;
+    active_recipe_version: string;
+    units_sold: number;
+    selling_price_idr: number;
+    net_sales_idr: number;
+    theoretical_food_cost_idr: number;
+    actual_food_cost_idr: number;
+    packaging_cost_idr: number;
+    total_product_cost_idr: number;
+    product_cost_variance_idr: number;
+    recipe_version_drift_idr: number;
+    food_cost_pct: number;
+    packaging_cost_pct: number;
+    gross_margin_idr: number;
+    gross_margin_pct: number;
+  }>;
+  wastePareto: Array<{
+    category: string;
+    incidents: number;
+    total_qty: number;
+    total_cost_idr: number;
+    approved_cost_idr: number;
+    pending_cost_idr: number;
+    share_pct: number;
+    cumulative_pct: number;
+  }>;
+  wasteRecords: Array<{
+    id: number;
+    waste_number: string;
+    warehouse_id: number;
+    warehouse_name: string;
+    resolved_outlet_id: number | null;
+    ingredient_id: number | null;
+    ingredient_code: string | null;
+    ingredient_name: string | null;
+    product_id: number | null;
+    product_sku: string | null;
+    product_name: string | null;
+    waste_scope: string;
+    reason_code: string;
+    qty_wasted: number;
+    unit: string;
+    unit_cost_idr: number;
+    waste_cost_idr: number;
+    status: 'PENDING' | 'APPROVED' | 'REJECTED';
+    recorded_by: string;
+    responsible_employee: string;
+    approved_by: string;
+    evidence_ref: string;
+    waste_date: string;
+    notes: string;
+  }>;
+  ppvDetails: Array<{
+    po_item_id: number;
+    po_number: string;
+    grn_number: string;
+    invoice_number: string;
+    outlet_id: number;
+    outlet_name: string;
+    order_date: string;
+    supplier_name: string;
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    unit: string;
+    actual_qty_purchased: number;
+    standard_unit_price_idr: number;
+    po_unit_price_idr: number;
+    actual_invoice_unit_price_idr: number;
+    ppv_idr: number;
+    ppv_pct: number;
+  }>;
+  outletComparison: Array<{
+    outlet_id: number;
+    outlet_code: string;
+    outlet_name: string;
+    city: string;
+    net_sales_idr: number;
+    theoretical_cogs_idr: number;
+    actual_cogs_idr: number;
+    variance_idr: number;
+    variance_pct: number;
+    theoretical_food_cost_pct: number;
+    actual_food_cost_pct: number;
+    waste_cost_idr: number;
+    waste_pct: number;
+    ppv_idr: number;
+    status: 'ON_TARGET' | 'WATCH' | 'BREACH';
+  }>;
+  costTrends: Array<{
+    period_ym: string;
+    data_source: string;
+    net_sales_idr: number;
+    theoretical_cogs_idr: number;
+    actual_cogs_idr: number;
+    variance_idr: number;
+    theoretical_food_cost_pct: number;
+    actual_food_cost_pct: number;
+    waste_est_idr: number;
+  }>;
+  recipeVersions: RecipeVersionRecord[];
+  investigations: Array<{
+    id: number;
+    alert_code: string;
+    outlet_id: number | null;
+    outlet_name: string | null;
+    period_ym: string;
+    ingredient_id: number | null;
+    ingredient_code: string | null;
+    ingredient_name: string | null;
+    alert_type: string;
+    severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    theoretical_cost_idr: number;
+    actual_cost_idr: number;
+    variance_idr: number;
+    variance_pct: number;
+    affected_products_json: string;
+    recipe_diff_json: string;
+    movement_evidence_json: string;
+    purchasing_evidence_json: string;
+    waste_evidence_json: string;
+    count_diff_json: string;
+    ai_possible_explanations_json: string;
+    status: 'OPEN' | 'INVESTIGATING' | 'RESOLVED' | 'APPROVED' | 'DISMISSED';
+    assigned_to: string;
+    root_cause_category: string;
+    resolution_notes: string;
+    approved_by: string;
+    created_at: string;
+    resolved_at: string | null;
+  }>;
+  periodCloses: Array<{
+    id: number;
+    close_code: string;
+    period_ym: string;
+    outlet_id: number | null;
+    outlet_name: string | null;
+    actual_cogs_idr: number;
+    theoretical_cogs_idr: number;
+    total_variance_idr: number;
+    price_variance_idr: number;
+    usage_variance_idr: number;
+    waste_cost_idr: number;
+    status: string;
+    journal_entry_number: string | null;
+    closed_by: string;
+    created_at: string;
+  }>;
+  countVariances: Array<{
+    count_number: string;
+    warehouse_name: string;
+    ingredient_code: string;
+    ingredient_name: string;
+    system_qty: number;
+    counted_qty: number;
+    variance_qty: number;
+    variance_value_idr: number;
+    approved_at: string | null;
+  }>;
+  masterLookups: {
+    outlets: Array<{ id: number; code: string; name: string }>;
+    warehouses: Array<{ id: number; code: string; name: string; warehouse_type: string; outlet_id: number | null }>;
+    ingredients: Array<{ id: number; code: string; name: string; unit: string; standard_cost_idr: number }>;
+    products: Array<{ id: number; sku: string; name: string }>;
+    wasteCategories: string[];
+  };
+}
+
+export interface FoodCostHealthResponse {
+  module: string;
+  status: 'HEALTHY' | 'DEGRADED';
+  recipe_versions_tracked: number;
+  waste_records_actual: number;
+  variance_investigations: number;
+  theoretical_cogs_idr: number;
+  actual_cogs_with_ppv_idr: number;
+  total_variance_idr: number;
+  double_count_prevented: boolean;
+  waterfall_reconciled: boolean;
+}
+
+// ============================================================================
+// MENU ENGINEERING & PRODUCT PROFITABILITY INTELLIGENCE (MASTER PROMPT 03)
+// ============================================================================
+export type MenuDataScope = 'ACTUAL_ONLY' | 'INCLUDE_SYNTHETIC' | 'SYNTHETIC_ONLY';
+export type MenuQuadrantType = 'STAR' | 'PLOWHORSE' | 'PUZZLE' | 'DOG';
+export type ProductLifecycleStageType = 'LAUNCH' | 'GROWTH' | 'MATURE' | 'DECLINING' | 'RETIRED';
+
+export interface MenuEngineeringConfig {
+  id: number;
+  popularity_threshold_pct: number;
+  margin_basis: 'CONTRIBUTION_MARGIN_IDR' | 'GROSS_MARGIN_PCT';
+  include_modifiers: number;
+  cm_benchmark_method: 'WEIGHTED_AVG_CM' | 'SIMPLE_AVG_CM';
+  net_price_treatment: 'NET_EX_TAX_AFTER_DISC_REFUND' | 'NET_AFTER_CHANNEL_COMM';
+  default_price_elasticity: number;
+  lifecycle_launch_days: number;
+  lifecycle_decline_pct: number;
+  include_channel_commission: number;
+  updated_by: string;
+  updated_at: string;
+}
+
+export interface MenuMatrixItemRow {
+  product_id: number;
+  sku: string;
+  name: string;
+  category: string;
+  image_key: string;
+  is_combo: boolean;
+  active: boolean;
+  kitchen_available: boolean;
+  available_servings: number;
+  catalog_price_idr: number;
+  net_selling_price_idr: number;
+  units_sold: number;
+  gross_revenue_idr: number;
+  discounts_idr: number;
+  refunds_idr: number;
+  modifier_revenue_idr: number;
+  channel_fees_idr: number;
+  net_revenue_idr: number;
+  food_cost_unit_idr: number;
+  packaging_cost_unit_idr: number;
+  variable_cost_unit_idr: number;
+  total_variable_cost_idr: number;
+  contribution_margin_idr: number;
+  cm_pct: number;
+  total_contribution_idr: number;
+  category_mix_pct: number;
+  portfolio_mix_pct: number;
+  popularity_index_pct: number;
+  recipe_version_code: string;
+  ingredient_count: number;
+  quadrant: MenuQuadrantType;
+  category_quadrant: MenuQuadrantType;
+  lifecycle_stage: ProductLifecycleStageType;
+  strategy_action: string;
+  operational_constraint: string;
+  popularity_basis: 'OBSERVED_POS_UNITS' | 'BASELINE_MENU_MIX';
+}
+
+export interface MenuEngineeringOverviewResponse {
+  scope: MenuDataScope;
+  filters: {
+    outletId: number | null;
+    category: string;
+    channel: string;
+    productId: number | null;
+    startDate: string;
+    endDate: string;
+  };
+  config: MenuEngineeringConfig;
+  thresholds: {
+    scopeLabel: string;
+    popularityMethod: string;
+    popularityCutoffPct: number;
+    cmMethod: string;
+    cmBenchmarkIdr: number;
+    cmPctBenchmark: number;
+    marginBasis: 'CONTRIBUTION_MARGIN_IDR' | 'GROSS_MARGIN_PCT';
+    includeModifiers: boolean;
+    includeChannelCommission: boolean;
+    netPriceTreatment: string;
+    taxTreatmentNote: string;
+  };
+  summary: {
+    totalSkus: number;
+    totalUnitsSold: number;
+    grossRevenueIdr: number;
+    discountsIdr: number;
+    refundsIdr: number;
+    channelFeesIdr: number;
+    netRevenueIdr: number;
+    variableCostIdr: number;
+    totalContributionIdr: number;
+    avgCmPct: number;
+    weightedAvgCmIdr: number;
+    quadrantCounts: { STAR: number; PLOWHORSE: number; PUZZLE: number; DOG: number };
+    posReconciliation: {
+      posSourceNetTotalIdr: number;
+      menuEngineNetTotalIdr: number;
+      diffIdr: number;
+      reconciled: boolean;
+    };
+  };
+  items: MenuMatrixItemRow[];
+  categories: Array<{
+    category: string;
+    itemCount: number;
+    unitsSold: number;
+    netRevenueIdr: number;
+    variableCostIdr: number;
+    totalCmIdr: number;
+    avgCmPct: number;
+    popularityCutoffPct: number;
+    cmBenchmarkIdr: number;
+    cmPctBenchmark: number;
+  }>;
+  combinations: {
+    totalOrdersAnalyzed: number;
+    frequentPairs: Array<{
+      pairKey: string;
+      skuA: string;
+      nameA: string;
+      skuB: string;
+      nameB: string;
+      pairOrders: number;
+      attachRatePct: number;
+      basketSharePct: number;
+      pairNetRevenueIdr: number;
+      combinedUnitCostIdr: number;
+      upsellOpportunity: string;
+    }>;
+    modifierPerformance: Array<{
+      modifierName: string;
+      attachCount: number;
+      attachRateOfOrdersPct: number;
+      revenueIdr: number;
+      estCostIdr: number;
+      contributionIdr: number;
+      cmPct: number;
+    }>;
+    comboProfitability: Array<{
+      productId: number;
+      sku: string;
+      name: string;
+      componentsSummary: string;
+      unbundledListPriceIdr: number;
+      comboPriceIdr: number;
+      bundleDiscountIdr: number;
+      comboVariableCostIdr: number;
+      comboCmIdr: number;
+      comboCmPct: number;
+    }>;
+    crmCampaignLinks: Array<{
+      promo_code: string;
+      campaign_name: string;
+      promo_type: string;
+      discount_value: number;
+      used_count: number;
+      channel_code: string;
+      approval_status: string;
+    }>;
+    substitutions: Array<{
+      fromSku: string;
+      fromName: string;
+      toSku: string;
+      toName: string;
+      reason: string;
+      cmDeltaIdr: number;
+    }>;
+  };
+  promotionImpact: {
+    posPromoBreakdown: Array<{
+      promo_code: string;
+      orders_count: number;
+      gross_subtotal_idr: number;
+      discount_given_idr: number;
+      net_sales_idr: number;
+      refunded_idr: number;
+    }>;
+    campaigns: Array<{
+      id: number;
+      name: string;
+      promoCode: string;
+      channelCode: string;
+      discountPct: number;
+      expectedTxLiftPct: number;
+      monthlyBudgetIdr: number;
+      observedOrders: number;
+      observedNetSalesIdr: number;
+      observedDiscountIdr: number;
+      estimatedContributionAfterPromoIdr: number;
+      roiPct: number;
+      active: boolean;
+    }>;
+    crmCampaigns: Array<{
+      id: number;
+      promo_code: string;
+      campaign_name: string;
+      promo_type: string;
+      discount_value: number;
+      used_count: number;
+      channel_code: string;
+      approval_status: string;
+    }>;
+  };
+  recommendations: Array<{
+    id: number;
+    rec_code: string;
+    product_id: number;
+    sku: string;
+    product_name: string;
+    category: string;
+    selling_price_idr: number;
+    outlet_id: number | null;
+    outlet_name: string | null;
+    period_ym: string;
+    quadrant: MenuQuadrantType;
+    rec_type: string;
+    title: string;
+    rationale: string;
+    operational_constraints: string;
+    expected_cm_delta_idr: number;
+    expected_margin_lift_pct: number;
+    status: 'PENDING_REVIEW' | 'APPROVED' | 'IMPLEMENTED' | 'DISMISSED';
+    reviewed_by: string;
+    review_notes: string;
+    reviewed_at: string | null;
+    created_at: string;
+  }>;
+  priceHistory: Array<{
+    id: number;
+    product_id: number;
+    sku: string;
+    product_name: string;
+    category: string;
+    effective_from: string;
+    effective_to: string | null;
+    selling_price_idr: number;
+    channel_code: string;
+    reason: string;
+    changed_by: string;
+  }>;
+  lifecycleEvents: Array<{
+    id: number;
+    product_id: number;
+    sku: string;
+    product_name: string;
+    category: string;
+    lifecycle_stage: ProductLifecycleStageType;
+    effective_date: string;
+    notes: string;
+    recorded_by: string;
+  }>;
+  savedSimulations: Array<{
+    id: number;
+    sim_code: string;
+    product_id: number;
+    sku: string;
+    product_name: string;
+    category: string;
+    scenario_name: string;
+    base_price_idr: number;
+    sim_price_idr: number;
+    base_cost_idr: number;
+    sim_cost_idr: number;
+    promo_discount_pct: number;
+    bundle_price_idr: number;
+    elasticity_used: number;
+    base_units: number;
+    estimated_units: number;
+    break_even_units: number;
+    maintain_cm_units: number;
+    base_cm_idr: number;
+    new_cm_idr: number;
+    base_cm_pct: number;
+    new_cm_pct: number;
+    expected_revenue_idr: number;
+    expected_total_cm_idr: number;
+    assumptions_json: string;
+    created_by: string;
+    created_at: string;
+  }>;
+}
+
+export interface MenuSimulationResult {
+  product: { id: number; sku: string; name: string; category: string };
+  baseline: {
+    priceIdr: number;
+    variableCostIdr: number;
+    cmIdr: number;
+    cmPct: number;
+    units: number;
+    revenueIdr: number;
+    totalCmIdr: number;
+  };
+  simulated: {
+    priceIdr: number;
+    variableCostIdr: number;
+    cmIdr: number;
+    cmPct: number;
+    estimatedUnits: number;
+    breakEvenUnits: number;
+    maintainCmUnits: number;
+    expectedRevenueIdr: number;
+    expectedTotalCmIdr: number;
+    totalCmDeltaIdr: number;
+    marginPctDelta: number;
+  };
+  assumptions: {
+    elasticity_assumed: number;
+    price_change_pct: number;
+    ingredient_cost_change_pct: number;
+    promo_discount_pct: number;
+    allocated_fixed_cost_basis_idr: number;
+    disclaimer: string;
+  };
+}
+
+export interface MenuPeriodCompareResponse {
+  periodA: { start: string; end: string; summary: MenuEngineeringOverviewResponse['summary'] };
+  periodB: { start: string; end: string; summary: MenuEngineeringOverviewResponse['summary'] };
+  items: Array<{
+    product_id: number;
+    sku: string;
+    name: string;
+    category: string;
+    periodA: { units: number; netRevenueIdr: number; cmIdr: number; cmPct: number; variableCostIdr: number; quadrant: MenuQuadrantType };
+    periodB: { units: number; netRevenueIdr: number; cmIdr: number; cmPct: number; variableCostIdr: number; quadrant: MenuQuadrantType };
+    deltas: { unitsDelta: number; netRevenueDeltaIdr: number; cmDeltaIdr: number; cmPctDelta: number; quadrantShift: string };
+  }>;
+}
+
+export interface MenuEngineeringHealthResponse {
+  module: string;
+  status: 'HEALTHY' | 'DEGRADED';
+  totalSkusAnalyzed: number;
+  quadrantCounts: { STAR: number; PLOWHORSE: number; PUZZLE: number; DOG: number };
+  posReconciled: boolean;
+  posReconciliationDiffIdr: number;
+  popularityThresholdPct: number;
+  cmBenchmarkMethod: string;
+  pendingRecommendations: number;
+  approvedRecommendations: number;
+  savedSimulations: number;
+}
+
+export type FraudDataScope = 'ACTUAL_ONLY' | 'INCLUDE_SYNTHETIC' | 'SYNTHETIC_ONLY';
+export type FraudCategoryType = 'POS' | 'CASH' | 'INVENTORY' | 'ACCESS' | 'FINANCIAL';
+export type FraudSeverityType = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+export type FraudCaseStatusType =
+  | 'NEW'
+  | 'UNDER_REVIEW'
+  | 'EVIDENCE_COLLECTED'
+  | 'RESOLVED'
+  | 'ESCALATED'
+  | 'FALSE_POSITIVE';
+
+export interface FraudAlertRow {
+  id: number;
+  alert_code: string;
+  dedup_key: string;
+  rule_id: number | null;
+  rule_code: string;
+  category: FraudCategoryType;
+  severity: FraudSeverityType;
+  outlet_id: number | null;
+  outlet_name: string | null;
+  outlet_code: string | null;
+  actor_reference_masked: string;
+  actor_role: string;
+  risk_score: number;
+  confidence_pct: number;
+  risk_factors_json: string;
+  explanation_summary: string;
+  historical_baseline_value: number;
+  observed_value: number;
+  deviation_pct: number;
+  statistical_zscore: number;
+  supporting_refs_json: string;
+  recommended_investigation: string;
+  status: FraudCaseStatusType;
+  detected_at: string;
+  case_id: number | null;
+  case_code: string | null;
+  priority: string | null;
+  assigned_investigator: string | null;
+  resolution_type: string | null;
+  resolution_notes: string | null;
+  approved_by: string | null;
+  closed_at: string | null;
+}
+
+export interface FraudCaseRow {
+  id: number;
+  case_code: string;
+  alert_id: number;
+  alert_code: string;
+  rule_code: string;
+  category: FraudCategoryType;
+  outlet_id: number | null;
+  outlet_name: string | null;
+  outlet_code: string | null;
+  status: FraudCaseStatusType;
+  severity: FraudSeverityType;
+  priority: 'P1' | 'P2' | 'P3' | 'P4';
+  assigned_investigator: string;
+  restricted_to_roles: string;
+  resolution_type: string;
+  resolution_notes: string;
+  approved_by: string;
+  approved_at: string | null;
+  ai_summary_json: string;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  risk_score: number;
+  confidence_pct: number;
+  explanation_summary: string;
+  actor_reference_masked: string;
+  observed_value: number;
+  historical_baseline_value: number;
+  statistical_zscore: number;
+  risk_factors_json: string;
+  supporting_refs_json: string;
+  recommended_investigation: string;
+  detected_at: string;
+  comment_count: number;
+  evidence_count: number;
+}
+
+export interface FraudRuleRow {
+  id: number;
+  rule_code: string;
+  rule_name: string;
+  category: FraudCategoryType;
+  target_role: string;
+  outlet_id: number | null;
+  outlet_name: string | null;
+  tx_type: string;
+  statistical_method: 'THRESHOLD' | 'ZSCORE' | 'DUPLICATE' | 'FREQUENCY' | 'PATTERN';
+  threshold_value: number;
+  threshold_unit: string;
+  zscore_cutoff: number;
+  baseline_window_days: number;
+  base_risk_weight: number;
+  severity_default: FraudSeverityType;
+  description: string;
+  is_active: number;
+  updated_by: string;
+  updated_at: string;
+}
+
+export interface FraudPolicyConfig {
+  id: number;
+  retention_days: number;
+  duplicate_window_minutes: number;
+  zscore_cutoff: number;
+  critical_alert_email: string;
+  notify_on_critical: number;
+  notify_on_high: number;
+  outlet_scoping_enforced: number;
+  mask_pii_in_alerts: number;
+  updated_by: string;
+  updated_at: string;
+}
+
+export interface FraudLiveFeedRow {
+  id: number;
+  order_number: string;
+  outlet_id: number;
+  outlet_name: string;
+  cashier_masked: string;
+  channel_code: string;
+  order_status: string;
+  payment_status: string;
+  subtotal_idr: number;
+  total_discount_idr: number;
+  discount_pct: number;
+  total_idr: number;
+  created_at: string;
+  risk_flag: string | null;
+  risk_score: number;
+  risk_severity: string;
+}
+
+export interface FraudCaseDetailResponse {
+  case: FraudCaseRow;
+  comments: Array<{
+    id: number;
+    case_id: number;
+    author_name: string;
+    author_role: string;
+    comment_text: string;
+    is_internal_restricted: number;
+    created_at: string;
+  }>;
+  evidence: Array<{
+    id: number;
+    case_id: number;
+    evidence_type: string;
+    source_table: string;
+    source_ref_id: string;
+    file_name: string;
+    sanitized_metadata_json: string;
+    sha256_hash: string;
+    uploaded_by: string;
+    created_at: string;
+  }>;
+  nonAccusationNotice: string;
+}
+
+export interface FraudOverviewResponse {
+  access: {
+    actorRole: string;
+    isOutletScoped: boolean;
+    assignedOutletId: number | null;
+    canEditPolicy: boolean;
+    canInvestigate: boolean;
+  };
+  nonAccusationNotice: string;
+  scope: FraudDataScope;
+  kpis: {
+    openAlerts: number;
+    criticalAlerts: number;
+    totalAlerts: number;
+    cashVarianceIdr: number;
+    suspiciousRefundsIdr: number;
+    unusualDiscountsIdr: number;
+    inventoryExceptionsCount: number;
+    avgInvestigationHours: number;
+    falsePositiveCount: number;
+    resolvedCount: number;
+  };
+  charts: {
+    riskTrendSeries: Array<{
+      date: string;
+      alertCount: number;
+      avgRiskScore: number;
+      criticalCount: number;
+    }>;
+    severityDistribution: Array<{ severity: FraudSeverityType; count: number }>;
+    outletRiskRanking: Array<{
+      outletId: number;
+      code: string;
+      name: string;
+      totalAlerts: number;
+      openAlerts: number;
+      criticalAlerts: number;
+      compositeRiskIndex: number;
+      maxRiskScore: number;
+    }>;
+    categoryHeatmap: Array<{
+      outletName: string;
+      category: FraudCategoryType;
+      alertCount: number;
+      maxScore: number;
+    }>;
+    investigationAging: Array<{ bucket: string; count: number }>;
+    anomalyTimeline: Array<{
+      alert_code: string;
+      category: FraudCategoryType;
+      severity: FraudSeverityType;
+      risk_score: number;
+      outlet_name: string;
+      status: FraudCaseStatusType;
+      detected_at: string;
+      explanation_summary: string;
+    }>;
+  };
+  alerts: FraudAlertRow[];
+  cases: FraudCaseRow[];
+  posAnalysis: {
+    metrics: {
+      void_cancel_count: number;
+      void_cancel_idr: number;
+      total_discounts_idr: number;
+      high_discount_orders: number;
+      unusual_discounts_idr: number;
+    };
+    refunds: Array<{
+      id: number;
+      refund_number: string;
+      refund_type: string;
+      refund_amount_idr: number;
+      refund_method: string;
+      reason: string;
+      processed_by: string;
+      created_at: string;
+      order_number: string;
+      outlet_id: number;
+      outlet_name: string;
+    }>;
+    abnormalOrders: Array<{
+      id: number;
+      order_number: string;
+      outlet_name: string;
+      cashier_name: string;
+      order_status: string;
+      subtotal_idr: number;
+      total_discount_idr: number;
+      total_idr: number;
+      promo_code_applied: string;
+      created_at: string;
+    }>;
+  };
+  cashAnalysis: {
+    sessions: Array<{
+      id: number;
+      session_code: string;
+      outlet_id: number;
+      outlet_name: string;
+      cashier_name: string;
+      opening_cash_idr: number;
+      expected_cash_idr: number;
+      actual_cash_idr: number | null;
+      cash_variance_idr: number | null;
+      status: string;
+      opened_at: string;
+      closed_at: string | null;
+    }>;
+    checklists: Array<{
+      id: number;
+      outlet_id: number;
+      outlet_name: string;
+      check_date: string;
+      shift_type: string;
+      cash_expected_idr: number;
+      cash_actual_idr: number;
+      variance_idr: number;
+      incidents_note: string;
+      approved_by: string;
+      status: string;
+    }>;
+    cashMovements: Array<{
+      id: number;
+      session_id: number;
+      session_code: string;
+      outlet_name: string;
+      movement_type: string;
+      amount_idr: number;
+      reason: string;
+      actor_name: string;
+      created_at: string;
+    }>;
+    totalCashVarianceIdr: number;
+  };
+  inventoryAnalysis: {
+    wasteExceptions: Array<{
+      id: number;
+      waste_number: string;
+      outlet_id: number | null;
+      outlet_name: string | null;
+      reason_code: string;
+      qty_wasted: number;
+      unit: string;
+      waste_cost_idr: number;
+      status: string;
+      recorded_by: string;
+      waste_date: string;
+      ingredient_name: string | null;
+    }>;
+    stockAdjustments: Array<{
+      id: number;
+      adjustment_number: string;
+      outlet_name: string | null;
+      warehouse_name: string;
+      ingredient_name: string | null;
+      reason_code: string;
+      qty_delta: number;
+      value_delta_idr: number;
+      created_by: string;
+      created_at: string;
+    }>;
+    negativeStockItems: Array<{
+      id: number;
+      outlet_name: string | null;
+      warehouse_name: string;
+      code: string;
+      ingredient_name: string;
+      qty_on_hand: number;
+      unit_cost_idr: number;
+    }>;
+    varianceInvestigations: Array<{
+      id: number;
+      alert_code: string;
+      outlet_name: string | null;
+      period_ym: string;
+      alert_type: string;
+      severity: string;
+      variance_idr: number;
+      variance_pct: number;
+      status: string;
+      ingredient_name: string | null;
+    }>;
+  };
+  accessAnalysis: {
+    events: Array<{
+      id: number;
+      event_code: string;
+      event_type: string;
+      actor_name: string;
+      actor_role: string;
+      outlet_id: number | null;
+      outlet_name: string | null;
+      endpoint_or_target: string;
+      reason: string;
+      ip_or_client: string;
+      created_at: string;
+    }>;
+    unauthorized403Count: number;
+    failedLoginCount: number;
+    roleChangeCount: number;
+  };
+  financialAnalysis: {
+    invoiceAnomalies: Array<{
+      id: number;
+      invoice_number: string;
+      supplier_name: string;
+      po_number: string;
+      outlet_name: string | null;
+      invoice_date: string;
+      total_billed_idr: number;
+      matching_status: string;
+      payment_status: string;
+      discrepancy_summary: string;
+    }>;
+    journalAnomalies: Array<{
+      id: number;
+      entry_number: string;
+      entry_date: string;
+      period_ym: string;
+      outlet_name: string | null;
+      source_type: string;
+      description: string;
+      total_debit: number;
+      total_credit: number;
+      status: string;
+      created_by: string;
+    }>;
+    bankRecons: Array<{
+      id: number;
+      recon_number: string;
+      account_name: string;
+      bank_name: string;
+      period_ym: string;
+      statement_ending_balance_idr: number;
+      book_ending_balance_idr: number;
+      unreconciled_diff_idr: number;
+      status: string;
+      reconciled_by: string;
+    }>;
+  };
+  rules: FraudRuleRow[];
+  policy: FraudPolicyConfig;
+  notifications: Array<{
+    id: number;
+    notif_code: string;
+    alert_id: number | null;
+    case_id: number | null;
+    severity: FraudSeverityType;
+    channel: string;
+    recipient_role: string;
+    title: string;
+    message: string;
+    status: string;
+    created_at: string;
+  }>;
+  auditLogs: Array<{
+    id: number;
+    actor_name: string;
+    actor_role: string;
+    action: string;
+    entity_type: string;
+    entity_id: string;
+    details_json: string;
+    created_at: string;
+  }>;
+  investigationAccessLogs: Array<{
+    id: number;
+    actor_name: string;
+    actor_role: string;
+    action: string;
+    case_code: string;
+    endpoint: string;
+    access_granted: number;
+    reason: string;
+    accessed_at: string;
+  }>;
+  outlets: Array<{ id: number; code: string; name: string; city: string }>;
+}
+
+export interface FraudHealthResponse {
+  module: string;
+  status: 'HEALTHY' | 'DEGRADED';
+  checkedAt: string;
+  metrics: {
+    activeRules: number;
+    totalAlerts: number;
+    openAlerts: number;
+    duplicateDedupKeys: number;
+    orphanAlertsWithoutCase: number;
+    closedWithoutResolutionNotes: number;
+  };
+}
+
+export interface FraudAcceptanceSuiteResponse {
+  suite: string;
+  executedAt: string;
+  totalTests: number;
+  passedTests: number;
+  failedTests: number;
+  status: string;
+  results: Array<{ id: string; name: string; passed: boolean; detail: string }>;
+}
+
+
+
 
 
 

@@ -1,4 +1,7 @@
 import { db } from './db.ts';
+import { getFoodCostModuleHealth } from './foodCostEngine.ts';
+import { getMenuEngineeringHealth } from './menuEngineeringEngine.ts';
+import { getFraudHealth } from './fraudEngine.ts';
 
 export type ScenarioType = 'BASE' | 'UPSIDE' | 'DOWNSIDE' | 'STRESS' | 'CUSTOM';
 export type CalcVersion = 'ORIGINAL' | 'IMPROVED';
@@ -1625,6 +1628,16 @@ export function buildManagementIntelligence(params: {
   ).c;
   const biDefCount = (db.prepare(`SELECT COUNT(*) as c FROM metric_definitions`).get() as { c: number }).c;
 
+  const fcHealth = getFoodCostModuleHealth();
+  const meHealth = getMenuEngineeringHealth();
+  const frdHealth = getFraudHealth();
+  const rvMultiApproved = (
+    db.prepare(`SELECT COUNT(*) as c FROM (SELECT product_id FROM recipe_versions WHERE approval_status = 'APPROVED' GROUP BY product_id HAVING COUNT(*) > 1)`).get() as { c: number }
+  ).c;
+  const unpostedFcCloses = (
+    db.prepare(`SELECT COUNT(*) as c FROM food_cost_period_closes WHERE status = 'GL_POSTED' AND (ABS(total_variance_idr) > 0 AND gl_journal_entry_id IS NULL)`).get() as { c: number }
+  ).c;
+
   const reconciliations = [
     { id: 'REC-01', check: 'POS Sales -> General Journal Link', status: orphanPos === 0 ? 'PASS' : 'FAIL', detail: `${orphanPos} unposted POS sales` },
     { id: 'REC-02', check: 'POS Consumption -> Non-Negative Stock Ledger', status: stockNeg === 0 ? 'PASS' : 'FAIL', detail: `${stockNeg} negative inventory SKUs` },
@@ -1648,6 +1661,10 @@ export function buildManagementIntelligence(params: {
     { id: 'REC-20', check: 'FEEF CRM Customer Deduplication & Consent Guard', status: crmDupPhoneCount === 0 ? 'PASS' : 'FAIL', detail: `${crmDupPhoneCount} duplicate normalized phone records` },
     { id: 'REC-21', check: 'FEEF BI Analytical Actual vs Synthetic Isolation Guard', status: biSynthLeakCount === 0 && biDefCount > 0 ? 'PASS' : 'FAIL', detail: `${biDefCount} metric definitions · ${biSynthLeakCount} actual-vs-synthetic leaks` },
     { id: 'REC-22', check: 'FEEF AI Copilot Read-Only & Human Approval Enforcement', status: aiAutoExecCount === 0 ? 'PASS' : 'FAIL', detail: `${aiAutoExecCount} recommendations marked auto-executable` },
+    { id: 'REC-23', check: 'FEEF Food Cost AvT Waterfall Parity & Zero Waste Double-Count', status: fcHealth.waterfall_reconciled && fcHealth.double_count_prevented ? 'PASS' : 'FAIL', detail: `Theo IDR ${fcHealth.theoretical_cogs_idr.toLocaleString()} · Actual IDR ${fcHealth.actual_cogs_with_ppv_idr.toLocaleString()} · Waterfall Exact` },
+    { id: 'REC-24', check: 'FEEF Recipe Version Non-Overlapping & Variance GL Parity', status: rvMultiApproved === 0 && unpostedFcCloses === 0 ? 'PASS' : 'FAIL', detail: `${fcHealth.recipe_versions_tracked} versioned BOM snapshots · ${rvMultiApproved} conflicts` },
+    { id: 'REC-25', check: 'FEEF Menu Engineering POS Net Revenue & Recipe Margin Parity', status: meHealth.posReconciled && meHealth.totalSkusAnalyzed > 0 ? 'PASS' : 'FAIL', detail: `${meHealth.totalSkusAnalyzed} SKUs classified · POS diff IDR ${meHealth.posReconciliationDiffIdr}` },
+    { id: 'REC-26', check: 'FEEF Fraud Alert Integrity, Deduplication & Investigation Closure Guard', status: frdHealth.status === 'HEALTHY' ? 'PASS' : 'FAIL', detail: `${frdHealth.metrics.activeRules} rules active · ${frdHealth.metrics.duplicateDedupKeys} duplicate keys · ${frdHealth.metrics.closedWithoutResolutionNotes} unrecorded closures` },
   ];
 
   return {

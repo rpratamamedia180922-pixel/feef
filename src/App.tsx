@@ -21,12 +21,14 @@ import { StrategyFoundationView } from './views/StrategyFoundationView';
 import { FeasibilityMarketView } from './views/FeasibilityMarketView';
 import { CommercialSalesView } from './views/CommercialSalesView';
 import { CrmLoyaltyView } from './views/CrmLoyaltyView';
+import { MenuEngineeringView } from './views/MenuEngineeringView';
 import { OperationsPosView } from './views/OperationsPosView';
 import { AdvancedPosView } from './views/AdvancedPosView';
 import { KitchenDisplayView } from './views/KitchenDisplayView';
 import { InventoryProcurementView } from './views/InventoryProcurementView';
 import { ProcurementCenterView } from './views/ProcurementCenterView';
 import { CostMarginEngineView } from './views/CostMarginEngineView';
+import { FoodCostVarianceView } from './views/FoodCostVarianceView';
 import { WorkforceManagementView } from './views/WorkforceManagementView';
 import { AccountingFinanceView } from './views/AccountingFinanceView';
 import { FinanceControlTowerView } from './views/FinanceControlTowerView';
@@ -36,6 +38,7 @@ import { TaxManagementView } from './views/TaxManagementView';
 import { InvestmentValuationView } from './views/InvestmentValuationView';
 import { ExpansionManagementView } from './views/ExpansionManagementView';
 import { ScenarioRiskLabView } from './views/ScenarioRiskLabView';
+import { FraudRiskView } from './views/FraudRiskView';
 import { BusinessIntelligenceView } from './views/BusinessIntelligenceView';
 import { BiControlTowerView } from './views/BiControlTowerView';
 import { ReportsDocumentsView } from './views/ReportsDocumentsView';
@@ -63,12 +66,14 @@ import {
   Receipt,
   Scale,
   Search,
+  ShieldAlert,
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
   Sun,
   Truck,
   Users,
+  UtensilsCrossed,
   Workflow,
   X,
 } from 'lucide-react';
@@ -102,12 +107,14 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'commercial', label: '03 · Commercial & Sales', icon: ShoppingBag },
       { id: 'crm', label: '03B · CRM & Loyalty', icon: HeartHandshake },
+      { id: 'menu_engineering', label: '03C · Menu Engineering', icon: UtensilsCrossed },
       { id: 'operations', label: '04 · Daily Operations', icon: Receipt },
       { id: 'pos', label: '04B · POS & Order System', icon: CreditCard },
       { id: 'kds', label: '04C · Kitchen & Production', icon: Flame },
       { id: 'inventory', label: '05 · Inventory & Supply', icon: Package },
       { id: 'procurement', label: '05B · Procurement & Suppliers', icon: Truck },
       { id: 'costengine', label: '06 · Cost & Margin Engine', icon: Calculator },
+      { id: 'food_cost', label: '06B · Food Cost Variance', icon: Flame },
       { id: 'workforce', label: '04D · HRIS & Workforce', icon: Users },
     ],
   },
@@ -127,6 +134,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'expansion', label: '12 · Expansion Mgmt', icon: GitBranch },
       { id: 'risk', label: '13 · Scenario & Risk Lab', icon: Activity },
+      { id: 'fraud_risk', label: '13B · Fraud & Anomaly Control', icon: ShieldAlert },
       { id: 'bi', label: '14 · Business Intelligence', icon: Building2 },
       { id: 'bi_control', label: '14B · AI Intelligence Tower', icon: BrainCircuit },
       { id: 'reports', label: '14D · Reports & Exports', icon: FileSpreadsheet },
@@ -596,6 +604,15 @@ export default function App() {
                   onChanged={fetchAll}
                 />
               )}
+              {activeNav === 'menu_engineering' && (
+                <MenuEngineeringView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
+              )}
               {activeNav === 'operations' && (
                 <OperationsPosView outlets={ctx.outlets} darkMode={darkMode} onChanged={fetchAll} />
               )}
@@ -631,6 +648,15 @@ export default function App() {
               )}
               {activeNav === 'costengine' && (
                 <CostMarginEngineView data={modelData} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'food_cost' && (
+                <FoodCostVarianceView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
               )}
               {activeNav === 'workforce' && (
                 <WorkforceManagementView
@@ -674,6 +700,15 @@ export default function App() {
                 <ExpansionManagementView data={modelData} outlets={ctx.outlets} darkMode={darkMode} onChanged={fetchAll} />
               )}
               {activeNav === 'risk' && <ScenarioRiskLabView darkMode={darkMode} onChanged={fetchAll} />}
+              {activeNav === 'fraud_risk' && (
+                <FraudRiskView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
+              )}
               {activeNav === 'bi' && <BusinessIntelligenceView data={modelData} darkMode={darkMode} onChanged={fetchAll} />}
               {activeNav === 'bi_control' && (
                 <BiControlTowerView

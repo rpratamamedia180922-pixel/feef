@@ -214,6 +214,57 @@ import {
   runBiAcceptanceSuite,
   type BiDataScope,
 } from './server/biEngine.ts';
+import {
+  FoodCostHttpError,
+  getFoodCostConfig,
+  updateFoodCostConfig,
+  listRecipeVersions,
+  createRecipeVersion,
+  approveRecipeVersion,
+  recordFoodWaste,
+  decideFoodWaste,
+  getFoodCostVarianceOverview,
+  scanAndCreateVarianceInvestigations,
+  decideVarianceInvestigation,
+  explainVarianceWithAi,
+  postFoodCostVariancesToGl,
+  getFoodCostModuleHealth,
+  runFoodCostAcceptanceSuite,
+  type FoodCostScope,
+} from './server/foodCostEngine.ts';
+import {
+  MenuEngineeringHttpError,
+  getMenuEngineeringConfig,
+  updateMenuEngineeringConfig as updateMenuMethodologyConfig,
+  getMenuEngineeringOverview,
+  simulateMenuPriceChange,
+  compareMenuPeriods,
+  generateMenuRecommendations,
+  decideMenuRecommendation,
+  recordProductLifecycleEvent,
+  getMenuEngineeringHealth,
+  runMenuEngineeringAcceptanceSuite,
+  type MenuDataScope,
+} from './server/menuEngineeringEngine.ts';
+import {
+  FraudHttpError,
+  getFraudOverview,
+  getLiveMonitoringFeed,
+  getFraudRules,
+  upsertFraudRule,
+  getFraudPolicyConfig,
+  updateFraudPolicyConfig,
+  runFraudDetectionScan,
+  getFraudCaseDetail,
+  updateFraudCaseStatus,
+  addFraudCaseComment,
+  addFraudCaseEvidence,
+  summarizeFraudCaseWithAi,
+  recordFraudAccessEvent,
+  getFraudHealth,
+  runFraudAcceptanceSuite,
+  type FraudDataScope,
+} from './server/fraudEngine.ts';
 
 initDatabase();
 
@@ -234,8 +285,15 @@ function getActor(req: express.Request) {
 
 function requireRole(allowed: string[]) {
   return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const { actorRole } = getActor(req);
+    const { actorName, actorRole } = getActor(req);
     if (!allowed.includes(actorRole)) {
+      recordFraudAccessEvent({
+        event_type: 'UNAUTHORIZED_403',
+        actor_name: actorName,
+        actor_role: actorRole,
+        endpoint_or_target: req.originalUrl || req.path,
+        reason: `Blocked HTTP 403: required role [${allowed.join(', ')}]`,
+      });
       return res.status(403).json({
         error: `Role '${actorRole}' is not authorized for this action. Required: ${allowed.join(', ')}`,
       });
@@ -5119,6 +5177,376 @@ app.post('/api/v1/bi/quality/scan', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE
     res.json(scanBiDataQuality(actorName, actorRole));
   } catch (err) {
     sendBiError(res, err, 'Data quality scan failed');
+  }
+});
+
+// =========================================================================
+// MASTER PROMPT 02 (FOOD COST VARIANCE): FOOD COST & MARGIN INTELLIGENCE
+// =========================================================================
+function sendFoodCostError(res: express.Response, err: unknown, fallback: string) {
+  if (err instanceof FoodCostHttpError) {
+    return res.status(err.status).json({ error: err.message, code: err.code, details: err.details });
+  }
+  return sendFinanceError(res, err, fallback);
+}
+
+app.get('/api/v1/food-cost/health', (_req, res) => {
+  res.json(getFoodCostModuleHealth());
+});
+
+app.post('/api/v1/food-cost/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (_req, res) => {
+  try {
+    res.json(runFoodCostAcceptanceSuite());
+  } catch (err) {
+    sendFoodCostError(res, err, 'Food cost acceptance suite failed');
+  }
+});
+
+app.get('/api/v1/food-cost/overview', (req, res) => {
+  try {
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    const periodYm = (req.query.periodYm as string) || null;
+    const startDate = (req.query.startDate as string) || null;
+    const endDate = (req.query.endDate as string) || null;
+    const scope = ((req.query.scope as string) || 'ACTUAL_ONLY') as FoodCostScope;
+    res.json(getFoodCostVarianceOverview({ outletId, periodYm, startDate, endDate, scope }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'Failed to compute food cost variance overview');
+  }
+});
+
+app.get('/api/v1/food-cost/config', (_req, res) => {
+  res.json(getFoodCostConfig());
+});
+
+app.post('/api/v1/food-cost/config', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateFoodCostConfig({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'Failed to update food cost variance settings');
+  }
+});
+
+app.get('/api/v1/food-cost/recipes/versions', (req, res) => {
+  const productId = req.query.productId ? Number(req.query.productId) : null;
+  res.json(listRecipeVersions(productId));
+});
+
+app.post('/api/v1/food-cost/recipes/versions', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createRecipeVersion({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'Failed to create recipe version');
+  }
+});
+
+app.post('/api/v1/food-cost/recipes/versions/:id/approve', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(approveRecipeVersion(Number(req.params.id), { actorName, actorRole }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'Failed to approve recipe version');
+  }
+});
+
+app.post('/api/v1/food-cost/waste', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(recordFoodWaste({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'Failed to log food waste');
+  }
+});
+
+app.post('/api/v1/food-cost/waste/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(decideFoodWaste(Number(req.params.id), { action: req.body.action, actorName, actorRole }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'Failed to approve or reject food waste');
+  }
+});
+
+app.post('/api/v1/food-cost/investigations/scan', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(scanAndCreateVarianceInvestigations({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'Variance investigation scan failed');
+  }
+});
+
+app.post('/api/v1/food-cost/investigations/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(decideVarianceInvestigation(Number(req.params.id), { ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'Failed to update variance investigation');
+  }
+});
+
+app.post('/api/v1/food-cost/investigations/:id/ai-explain', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), async (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(await explainVarianceWithAi({ investigationId: Number(req.params.id), actorName, actorRole }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'AI variance hypothesis generation failed');
+  }
+});
+
+app.post('/api/v1/food-cost/post-gl', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(postFoodCostVariancesToGl({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFoodCostError(res, err, 'Failed to post food cost variances to GL');
+  }
+});
+
+// ============================================================================
+// 20. MENU ENGINEERING & PRODUCT PROFITABILITY INTELLIGENCE (MASTER PROMPT 03)
+// ============================================================================
+function sendMenuEngError(res: express.Response, err: unknown, fallback: string) {
+  if (err instanceof MenuEngineeringHttpError) {
+    return res.status(err.status).json({ error: err.message, code: err.code, details: err.details });
+  }
+  return sendFinanceError(res, err, fallback);
+}
+
+app.get('/api/v1/menu-engineering/health', (_req, res) => {
+  res.json(getMenuEngineeringHealth());
+});
+
+app.post('/api/v1/menu-engineering/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (_req, res) => {
+  try {
+    res.json(runMenuEngineeringAcceptanceSuite());
+  } catch (err) {
+    sendMenuEngError(res, err, 'Menu engineering acceptance suite failed');
+  }
+});
+
+app.get('/api/v1/menu-engineering/overview', (req, res) => {
+  try {
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    const category = (req.query.category as string) || null;
+    const channel = (req.query.channel as string) || null;
+    const productId = req.query.productId ? Number(req.query.productId) : null;
+    const startDate = (req.query.startDate as string) || null;
+    const endDate = (req.query.endDate as string) || null;
+    const periodYm = (req.query.periodYm as string) || null;
+    const scope = ((req.query.scope as string) || 'ACTUAL_ONLY') as MenuDataScope;
+    res.json(getMenuEngineeringOverview({ outletId, category, channel, productId, startDate, endDate, periodYm, scope }));
+  } catch (err) {
+    sendMenuEngError(res, err, 'Failed to compute menu engineering analytics');
+  }
+});
+
+app.get('/api/v1/menu-engineering/config', (_req, res) => {
+  res.json(getMenuEngineeringConfig());
+});
+
+app.post('/api/v1/menu-engineering/config', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateMenuMethodologyConfig({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendMenuEngError(res, err, 'Failed to update menu engineering methodology');
+  }
+});
+
+app.post('/api/v1/menu-engineering/simulate', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(simulateMenuPriceChange({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendMenuEngError(res, err, 'Price optimization simulation failed');
+  }
+});
+
+app.get('/api/v1/menu-engineering/compare-periods', (req, res) => {
+  try {
+    const periodAStart = (req.query.periodAStart as string) || '2026-01-01';
+    const periodAEnd = (req.query.periodAEnd as string) || '2026-11-30';
+    const periodBStart = (req.query.periodBStart as string) || '2026-12-01';
+    const periodBEnd = (req.query.periodBEnd as string) || '2099-12-31';
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    const category = (req.query.category as string) || null;
+    const scope = ((req.query.scope as string) || 'ACTUAL_ONLY') as MenuDataScope;
+    res.json(compareMenuPeriods({ periodAStart, periodAEnd, periodBStart, periodBEnd, outletId, category, scope }));
+  } catch (err) {
+    sendMenuEngError(res, err, 'Failed to compare historical periods');
+  }
+});
+
+app.post('/api/v1/menu-engineering/recommendations/generate', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(generateMenuRecommendations({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendMenuEngError(res, err, 'Failed to generate menu strategy recommendations');
+  }
+});
+
+app.post('/api/v1/menu-engineering/recommendations/:id/decide', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(decideMenuRecommendation(Number(req.params.id), { ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendMenuEngError(res, err, 'Failed to review recommendation');
+  }
+});
+
+app.post('/api/v1/menu-engineering/lifecycle', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(recordProductLifecycleEvent({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendMenuEngError(res, err, 'Failed to update product lifecycle stage');
+  }
+});
+
+// ============================================================================
+// 21. FRAUD & ANOMALY DETECTION ENGINE (MASTER PROMPT 04)
+// ============================================================================
+function sendFraudError(res: express.Response, err: unknown, fallback: string) {
+  if (err instanceof FraudHttpError) {
+    return res.status(err.status).json({ error: err.message, code: err.code, details: err.details });
+  }
+  return sendFinanceError(res, err, fallback);
+}
+
+app.get('/api/v1/fraud/health', (_req, res) => {
+  res.json(getFraudHealth());
+});
+
+app.post('/api/v1/fraud/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (_req, res) => {
+  try {
+    res.json(runFraudAcceptanceSuite());
+  } catch (err) {
+    sendFraudError(res, err, 'Fraud acceptance test suite failed');
+  }
+});
+
+app.get('/api/v1/fraud/overview', (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const scope = ((req.query.scope as string) || 'ACTUAL_ONLY') as FraudDataScope;
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    const category = (req.query.category as string) || null;
+    const severity = (req.query.severity as string) || null;
+    const status = (req.query.status as string) || null;
+    res.json(getFraudOverview({ scope, outletId, category, severity, status, actorName, actorRole }));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to load Fraud & Risk overview');
+  }
+});
+
+app.get('/api/v1/fraud/live-feed', (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const scope = ((req.query.scope as string) || 'ACTUAL_ONLY') as FraudDataScope;
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    res.json(getLiveMonitoringFeed({ scope, outletId, actorName, actorRole }));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to load live monitoring feed');
+  }
+});
+
+app.post('/api/v1/fraud/scan', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(runFraudDetectionScan({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFraudError(res, err, 'Fraud detection scan failed');
+  }
+});
+
+app.get('/api/v1/fraud/rules', (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    if (!['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER'].includes(actorRole)) {
+      recordFraudAccessEvent({
+        event_type: 'UNAUTHORIZED_403',
+        actor_name: actorName,
+        actor_role: actorRole,
+        endpoint_or_target: '/api/v1/fraud/rules',
+        reason: 'Unauthorized rule view attempt',
+      });
+      return res.status(403).json({ error: `Role '${actorRole}' is not authorized to view fraud rules.` });
+    }
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    res.json(getFraudRules(outletId));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to fetch fraud detection rules');
+  }
+});
+
+app.post('/api/v1/fraud/rules', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(upsertFraudRule({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to save fraud detection rule');
+  }
+});
+
+app.get('/api/v1/fraud/policy', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (_req, res) => {
+  res.json(getFraudPolicyConfig());
+});
+
+app.post('/api/v1/fraud/policy', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateFraudPolicyConfig({ ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to update fraud policy settings');
+  }
+});
+
+app.get('/api/v1/fraud/cases/:id', (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(getFraudCaseDetail(Number(req.params.id), actorName, actorRole));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to load investigation case');
+  }
+});
+
+app.post('/api/v1/fraud/cases/:id/status', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateFraudCaseStatus(Number(req.params.id), { ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to update investigation case status');
+  }
+});
+
+app.post('/api/v1/fraud/cases/:id/comments', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(addFraudCaseComment(Number(req.params.id), { ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to add investigation comment');
+  }
+});
+
+app.post('/api/v1/fraud/cases/:id/evidence', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(addFraudCaseEvidence(Number(req.params.id), { ...req.body, actorName, actorRole }));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to attach case evidence');
+  }
+});
+
+app.post('/api/v1/fraud/cases/:id/ai-summary', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), async (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(await summarizeFraudCaseWithAi(Number(req.params.id), actorName, actorRole));
+  } catch (err) {
+    sendFraudError(res, err, 'Failed to summarize case with AI');
   }
 });
 
