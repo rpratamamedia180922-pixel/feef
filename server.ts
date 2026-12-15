@@ -284,6 +284,31 @@ import {
   type ExpansionCustomShock,
   type ProposedOutletRow,
 } from './server/expansionEngine.ts';
+import {
+  RecipeBomHttpError,
+  convertUnitStrict,
+  listUnitConversions,
+  upsertUnitConversion,
+  getRecipeCostingPolicy,
+  updateRecipeCostingPolicy,
+  listIngredientsMaster,
+  createOrUpdateIngredientMaster,
+  calculateBomCostPreview,
+  listRecipesRegistry,
+  getRecipeDetail,
+  createRecipeDraftOrReview,
+  updateDraftRecipeVersion,
+  transitionRecipeWorkflow,
+  compareRecipeVersions,
+  getProductionYieldAnalysis,
+  getRecipeCostVarianceReport,
+  calculateIngredientMrp,
+  traceBatchRecall,
+  getRecipeBomOverview,
+  getRecipeBomHealth,
+  runRecipeBomAcceptanceSuite,
+  type WorkflowStage,
+} from './server/recipeBomEngine.ts';
 
 initDatabase();
 
@@ -5777,6 +5802,266 @@ app.patch('/api/v1/expansion-intel/versions/:id', requireRole(['OWNER', 'MANAGEM
     res.json(updated);
   } catch (err) {
     sendExpansionError(res, err, 'Failed to update expansion model version');
+  }
+});
+
+// ============================================================================
+// 23. RECIPE MANAGEMENT, BILL OF MATERIALS & PRODUCT COSTING (MASTER PROMPT 07)
+// ============================================================================
+function sendRecipeBomError(res: express.Response, err: unknown, fallback: string) {
+  if (err instanceof RecipeBomHttpError) {
+    return res.status(err.status).json({ error: err.message, code: err.code, details: err.details });
+  }
+  return res.status(400).json({ error: err instanceof Error ? err.message : fallback });
+}
+
+app.get('/api/v1/recipe-bom/health', (_req, res) => {
+  res.json(getRecipeBomHealth());
+});
+
+app.post('/api/v1/recipe-bom/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (_req, res) => {
+  try {
+    res.json(runRecipeBomAcceptanceSuite());
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Recipe BOM acceptance suite failed');
+  }
+});
+
+app.get('/api/v1/recipe-bom/overview', (req, res) => {
+  try {
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    res.json(getRecipeBomOverview(outletId));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to load Recipe & BOM workspace overview');
+  }
+});
+
+app.get('/api/v1/recipe-bom/recipes', (req, res) => {
+  try {
+    const productId = req.query.productId ? Number(req.query.productId) : null;
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    const stage = (req.query.stage as string) || null;
+    const includeSamples = req.query.includeSamples !== 'false';
+    res.json(listRecipesRegistry({ productId, outletId, stage, includeSamples }));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to list recipes');
+  }
+});
+
+app.get('/api/v1/recipe-bom/recipes/:id', (req, res) => {
+  try {
+    res.json(getRecipeDetail(Number(req.params.id)));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to load recipe detail');
+  }
+});
+
+app.post('/api/v1/recipe-bom/recipes', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createRecipeDraftOrReview(req.body, actorName, actorRole));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to create recipe version');
+  }
+});
+
+app.patch('/api/v1/recipe-bom/recipes/:id', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER', 'OPERATIONAL_STAFF']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateDraftRecipeVersion(Number(req.params.id), req.body, actorName, actorRole));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to update recipe draft');
+  }
+});
+
+app.post('/api/v1/recipe-bom/recipes/:id/workflow', (req, res) => {
+  const { actorName, actorRole } = getActor(req);
+  try {
+    const targetStage = String(req.body?.targetStage || '').toUpperCase() as WorkflowStage;
+    const reason = String(req.body?.reason || '');
+    res.json(transitionRecipeWorkflow(Number(req.params.id), targetStage, reason, actorName, actorRole));
+  } catch (err) {
+    if (err instanceof RecipeBomHttpError && err.status === 403) {
+      recordFraudAccessEvent({
+        event_type: 'UNAUTHORIZED_403',
+        actor_name: actorName,
+        actor_role: actorRole,
+        endpoint_or_target: req.originalUrl || req.path,
+        reason: err.message,
+      });
+    }
+    sendRecipeBomError(res, err, 'Failed to transition recipe workflow');
+  }
+});
+
+app.post('/api/v1/recipe-bom/calculate-preview', (req, res) => {
+  try {
+    res.json(calculateBomCostPreview(req.body));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'BOM calculation preview failed');
+  }
+});
+
+app.get('/api/v1/recipe-bom/compare', (req, res) => {
+  try {
+    const versionAId = Number(req.query.versionAId);
+    const versionBId = Number(req.query.versionBId);
+    if (!versionAId || !versionBId) {
+      throw new RecipeBomHttpError(400, 'MISSING_VERSION_IDS', 'Both versionAId and versionBId are required.');
+    }
+    res.json(compareRecipeVersions(versionAId, versionBId));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Recipe version comparison failed');
+  }
+});
+
+app.get('/api/v1/recipe-bom/ingredients', (req, res) => {
+  try {
+    const includeSamples = req.query.includeSamples !== 'false';
+    res.json(listIngredientsMaster(includeSamples));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to load ingredients master');
+  }
+});
+
+app.post('/api/v1/recipe-bom/ingredients', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createOrUpdateIngredientMaster(req.body, actorName, actorRole));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to save ingredient master record');
+  }
+});
+
+app.get('/api/v1/recipe-bom/conversions', (_req, res) => {
+  res.json(listUnitConversions());
+});
+
+app.post('/api/v1/recipe-bom/conversions', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(upsertUnitConversion(req.body, actorName, actorRole));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to save unit conversion');
+  }
+});
+
+app.post('/api/v1/recipe-bom/conversions/validate', (req, res) => {
+  try {
+    const { qty, from_unit, to_unit, ingredient_id } = req.body || {};
+    res.json(convertUnitStrict(Number(qty ?? 1), String(from_unit || ''), String(to_unit || ''), ingredient_id ? Number(ingredient_id) : null));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Unit conversion validation failed');
+  }
+});
+
+app.get('/api/v1/recipe-bom/policy', (_req, res) => {
+  res.json(getRecipeCostingPolicy());
+});
+
+app.post('/api/v1/recipe-bom/policy', (req, res) => {
+  const { actorName, actorRole } = getActor(req);
+  try {
+    res.json(updateRecipeCostingPolicy(req.body, actorName, actorRole));
+  } catch (err) {
+    if (err instanceof RecipeBomHttpError && err.status === 403) {
+      recordFraudAccessEvent({
+        event_type: 'UNAUTHORIZED_403',
+        actor_name: actorName,
+        actor_role: actorRole,
+        endpoint_or_target: req.originalUrl || req.path,
+        reason: err.message,
+      });
+    }
+    sendRecipeBomError(res, err, 'Failed to update recipe costing policy');
+  }
+});
+
+app.get('/api/v1/recipe-bom/yield', (req, res) => {
+  try {
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    res.json(getProductionYieldAnalysis(outletId));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to load production yield analysis');
+  }
+});
+
+app.get('/api/v1/recipe-bom/cost-variance', (req, res) => {
+  try {
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    res.json(getRecipeCostVarianceReport(outletId));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to load recipe cost variance');
+  }
+});
+
+app.post('/api/v1/recipe-bom/mrp', (req, res) => {
+  try {
+    const plans = Array.isArray(req.body?.plans) ? req.body.plans : [];
+    res.json(calculateIngredientMrp(plans));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to compute ingredient MRP');
+  }
+});
+
+app.get('/api/v1/recipe-bom/traceability', (req, res) => {
+  try {
+    const q = String(req.query.q || '');
+    res.json(traceBatchRecall(q));
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Batch recall traceability query failed');
+  }
+});
+
+app.get('/api/v1/recipe-bom/export', (req, res) => {
+  try {
+    const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+    const ov = getRecipeBomOverview(outletId);
+    const wb = XLSX.utils.book_new();
+    const recipeRows = (ov.recipes as Array<Record<string, unknown>>).map((r) => ({
+      RecipeCode: r.recipe_code,
+      RecipeName: r.recipe_name,
+      SKU: r.sku,
+      Product: r.product_name,
+      Version: r.version_code,
+      Stage: r.workflow_stage,
+      EffectiveFrom: r.effective_from,
+      EffectiveTo: r.effective_to || 'ACTIVE',
+      BatchSize: r.batch_size_units,
+      ExpectedYield: r.expected_yield_units,
+      YieldPct: r.yield_pct,
+      UnitFoodCostIDR: r.unit_food_cost_idr,
+      UnitProductCostIDR: r.unit_product_cost_idr,
+      SellingPriceIDR: r.selling_price_idr,
+      FoodCostPct: r.food_cost_pct,
+      ContributionMarginIDR: r.contribution_margin_idr,
+      SampleTemplate: r.is_sample_template === 1 ? 'YES (DEMO)' : 'NO',
+    }));
+    const bomRows = (ov.recipes as Array<Record<string, unknown>>).flatMap((r) =>
+      ((r.items as Array<Record<string, unknown>>) || []).map((it) => ({
+        RecipeCode: r.recipe_code,
+        Version: r.version_code,
+        ComponentType: it.component_type,
+        IngredientCode: it.ingredient_code,
+        IngredientName: it.ingredient_name,
+        InputQty: it.net_qty_per_unit,
+        InputUnit: it.input_unit,
+        BaseQty: it.qty_per_unit,
+        BaseUnit: it.base_unit,
+        YieldPct: it.yield_pct,
+        UnitCostIDR: it.standard_unit_cost_idr,
+        LineCostIDR: it.line_standard_cost_idr,
+      }))
+    );
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(recipeRows), 'Recipe_Catalog');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bomRows), 'BOM_Breakdown');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ov.costVariance.recipes), 'Cost_Variance');
+    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="FEEF_Recipe_BOM_Specifications.xlsx"');
+    res.send(buf);
+  } catch (err) {
+    sendRecipeBomError(res, err, 'Failed to export Recipe BOM workbook');
   }
 });
 

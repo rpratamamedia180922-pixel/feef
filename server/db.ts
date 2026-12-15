@@ -2757,6 +2757,65 @@ export function initDatabase(): void {
       UNIQUE(recipe_version_id, ingredient_id)
     );
 
+    CREATE TABLE IF NOT EXISTS recipe_costing_policies (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      default_costing_method TEXT NOT NULL DEFAULT 'STANDARD_COST' CHECK(default_costing_method IN ('STANDARD_COST','WEIGHTED_AVG','FIFO','LATEST_PURCHASE')),
+      apply_pos_recipe_version_lock INTEGER NOT NULL DEFAULT 1,
+      prevent_kds_pos_double_deduct INTEGER NOT NULL DEFAULT 1,
+      auto_deduct_packaging_from_bom INTEGER NOT NULL DEFAULT 1,
+      refund_restock_policy TEXT NOT NULL DEFAULT 'RESTOCK_IF_UNOPENED' CHECK(refund_restock_policy IN ('RESTOCK_IF_UNOPENED','WASTE_IF_PREPARED')),
+      updated_by TEXT NOT NULL DEFAULT 'Head Chef & Finance',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS recipe_sub_components (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipe_version_id INTEGER NOT NULL REFERENCES recipe_versions(id) ON DELETE CASCADE,
+      sub_recipe_version_id INTEGER NOT NULL REFERENCES recipe_versions(id) ON DELETE CASCADE,
+      qty_per_unit REAL NOT NULL DEFAULT 1,
+      input_unit TEXT NOT NULL DEFAULT 'portion',
+      prep_loss_pct REAL NOT NULL DEFAULT 0,
+      notes TEXT NOT NULL DEFAULT '',
+      UNIQUE(recipe_version_id, sub_recipe_version_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS recipe_audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipe_version_id INTEGER REFERENCES recipe_versions(id) ON DELETE CASCADE,
+      product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      version_code TEXT NOT NULL,
+      action TEXT NOT NULL,
+      field_changed TEXT NOT NULL DEFAULT '',
+      old_value TEXT NOT NULL DEFAULT '',
+      new_value TEXT NOT NULL DEFAULT '',
+      change_reason TEXT NOT NULL DEFAULT '',
+      actor_name TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS recipe_pos_consumption_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      idempotency_key TEXT NOT NULL UNIQUE,
+      source_type TEXT NOT NULL DEFAULT 'POS' CHECK(source_type IN ('POS','KDS','OFFLINE_SYNC')),
+      order_id INTEGER REFERENCES sales_orders(id) ON DELETE CASCADE,
+      order_number TEXT NOT NULL,
+      order_item_id INTEGER,
+      outlet_id INTEGER NOT NULL REFERENCES outlets(id),
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      variant_id INTEGER,
+      recipe_version_id INTEGER REFERENCES recipe_versions(id) ON DELETE SET NULL,
+      recipe_version_code TEXT NOT NULL DEFAULT 'v1.0',
+      ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+      theoretical_qty REAL NOT NULL,
+      unit TEXT NOT NULL,
+      unit_cost_idr REAL NOT NULL,
+      total_cost_idr REAL NOT NULL,
+      stock_movement_id INTEGER,
+      is_complimentary INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS food_cost_period_closes (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       close_code TEXT NOT NULL UNIQUE,
@@ -3422,6 +3481,7 @@ export function initDatabase(): void {
     ['default_station_code', `TEXT NOT NULL DEFAULT 'GRILLING'`],
     ['finished_goods_stock', `REAL NOT NULL DEFAULT 0`],
     ['kitchen_available', `INTEGER NOT NULL DEFAULT 1`],
+    ['is_sample_template', `INTEGER NOT NULL DEFAULT 0`],
   ]);
   ensureCols('ingredients', [
     ['kitchen_outage', `INTEGER NOT NULL DEFAULT 0`],
@@ -3436,8 +3496,52 @@ export function initDatabase(): void {
     ['valuation_method', `TEXT NOT NULL DEFAULT 'WEIGHTED_AVG'`],
     ['preferred_supplier_id', `INTEGER`],
     ['standard_cost_idr', `REAL NOT NULL DEFAULT 0`],
+    ['purchase_unit', `TEXT NOT NULL DEFAULT ''`],
+    ['consumption_unit', `TEXT NOT NULL DEFAULT ''`],
+    ['latest_purchase_price_idr', `REAL NOT NULL DEFAULT 0`],
+    ['storage_requirement', `TEXT NOT NULL DEFAULT 'Chilled 1-4°C'`],
+    ['allergen_info', `TEXT NOT NULL DEFAULT 'None'`],
+    ['is_sample_template', `INTEGER NOT NULL DEFAULT 0`],
+    ['notes', `TEXT NOT NULL DEFAULT ''`],
+  ]);
+  ensureCols('recipe_versions', [
+    ['recipe_code', `TEXT NOT NULL DEFAULT ''`],
+    ['recipe_name', `TEXT NOT NULL DEFAULT ''`],
+    ['variant_id', `INTEGER`],
+    ['outlet_id', `INTEGER`],
+    ['batch_size_units', `REAL NOT NULL DEFAULT 1`],
+    ['serving_size_desc', `TEXT NOT NULL DEFAULT '1 serving'`],
+    ['prep_time_min', `INTEGER NOT NULL DEFAULT 5`],
+    ['cook_time_min', `INTEGER NOT NULL DEFAULT 6`],
+    ['expected_yield_units', `REAL NOT NULL DEFAULT 1`],
+    ['prep_instructions_json', `TEXT NOT NULL DEFAULT '[]'`],
+    ['quality_standards', `TEXT NOT NULL DEFAULT ''`],
+    ['food_safety_notes', `TEXT NOT NULL DEFAULT ''`],
+    ['allergen_tags', `TEXT NOT NULL DEFAULT ''`],
+    ['recipe_image_url', `TEXT NOT NULL DEFAULT ''`],
+    ['change_reason', `TEXT NOT NULL DEFAULT ''`],
+    ['rejected_reason', `TEXT NOT NULL DEFAULT ''`],
+    ['workflow_stage', `TEXT NOT NULL DEFAULT 'APPROVED'`],
+    ['direct_variable_cost_idr', `REAL NOT NULL DEFAULT 0`],
+    ['is_sample_template', `INTEGER NOT NULL DEFAULT 0`],
+    ['costing_method_used', `TEXT NOT NULL DEFAULT 'STANDARD_COST'`],
+  ]);
+  ensureCols('recipe_version_items', [
+    ['component_type', `TEXT NOT NULL DEFAULT 'INGREDIENT'`],
+    ['input_unit', `TEXT NOT NULL DEFAULT ''`],
+    ['prep_loss_pct', `REAL NOT NULL DEFAULT 0`],
+    ['net_qty_per_unit', `REAL NOT NULL DEFAULT 0`],
+    ['valuation_cost_snapshot_idr', `REAL NOT NULL DEFAULT 0`],
+    ['allergen_flag', `TEXT NOT NULL DEFAULT ''`],
+  ]);
+  ensureCols('unit_conversions', [
+    ['conversion_scope', `TEXT NOT NULL DEFAULT 'GLOBAL'`],
+    ['is_validated', `INTEGER NOT NULL DEFAULT 1`],
   ]);
   db.exec(`UPDATE ingredients SET standard_cost_idr = unit_cost_idr WHERE standard_cost_idr = 0`);
+  db.exec(`UPDATE ingredients SET latest_purchase_price_idr = unit_cost_idr WHERE latest_purchase_price_idr = 0`);
+  db.exec(`UPDATE ingredients SET purchase_unit = unit WHERE purchase_unit = ''`);
+  db.exec(`UPDATE ingredients SET consumption_unit = CASE WHEN unit = 'kg' THEN 'g' WHEN unit = 'liter' THEN 'ml' ELSE unit END WHERE consumption_unit = ''`);
   ensureCols('suppliers', [
     ['legal_name', `TEXT NOT NULL DEFAULT ''`],
     ['npwp_tax_id', `TEXT NOT NULL DEFAULT ''`],
@@ -3656,6 +3760,7 @@ export function initDatabase(): void {
     'fraud_alerts',
     'fraud_access_events',
     'expansion_proposed_outlets',
+    'recipe_pos_consumption_logs',
   ];
 
   for (const tbl of taggedTables) {
@@ -3716,6 +3821,8 @@ export function initDatabase(): void {
     CREATE INDEX IF NOT EXISTS idx_exp_capex_site ON expansion_capex_items(proposed_outlet_id, category);
     CREATE INDEX IF NOT EXISTS idx_exp_ver_site ON expansion_model_versions(proposed_outlet_id, frozen_at_approval);
     CREATE INDEX IF NOT EXISTS idx_exp_cannib_site ON expansion_cannibalization_assumptions(proposed_outlet_id, impacted_outlet_id);
+    CREATE INDEX IF NOT EXISTS idx_rcp_pos_cons_order ON recipe_pos_consumption_logs(order_id, order_item_id);
+    CREATE INDEX IF NOT EXISTS idx_rcp_audit_ver ON recipe_audit_logs(recipe_version_id, product_id);
   `);
 
   const orgCount = db.prepare('SELECT COUNT(*) as c FROM organizations').get() as { c: number };
@@ -3725,6 +3832,7 @@ export function initDatabase(): void {
     seedSystemMetadataIfMissing();
     backfillPosExtensionsIfPopulated();
     seedExpansionIntelIfPopulated();
+    seedRecipeBomIfPopulated();
   }
 }
 
@@ -3938,6 +4046,7 @@ function backfillPosExtensionsIfPopulated(): void {
   seedMenuEngineeringIfPopulated();
   seedFraudDetectionIfPopulated();
   seedExpansionIntelIfPopulated();
+  seedRecipeBomIfPopulated();
 }
 
 export function seedKitchenAndProductionIfPopulated(): void {
@@ -6338,6 +6447,10 @@ export function resetAllBusinessDataToEmpty(): Record<string, number> {
     'fraud_policy_config',
     'variance_investigations',
     'food_cost_period_closes',
+    'recipe_pos_consumption_logs',
+    'recipe_audit_logs',
+    'recipe_sub_components',
+    'recipe_costing_policies',
     'recipe_version_items',
     'recipe_versions',
     'menu_engineering_config',
@@ -8193,6 +8306,426 @@ export function seedExpansionIntelIfPopulated(): void {
   });
   tx();
 }
+
+export function seedRecipeBomIfPopulated(): void {
+  const outletCount = (db.prepare(`SELECT COUNT(*) as c FROM outlets`).get() as { c: number }).c;
+  const prodCount = (db.prepare(`SELECT COUNT(*) as c FROM products`).get() as { c: number }).c;
+  if (outletCount === 0 || prodCount === 0) return;
+
+  const tx = db.transaction(() => {
+    db.prepare(`INSERT OR IGNORE INTO recipe_costing_policies (id) VALUES (1)`).run();
+
+    // 1. Seed global standard unit conversions (non-destructive)
+    const existingGlobalConv = (
+      db.prepare(`SELECT COUNT(*) as c FROM unit_conversions WHERE ingredient_id IS NULL`).get() as { c: number }
+    ).c;
+    if (existingGlobalConv === 0) {
+      const insGlobal = db.prepare(
+        `INSERT INTO unit_conversions (ingredient_id, from_unit, to_unit, factor, conversion_scope, is_validated, notes)
+         VALUES (NULL, ?, ?, ?, 'GLOBAL', 1, ?)`
+      );
+      insGlobal.run('kg', 'g', 1000, 'Standard metric mass: 1 kg = 1,000 g');
+      insGlobal.run('g', 'kg', 0.001, 'Standard metric mass: 1 g = 0.001 kg');
+      insGlobal.run('liter', 'ml', 1000, 'Standard metric volume: 1 liter = 1,000 ml');
+      insGlobal.run('ml', 'liter', 0.001, 'Standard metric volume: 1 ml = 0.001 liter');
+      insGlobal.run('box', 'pcs', 24, 'Standard carton pack: 1 box = 24 pcs');
+      insGlobal.run('pcs', 'box', 1 / 24, 'Standard carton pack inverse: 1 pcs = 1/24 box');
+      insGlobal.run('pack', 'unit', 1, '1 pack = 1 standard unit');
+      insGlobal.run('unit', 'pack', 1, '1 standard unit = 1 pack');
+      insGlobal.run('pack', 'pcs', 1, '1 pack = 1 piece');
+      insGlobal.run('pcs', 'pack', 1, '1 piece = 1 pack');
+      insGlobal.run('slice', 'pcs', 1, '1 slice = 1 piece');
+      insGlobal.run('pcs', 'slice', 1, '1 piece = 1 slice');
+      insGlobal.run('set', 'pcs', 1, '1 packaging set = 1 piece');
+      insGlobal.run('pcs', 'set', 1, '1 piece = 1 packaging set');
+    }
+
+    // 2. Enrich existing core FEEF ingredients with storage, allergen, and dual units
+    const ingMeta: Record<string, { storage: string; allergen: string; notes: string }> = {
+      'ING-01': { storage: 'Chilled 1–4°C (Walk-in Chiller)', allergen: 'None', notes: 'Trimmed boneless chicken thigh, halal certified' },
+      'ING-02': { storage: 'Frozen -18°C / Temper 2°C', allergen: 'None', notes: 'Sliced US Shortplate beef 2mm thickness' },
+      'ING-03': { storage: 'Dry Ambient 18–22°C (Pallet)', allergen: 'None', notes: 'Premium Pandan Wangi rice, dry yield 2.1x cooked' },
+      'ING-04': { storage: 'Chilled 2–5°C (Sealed)', allergen: 'Chili, Garlic, Soy Trace', notes: 'Central Kitchen signature sambal & marinade batch' },
+      'ING-05': { storage: 'Chilled 2–4°C (Crisper)', allergen: 'None', notes: 'Fresh shallots, lemongrass, scallions & greens' },
+      'ING-06': { storage: 'Dry Cool 18–24°C', allergen: 'Soy/Dairy Butter', notes: 'Refined palm fry oil & garlic grill butter blend' },
+      'ING-07': { storage: 'Chilled 2–4°C', allergen: 'Dairy (Milk)', notes: 'House espresso & cold-brewed dairy/oat milk base' },
+      'ING-08': { storage: 'Frozen -18°C', allergen: 'Gluten Trace', notes: 'Pre-blanched shoestring potato cuts' },
+      'ING-09': { storage: 'Dry Packaging Zone 18–25°C', allergen: 'None', notes: 'Food-grade kraft bowl, lid, utensil & tamper seal' },
+    };
+    const updIng = db.prepare(
+      `UPDATE ingredients
+       SET storage_requirement = ?, allergen_info = ?, notes = CASE WHEN notes = '' THEN ? ELSE notes END
+       WHERE code = ?`
+    );
+    for (const [code, meta] of Object.entries(ingMeta)) {
+      updIng.run(meta.storage, meta.allergen, meta.notes, code);
+    }
+
+    // 3. Enrich existing recipe_versions with comprehensive master metadata
+    const rvRows = db
+      .prepare(
+        `SELECT rv.id, rv.product_id, rv.version_code, rv.approval_status, rv.yield_pct, p.sku, p.name as product_name, p.category
+         FROM recipe_versions rv
+         JOIN products p ON rv.product_id = p.id`
+      )
+      .all() as Array<{
+      id: number;
+      product_id: number;
+      version_code: string;
+      approval_status: string;
+      yield_pct: number;
+      sku: string;
+      product_name: string;
+      category: string;
+    }>;
+
+    const specMap: Record<
+      string,
+      {
+        prepMin: number;
+        cookMin: number;
+        allergens: string;
+        quality: string;
+        safety: string;
+        steps: string[];
+      }
+    > = {
+      'SKU-01': {
+        prepMin: 4,
+        cookMin: 6,
+        allergens: 'Soy, Chili',
+        quality: 'Internal thigh temp >= 74°C, char marks visible, crisp garnish, rice fluff 180g ±5g.',
+        safety: 'Keep raw chicken in dedicated blue-coded chiller (1–4°C). Separate tongs for cooked protein.',
+        steps: [
+          'Portion 160g marinated boneless chicken thigh onto preheated 220°C flame grill.',
+          'Sear 3 minutes per side brushing garlic grill butter until core reaches 74°C.',
+          'Plate 180g steamed Pandan Wangi rice into pre-warmed Kraft bowl.',
+          'Slice grilled chicken into 6 uniform strips, ladle 60g Signature Sambal & top with 50g fresh aromatics.',
+        ],
+      },
+      'SKU-02': {
+        prepMin: 3,
+        cookMin: 5,
+        allergens: 'Soy, Sesame',
+        quality: 'Tender caramelized brisket slices, glossy glaze, zero burnt edges.',
+        safety: 'Thaw US Shortplate at 2–4°C only. Never refreeze thawed portions.',
+        steps: [
+          'Sear 140g tempered US Shortplate brisket on flat-top sear zone at 230°C for 90 seconds.',
+          'Deglaze with 50g signature marinade glaze until lightly caramelized.',
+          'Serve over 180g hot Pandan Wangi rice with 50g scallions & crispy shallots.',
+        ],
+      },
+      'SKU-03': {
+        prepMin: 4,
+        cookMin: 5,
+        allergens: 'Gluten, Soy',
+        quality: 'Golden crisp karaage crunch holding >12 min, evenly coated matah.',
+        safety: 'Maintain fryer oil at 175°C; filter oil every 4 hours and verify TPM < 24%.',
+        steps: [
+          'Coat 150g marinated chicken bites in seasoned starch blend.',
+          'Deep-fry at 175°C for 3.5 minutes until golden brown and 74°C core temp.',
+          'Pack over 160g rice with 50g Sambal Matah.',
+        ],
+      },
+      'SKU-04': {
+        prepMin: 6,
+        cookMin: 8,
+        allergens: 'Soy, Chili',
+        quality: 'Dual protein platter balanced for 2 diners, dual sauce cups sealed.',
+        safety: 'Verify dual probe temp >= 74°C before transfer to Expo pass.',
+        steps: [
+          'Grill 280g chicken thigh and 140g shortplate beef simultaneously on zoned grill.',
+          'Portion 360g steamed Pandan rice and 120g dual sambal cups.',
+        ],
+      },
+      'SKU-05': {
+        prepMin: 2,
+        cookMin: 2,
+        allergens: 'Dairy (Milk)',
+        quality: 'Layered pandan palm sugar gradient with velvety espresso crema.',
+        safety: 'Keep milk base chilled <= 4°C; discard opened base after 48 hours.',
+        steps: [
+          'Pour 240ml chilled espresso-milk-pandan base over 120g crystal ice.',
+          'Seal dome lid with tamper-evident sticker before dispatch.',
+        ],
+      },
+      'SKU-06': {
+        prepMin: 1,
+        cookMin: 4,
+        allergens: 'None',
+        quality: 'Crisp exterior, fluffy potato core, rempah seasoning dusted immediately.',
+        safety: 'Hold finished fries max 7 minutes under 60°C heat lamp.',
+        steps: [
+          'Drop 180g frozen shoestring fries into 175°C basket for 3 min 15 sec.',
+          'Drain 15 seconds, toss with rempah seasoning and pack immediately.',
+        ],
+      },
+    };
+
+    const updRvMeta = db.prepare(
+      `UPDATE recipe_versions
+       SET recipe_code = CASE WHEN recipe_code = '' THEN ? ELSE recipe_code END,
+           recipe_name = CASE WHEN recipe_name = '' THEN ? ELSE recipe_name END,
+           prep_time_min = ?,
+           cook_time_min = ?,
+           expected_yield_units = CASE WHEN expected_yield_units <= 0 THEN 1 ELSE expected_yield_units END,
+           prep_instructions_json = CASE WHEN prep_instructions_json = '[]' THEN ? ELSE prep_instructions_json END,
+           quality_standards = CASE WHEN quality_standards = '' THEN ? ELSE quality_standards END,
+           food_safety_notes = CASE WHEN food_safety_notes = '' THEN ? ELSE food_safety_notes END,
+           allergen_tags = CASE WHEN allergen_tags = '' THEN ? ELSE allergen_tags END,
+           workflow_stage = CASE WHEN approval_status = 'PENDING_APPROVAL' THEN 'UNDER_REVIEW' ELSE approval_status END
+       WHERE id = ?`
+    );
+
+    for (const rv of rvRows) {
+      const spec = specMap[rv.sku] ?? {
+        prepMin: 4,
+        cookMin: 5,
+        allergens: 'None',
+        quality: 'Standard NusaQSR portion weight & visual presentation QC pass.',
+        safety: 'Follow FIFO/FEFO chill chain and allergen separation SOP.',
+        steps: ['Prepare ingredients per BOM specification.', 'Cook to target core temperature and inspect plating.'],
+      };
+      const rCode = `RCP-${rv.sku.replace('SKU-', '')}-${rv.version_code.replace(/\./g, '')}`;
+      updRvMeta.run(
+        rCode,
+        `${rv.product_name} (${rv.version_code})`,
+        spec.prepMin,
+        spec.cookMin,
+        JSON.stringify(spec.steps),
+        spec.quality,
+        spec.safety,
+        spec.allergens,
+        rv.id
+      );
+    }
+
+    // Backfill recipe_version_items extra fields
+    db.exec(`
+      UPDATE recipe_version_items
+      SET input_unit = CASE WHEN input_unit = '' THEN COALESCE((SELECT i.unit FROM ingredients i WHERE i.id = recipe_version_items.ingredient_id), 'kg') ELSE input_unit END,
+          prep_loss_pct = CASE WHEN prep_loss_pct = 0 THEN ROUND(MAX(0, 100.0 - yield_pct), 2) ELSE prep_loss_pct END,
+          net_qty_per_unit = CASE WHEN net_qty_per_unit = 0 THEN qty_per_unit ELSE net_qty_per_unit END,
+          valuation_cost_snapshot_idr = CASE WHEN valuation_cost_snapshot_idr = 0 THEN standard_unit_cost_idr ELSE valuation_cost_snapshot_idr END,
+          component_type = CASE
+            WHEN COALESCE((SELECT i.item_category FROM ingredients i WHERE i.id = recipe_version_items.ingredient_id), '') = 'PACKAGING' THEN 'PACKAGING'
+            WHEN COALESCE((SELECT i.item_category FROM ingredients i WHERE i.id = recipe_version_items.ingredient_id), '') = 'SEMI_FINISHED' THEN 'SEMI_FINISHED'
+            ELSE 'INGREDIENT'
+          END
+    `);
+
+    // 4. Seed Configurable Sample Chicken Burger Template (ISOLATED from active FEEF commercial costs)
+    const existingSample = db
+      .prepare(`SELECT id FROM products WHERE sku = 'SKU-TPL-CB' LIMIT 1`)
+      .get() as { id: number } | undefined;
+
+    if (!existingSample) {
+      const burgerProdId = Number(
+        db
+          .prepare(
+            `INSERT INTO products (sku, name, category, selling_price_idr, product_mix_pct, packaging_cost_idr, barcode, image_key, is_combo, combo_items_json, active, is_sample_template)
+             VALUES ('SKU-TPL-CB', 'Classic Chicken Burger [Sample Template]', 'Sample Templates', 38000, 0, 2200, '899100999001', 'sample_chicken_burger', 0, '[]', 0, 1)`
+          )
+          .run().lastInsertRowid
+      );
+
+      const insTplIng = db.prepare(
+        `INSERT OR IGNORE INTO ingredients (
+           code, name, unit, purchase_unit, consumption_unit, unit_cost_idr, standard_cost_idr, latest_purchase_price_idr,
+           current_stock, reorder_point, safety_stock, waste_rate_pct, item_category, storage_requirement, allergen_info, is_sample_template, notes
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+      );
+
+      const upsertTplIng = (
+        code: string,
+        name: string,
+        unit: string,
+        purchaseUnit: string,
+        consumptionUnit: string,
+        cost: number,
+        cat: string,
+        storage: string,
+        allergen: string,
+        note: string
+      ) => {
+        insTplIng.run(code, name, unit, purchaseUnit, consumptionUnit, cost, cost, cost, 200, 40, 20, 2.0, cat, storage, allergen, note);
+        return (db.prepare(`SELECT id FROM ingredients WHERE code = ?`).get(code) as { id: number }).id;
+      };
+
+      const tplPatty = upsertTplIng('ING-TPL-PATTY', 'Crispy Chicken Patty (Template)', 'pcs', 'box', 'pcs', 7200, 'INGREDIENT', 'Frozen -18°C', 'Gluten, Soy', 'Sample template demo ingredient — isolated from FEEF POs');
+      const tplBun = upsertTplIng('ING-TPL-BUN', 'Brioche Burger Bun (Template)', 'pcs', 'pack', 'pcs', 2800, 'INGREDIENT', 'Ambient 18–22°C', 'Gluten, Egg, Dairy', 'Sample template demo ingredient — isolated from FEEF POs');
+      const tplLettuce = upsertTplIng('ING-TPL-LETTUCE', 'Iceberg Lettuce Shredded (Template)', 'kg', 'kg', 'g', 28000, 'RAW_MATERIAL', 'Chilled 1–4°C', 'None', 'Sample template demo ingredient — 15 g/burger');
+      const tplSauce = upsertTplIng('ING-TPL-SAUCE', 'Signature Burger Mayo Sauce (Template)', 'kg', 'kg', 'g', 45000, 'SEMI_FINISHED', 'Chilled 2–4°C', 'Egg, Mustard', 'Sample template demo ingredient — 20 g/burger');
+      const tplCheese = upsertTplIng('ING-TPL-CHEESE', 'Processed Cheddar Cheese Slice (Template)', 'slice', 'pack', 'slice', 1850, 'INGREDIENT', 'Chilled 2–4°C', 'Dairy', 'Sample template demo ingredient — 1 slice/burger');
+      const tplPkg = upsertTplIng('ING-TPL-PACK', 'Burger Wrapper & Box Set (Template)', 'set', 'pack', 'set', 2200, 'PACKAGING', 'Dry Packaging Zone', 'None', 'Sample template demo packaging — 1 set/burger');
+
+      // Recipe cost = 7200 + 2800 + (0.015 * 28000 = 420) + (0.02 * 45000 = 900) + 1850 = 13,170 food + 2,200 pkg = 15,370 IDR
+      const burgerFoodCost = 7200 + 2800 + Math.round(0.015 * 28000) + Math.round(0.02 * 45000) + 1850;
+      const rTpl = db
+        .prepare(
+          `INSERT INTO recipe_versions (
+             product_id, version_code, effective_from, effective_to, standard_portion_g, yield_pct,
+             standard_food_cost_idr, packaging_cost_idr, approval_status, workflow_stage,
+             change_notes, change_reason, created_by, approved_by, approved_at,
+             recipe_code, recipe_name, batch_size_units, serving_size_desc, prep_time_min, cook_time_min, expected_yield_units,
+             prep_instructions_json, quality_standards, food_safety_notes, allergen_tags, is_sample_template
+           ) VALUES (?, 'v1.0', '2026-01-01', NULL, 235, 98.0, ?, 2200, 'APPROVED', 'APPROVED',
+             'Configurable Sample Demonstration Template (Chicken Burger)', 'Reference QSR BOM template demonstration — does not overwrite actual FEEF purchasing costs',
+             'Chef Arif', 'Nadya Putri', datetime('now'),
+             'RCP-TPL-BURGER', 'Classic Chicken Burger [Sample Template]', 1, '1 Burger (235g)', 3, 5, 1,
+             ?, 'Crispy golden chicken patty >= 74°C, toasted bun crown, crisp lettuce.', 'Labelled sample template isolated from actual store stock.', 'Gluten, Dairy, Egg, Soy', 1)`
+        )
+        .run(
+          burgerProdId,
+          burgerFoodCost,
+          JSON.stringify([
+            'Toast Brioche Burger Bun (1 pcs) on buttered flat-top for 45 seconds.',
+            'Fry Crispy Chicken Patty (1 pcs) at 175°C for 4 minutes until internal core reaches 74°C.',
+            'Spread Signature Burger Sauce (20 gr) across crown and heel, add Iceberg Lettuce (15 gr) and Cheddar Cheese (1 slice).',
+            'Wrap securely in Burger Wrapper & Box Set (1 set) and verify seal.',
+          ])
+        );
+      const tplVerId = Number(rTpl.lastInsertRowid);
+      const insTplItem = db.prepare(
+        `INSERT INTO recipe_version_items (
+           recipe_version_id, ingredient_id, component_type, qty_per_unit, input_unit, prep_loss_pct, net_qty_per_unit,
+           yield_pct, standard_unit_cost_idr, valuation_cost_snapshot_idr, line_standard_cost_idr, notes
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      insTplItem.run(tplVerId, tplPatty, 'INGREDIENT', 1, 'pcs', 0, 1, 100, 7200, 7200, 7200, 'Chicken Patty 1 pcs');
+      insTplItem.run(tplVerId, tplBun, 'INGREDIENT', 1, 'pcs', 0, 1, 100, 2800, 2800, 2800, 'Burger Bun 1 pcs');
+      insTplItem.run(tplVerId, tplLettuce, 'INGREDIENT', 0.015, 'g', 0, 15, 100, 28000, 28000, 420, 'Lettuce 15 gr (0.015 kg)');
+      insTplItem.run(tplVerId, tplSauce, 'SEMI_FINISHED', 0.02, 'g', 0, 20, 100, 45000, 45000, 900, 'Sauce 20 gr (0.020 kg)');
+      insTplItem.run(tplVerId, tplCheese, 'INGREDIENT', 1, 'slice', 0, 1, 100, 1850, 1850, 1850, 'Cheese 1 slice');
+      insTplItem.run(tplVerId, tplPkg, 'PACKAGING', 1, 'set', 0, 1, 100, 2200, 2200, 2200, 'Packaging 1 set');
+    }
+
+    // 5. Seed initial Recipe Audit Logs if empty
+    const auditCnt = (db.prepare(`SELECT COUNT(*) as c FROM recipe_audit_logs`).get() as { c: number }).c;
+    if (auditCnt === 0) {
+      const insAudit = db.prepare(
+        `INSERT INTO recipe_audit_logs (recipe_version_id, product_id, version_code, action, field_changed, old_value, new_value, change_reason, actor_name, actor_role)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      for (const rv of rvRows.slice(0, 6)) {
+        insAudit.run(
+          rv.id,
+          rv.product_id,
+          rv.version_code,
+          rv.approval_status === 'ARCHIVED' ? 'VERSION_ARCHIVED' : 'VERSION_APPROVED',
+          'approval_status',
+          rv.approval_status === 'ARCHIVED' ? 'APPROVED' : 'UNDER_REVIEW',
+          rv.approval_status,
+          rv.approval_status === 'ARCHIVED'
+            ? 'Superseded by Q4 protein standardization v1.0; retained immutable for historical POS COGS.'
+            : 'Approved authoritative production BOM specification.',
+          'Nadya Putri',
+          'MANAGEMENT'
+        );
+      }
+    }
+
+    // 6. Backfill idempotent POS consumption logs for already-completed baseline orders
+    const consLogCnt = (db.prepare(`SELECT COUNT(*) as c FROM recipe_pos_consumption_logs`).get() as { c: number }).c;
+    if (consLogCnt === 0) {
+      const completedOrders = db
+        .prepare(
+          `SELECT so.id as order_id, so.order_number, so.outlet_id, date(so.created_at) as order_date,
+                  soi.id as order_item_id, soi.product_id, soi.variant_id, soi.qty, soi.line_net_idr
+           FROM sales_orders so
+           JOIN sales_order_items soi ON soi.order_id = so.id
+           WHERE so.order_status IN ('COMPLETED','READY','PREPARING')`
+        )
+        .all() as Array<{
+        order_id: number;
+        order_number: string;
+        outlet_id: number;
+        order_date: string;
+        order_item_id: number;
+        product_id: number;
+        variant_id: number | null;
+        qty: number;
+        line_net_idr: number;
+      }>;
+
+      const insPosCons = db.prepare(
+        `INSERT OR IGNORE INTO recipe_pos_consumption_logs (
+           idempotency_key, source_type, order_id, order_number, order_item_id, outlet_id,
+           product_id, variant_id, recipe_version_id, recipe_version_code, ingredient_id,
+           theoretical_qty, unit, unit_cost_idr, total_cost_idr, stock_movement_id, is_complimentary
+         ) VALUES (?, 'POS', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`
+      );
+
+      for (const line of completedOrders) {
+        const prod = db.prepare(`SELECT is_combo, combo_items_json FROM products WHERE id = ?`).get(line.product_id) as
+          | { is_combo: number; combo_items_json: string }
+          | undefined;
+        const targetProducts: Array<{ pid: number; mult: number; compPrefix: string }> = [];
+        if (prod?.is_combo === 1) {
+          try {
+            const parts = JSON.parse(prod.combo_items_json || '[]') as Array<{ product_id: number; qty: number }>;
+            parts.forEach((pt, idx) =>
+              targetProducts.push({ pid: pt.product_id, mult: line.qty * Math.max(1, pt.qty), compPrefix: `COMBO-${idx}` })
+            );
+          } catch {
+            // ignore
+          }
+        } else {
+          targetProducts.push({ pid: line.product_id, mult: line.qty, compPrefix: 'BASE' });
+        }
+
+        for (const tp of targetProducts) {
+          const rv = db
+            .prepare(
+              `SELECT id, version_code FROM recipe_versions
+               WHERE product_id = ? AND approval_status IN ('APPROVED','ARCHIVED') AND effective_from <= ?
+               ORDER BY effective_from DESC, id DESC LIMIT 1`
+            )
+            .get(tp.pid, line.order_date || '2026-12-07') as { id: number; version_code: string } | undefined;
+          if (!rv) continue;
+          const items = db
+            .prepare(
+              `SELECT rvi.ingredient_id, rvi.qty_per_unit, rvi.yield_pct, rvi.standard_unit_cost_idr, i.unit
+               FROM recipe_version_items rvi
+               JOIN ingredients i ON rvi.ingredient_id = i.id
+               WHERE rvi.recipe_version_id = ?`
+            )
+            .all(rv.id) as Array<{
+            ingredient_id: number;
+            qty_per_unit: number;
+            yield_pct: number;
+            standard_unit_cost_idr: number;
+            unit: string;
+          }>;
+          for (const item of items) {
+            const qtyUsed = Number(((item.qty_per_unit * tp.mult) / Math.max(0.5, item.yield_pct / 100)).toFixed(4));
+            const costUsed = Math.round(qtyUsed * item.standard_unit_cost_idr);
+            const key = `ORDER:${line.order_id}:ITEM:${line.order_item_id}:${tp.compPrefix}:ING:${item.ingredient_id}`;
+            insPosCons.run(
+              key,
+              line.order_id,
+              line.order_number,
+              line.order_item_id,
+              line.outlet_id,
+              tp.pid,
+              line.variant_id,
+              rv.id,
+              rv.version_code,
+              item.ingredient_id,
+              qtyUsed,
+              item.unit,
+              item.standard_unit_cost_idr,
+              costUsed,
+              line.line_net_idr <= 0 ? 1 : 0
+            );
+          }
+        }
+      }
+    }
+  });
+  tx();
+}
+
 
 
 

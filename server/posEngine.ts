@@ -2,6 +2,7 @@ import { db } from './db.ts';
 import { cancelKitchenTicketByOrder, syncPosOrderToKitchen } from './kdsEngine.ts';
 import { consumeIngredientForOperation, restockIngredientFromReturn } from './inventoryEngine.ts';
 import { accrueOrderLoyaltyPoints, reverseOrderLoyaltyPoints } from './crmEngine.ts';
+import { deductBomForOrderIdempotent } from './recipeBomEngine.ts';
 
 export type OrderChannel = 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY' | 'DRIVE_THRU' | 'QR_ORDER' | 'THIRD_PARTY';
 export type OrderStatus = 'CREATED' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED' | 'HOLD';
@@ -724,103 +725,16 @@ function finalizeOrderInventoryAndAccounting(orderId: number, actorName: string,
     is_combo: number;
   }>;
 
-  let totalBomCost = 0;
-  let totalPkgCost = 0;
-  let totalPkgInvCost = 0;
-  const pkgIng = db.prepare(`SELECT id FROM ingredients WHERE code = 'ING-09' LIMIT 1`).get() as { id: number } | undefined;
+  const dedRes = deductBomForOrderIdempotent({
+    orderId: order.id,
+    sourceType: 'POS',
+    actorName,
+    actorRole,
+  });
 
-  const consumeProductBom = (prodId: number, qtyMult: number, label: string) => {
-    const prod = db.prepare(`SELECT packaging_cost_idr, is_combo, combo_items_json FROM products WHERE id = ?`).get(prodId) as
-      | { packaging_cost_idr: number; is_combo: number; combo_items_json: string }
-      | undefined;
-    if (!prod) return;
-
-    if (prod.is_combo === 1) {
-      totalPkgCost += prod.packaging_cost_idr * qtyMult;
-      try {
-        const parts = JSON.parse(prod.combo_items_json || '[]') as Array<{ product_id: number; qty: number }>;
-        for (const pt of parts) {
-          consumeProductBom(pt.product_id, qtyMult * Math.max(1, pt.qty), `${label} (Combo Part)`);
-        }
-      } catch {
-        // ignore
-      }
-      return;
-    }
-
-    totalPkgCost += prod.packaging_cost_idr * qtyMult;
-    if (pkgIng && prod.packaging_cost_idr > 0) {
-      const pkgRes = consumeIngredientForOperation({
-        outlet_id: order.outlet_id,
-        ingredient_id: pkgIng.id,
-        qty: qtyMult,
-        movement_type: 'SALES_CONSUMPTION',
-        reference_doc: order.order_number,
-        notes: `Packaging depletion: ${label}`,
-        actorName,
-        actorRole,
-      });
-      totalPkgInvCost += pkgRes.total_cost_idr;
-    }
-
-    const bomRows = db
-      .prepare(
-        `SELECT r.ingredient_id, r.qty_per_unit, r.yield_pct
-         FROM recipes r WHERE r.product_id = ?`
-      )
-      .all(prodId) as Array<{ ingredient_id: number; qty_per_unit: number; yield_pct: number }>;
-
-    for (const b of bomRows) {
-      const consumedQty = (b.qty_per_unit * qtyMult) / (b.yield_pct / 100);
-      const opRes = consumeIngredientForOperation({
-        outlet_id: order.outlet_id,
-        ingredient_id: b.ingredient_id,
-        qty: consumedQty,
-        movement_type: 'SALES_CONSUMPTION',
-        reference_doc: order.order_number,
-        notes: `BOM depletion: ${label}`,
-        actorName,
-        actorRole,
-      });
-      totalBomCost += opRes.total_cost_idr;
-    }
-  };
-
-  for (const it of items) {
-    let bomMult = 1.0;
-    if (it.variant_id) {
-      const v = db.prepare(`SELECT bom_multiplier FROM product_variants WHERE id = ?`).get(it.variant_id) as { bom_multiplier: number } | undefined;
-      if (v) bomMult = v.bom_multiplier;
-    }
-    consumeProductBom(it.product_id, it.qty * bomMult, `${it.qty}x ${it.product_name}`);
-
-    const modExtras = db
-      .prepare(
-        `SELECT pm.ingredient_id, pm.ingredient_qty, sim.modifier_name
-         FROM sales_item_modifiers sim
-         JOIN product_modifiers pm ON sim.modifier_id = pm.id
-         WHERE sim.order_item_id = ? AND pm.ingredient_id IS NOT NULL AND pm.ingredient_qty > 0`
-      )
-      .all(it.id) as Array<{ ingredient_id: number; ingredient_qty: number; modifier_name: string }>;
-    for (const mx of modExtras) {
-      const cQty = mx.ingredient_qty * it.qty;
-      const opRes = consumeIngredientForOperation({
-        outlet_id: order.outlet_id,
-        ingredient_id: mx.ingredient_id,
-        qty: cQty,
-        movement_type: 'SALES_CONSUMPTION',
-        reference_doc: order.order_number,
-        notes: `Modifier depletion: ${mx.modifier_name}`,
-        actorName,
-        actorRole,
-      });
-      totalBomCost += opRes.total_cost_idr;
-    }
-  }
-
-  const roundedBom = Math.round(totalBomCost);
-  const roundedPkg = Math.round(totalPkgCost);
-  const roundedPkgInv = Math.min(roundedPkg, Math.round(totalPkgInvCost));
+  const roundedBom = Math.round(dedRes.totalBomCostIdr);
+  const roundedPkg = Math.round(dedRes.totalPkgCostIdr);
+  const roundedPkgInv = Math.min(roundedPkg, Math.round(dedRes.totalPkgInvCostIdr));
   const pkgAccrualGap = Math.max(0, roundedPkg - roundedPkgInv);
   const totalInv1201Credit = roundedBom + roundedPkgInv;
   const taxAndService = order.tax_idr + order.service_charge_idr;

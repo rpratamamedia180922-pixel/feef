@@ -1,6 +1,7 @@
 import { db } from './db.ts';
 import { broadcastKdsEvent, getKdsRealtimeStats } from './kdsRealtime.ts';
 import { consumeIngredientForOperation } from './inventoryEngine.ts';
+import { deductBomForOrderIdempotent, resolveActiveRecipeForContext } from './recipeBomEngine.ts';
 
 export type KdsTicketStatus = 'NEW' | 'ACCEPTED' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED' | 'PAUSED';
 export type KdsItemStatus = 'PENDING' | 'PREPARING' | 'READY' | 'UNAVAILABLE' | 'CANCELLED';
@@ -537,6 +538,20 @@ export function transitionKitchenTicket(params: {
 
     if (posTarget && t.order_id) {
       syncOrderStatusFromKds(t.order_id, posTarget, params.actorName, `Synchronized from KDS (${t.ticket_number} -> ${nextStatus})`);
+      if (params.action === 'COMPLETE') {
+        // Idempotent guard: only ensures BOM consumption if not already deducted by POS settlement
+        const ordPaid = db
+          .prepare(`SELECT payment_status FROM sales_orders WHERE id = ?`)
+          .get(t.order_id) as { payment_status: string } | undefined;
+        if (ordPaid?.payment_status === 'PAID') {
+          deductBomForOrderIdempotent({
+            orderId: t.order_id,
+            sourceType: 'KDS',
+            actorName: params.actorName,
+            actorRole: params.actorRole,
+          });
+        }
+      }
     }
     logKdsAudit(params.actorName, params.actorRole, `KDS_${params.action}`, 'kitchen_order_tickets', t.ticket_number, {
       from: t.kds_status,
@@ -1178,6 +1193,19 @@ export function startProductionBatchAndConsume(params: {
         // ignore
       }
       return out;
+    }
+    const resolved = resolveActiveRecipeForContext(productId, new Date().toISOString().slice(0, 10), null, po.outlet_id);
+    if (resolved.items.length > 0) {
+      const scale = 1 / Math.max(1, resolved.expectedYieldUnits || 1);
+      return resolved.items
+        .filter((r) => r.component_type !== 'PACKAGING')
+        .map((r) => ({
+          ingredient_id: r.ingredient_id,
+          qty: Number(((r.qty_per_unit * scale * mult) / Math.max(0.15, r.yield_pct / 100)).toFixed(4)),
+          unit: r.unit,
+          unit_cost_idr: r.standard_unit_cost_idr,
+          name: r.ingredient_name,
+        }));
     }
     const rows = db
       .prepare(

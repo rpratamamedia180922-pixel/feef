@@ -12,6 +12,7 @@ export type NavModuleId =
   | 'kds'
   | 'inventory'
   | 'procurement'
+  | 'recipe_bom'
   | 'costengine'
   | 'food_cost'
   | 'fraud_risk'
@@ -5069,6 +5070,298 @@ export interface ExpansionAcceptanceSuiteResponse {
   passed: number;
   total: number;
   results: Array<{ id: string; name: string; status: 'PASS' | 'FAIL'; detail: string }>;
+}
+
+export type RecipeCostingMethod = 'STANDARD_COST' | 'WEIGHTED_AVG' | 'FIFO' | 'LATEST_PURCHASE';
+export type RecipeWorkflowStage = 'DRAFT' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'ARCHIVED';
+export type BomComponentType = 'INGREDIENT' | 'PACKAGING' | 'SEMI_FINISHED';
+
+export interface RecipeBomItemRow {
+  id: number;
+  recipe_version_id: number;
+  ingredient_id: number;
+  ingredient_code: string;
+  ingredient_name: string;
+  component_type: BomComponentType;
+  base_unit: string;
+  input_unit: string;
+  qty_per_unit: number;
+  net_qty_per_unit: number;
+  prep_loss_pct: number;
+  yield_pct: number;
+  standard_unit_cost_idr: number;
+  valuation_cost_snapshot_idr: number;
+  line_standard_cost_idr: number;
+  notes: string;
+  allergen_info?: string;
+  storage_requirement?: string;
+}
+
+export interface RecipeBomVersionRecord {
+  id: number;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  product_category: string;
+  selling_price_idr: number;
+  image_key?: string;
+  recipe_code: string;
+  recipe_name: string;
+  version_code: string;
+  effective_from: string;
+  effective_to: string | null;
+  variant_id: number | null;
+  variant_name?: string | null;
+  outlet_id: number | null;
+  outlet_code?: string | null;
+  outlet_name?: string | null;
+  batch_size_units: number;
+  expected_yield_units: number;
+  serving_size_desc: string;
+  prep_time_min: number;
+  cook_time_min: number;
+  standard_portion_g: number;
+  yield_pct: number;
+  standard_food_cost_idr: number;
+  packaging_cost_idr: number;
+  direct_variable_cost_idr: number;
+  unit_food_cost_idr: number;
+  unit_product_cost_idr: number;
+  food_cost_pct: number;
+  total_cost_pct: number;
+  contribution_margin_idr: number;
+  cm_pct: number;
+  approval_status: string;
+  workflow_stage: RecipeWorkflowStage;
+  change_notes: string;
+  change_reason: string;
+  rejected_reason?: string;
+  created_by: string;
+  approved_by: string;
+  approved_at: string | null;
+  quality_standards: string;
+  food_safety_notes: string;
+  allergen_tags: string;
+  prep_instructions: string[];
+  is_sample_template: number;
+  costing_method_used: RecipeCostingMethod;
+  item_count: number;
+  items: RecipeBomItemRow[];
+  sub_components: Array<{
+    id: number;
+    sub_recipe_version_id: number;
+    sub_recipe_code: string;
+    sub_recipe_name: string;
+    qty_per_unit: number;
+    input_unit: string;
+    prep_loss_pct: number;
+  }>;
+}
+
+export interface IngredientMasterRow {
+  id: number;
+  code: string;
+  name: string;
+  item_category: string;
+  unit: string;
+  purchase_unit: string;
+  consumption_unit: string;
+  unit_cost_idr: number;
+  standard_cost_idr: number;
+  latest_purchase_price_idr: number;
+  current_stock: number;
+  reorder_point: number;
+  safety_stock: number;
+  waste_rate_pct: number;
+  supplier_name?: string | null;
+  supplier_code?: string | null;
+  preferred_supplier_id?: number | null;
+  storage_requirement: string;
+  default_shelf_life_days: number;
+  allergen_info: string;
+  is_sample_template: number;
+  notes: string;
+  active_recipe_count: number;
+  expiry_warning_batches: number;
+  low_stock_alert: boolean;
+  valuation_costs: Record<RecipeCostingMethod, number>;
+}
+
+export interface UnitConversionRow {
+  id: number;
+  ingredient_id: number | null;
+  ingredient_code?: string | null;
+  ingredient_name?: string | null;
+  base_unit?: string | null;
+  from_unit: string;
+  to_unit: string;
+  factor: number;
+  conversion_scope: string;
+  is_validated: number;
+  notes: string;
+}
+
+export interface BomCalculationPreview {
+  product_id: number;
+  sku: string;
+  product_name: string;
+  is_sample_template: boolean;
+  costing_method: RecipeCostingMethod;
+  batch_size_units: number;
+  expected_yield_units: number;
+  packaging_source: string;
+  ingredient_cost_idr: number;
+  semi_finished_cost_idr: number;
+  food_cost_batch_idr: number;
+  packaging_cost_batch_idr: number;
+  direct_variable_cost_idr: number;
+  batch_recipe_cost_idr: number;
+  unit_food_cost_idr: number;
+  unit_packaging_cost_idr: number;
+  unit_product_cost_idr: number;
+  selling_price_idr: number;
+  food_cost_pct: number;
+  total_product_cost_pct: number;
+  contribution_margin_idr: number;
+  cm_pct: number;
+  items: Array<{
+    ingredient_id: number;
+    ingredient_code: string;
+    ingredient_name: string;
+    component_type: BomComponentType;
+    base_unit: string;
+    input_unit: string;
+    required_qty_input: number;
+    converted_net_qty_base: number;
+    conversion_factor: number;
+    conversion_rule: string;
+    prep_loss_pct: number;
+    yield_pct: number;
+    effective_qty_base: number;
+    unit_cost_idr: number;
+    valuation_source: string;
+    extended_cost_idr: number;
+    cost_share_pct: number;
+    notes: string;
+  }>;
+  sub_components: Array<{
+    sub_recipe_version_id: number;
+    sub_recipe_code: string;
+    sub_recipe_name: string;
+    qty_per_unit: number;
+    sub_unit_cost_idr: number;
+    extended_cost_idr: number;
+  }>;
+}
+
+export interface RecipeBomOverviewResponse {
+  kpis: {
+    totalRecipes: number;
+    approvedActiveCount: number;
+    pendingApprovalCount: number;
+    draftCount: number;
+    ingredientsCount: number;
+    unitConversionsCount: number;
+    avgFoodCostPct: number;
+    avgCmPct: number;
+    avgProductionYieldPct: number;
+    posConsumptionLogsCount: number;
+    missingRecipeProducts: number;
+  };
+  policy: {
+    id: number;
+    default_costing_method: RecipeCostingMethod;
+    apply_pos_recipe_version_lock: number;
+    prevent_kds_pos_double_deduct: number;
+    auto_deduct_packaging_from_bom: number;
+    refund_restock_policy: 'RESTOCK_IF_UNOPENED' | 'WASTE_IF_PREPARED';
+    inventory_valuation_method: string;
+    perishable_picking: string;
+    allow_negative_stock: number;
+    expiry_alert_days: number;
+    updated_by: string;
+    updated_at: string;
+  };
+  recipes: RecipeBomVersionRecord[];
+  ingredients: IngredientMasterRow[];
+  conversions: UnitConversionRow[];
+  products: Array<{
+    id: number;
+    sku: string;
+    name: string;
+    category: string;
+    selling_price_idr: number;
+    packaging_cost_idr: number;
+    is_combo: number;
+    active: number;
+    is_sample_template: number;
+  }>;
+  variants: Array<{ id: number; product_id: number; variant_name: string; sku_suffix: string; bom_multiplier: number }>;
+  outlets: Array<{ id: number; code: string; name: string }>;
+  yieldAnalysis: {
+    summary: {
+      batchCount: number;
+      completedCount: number;
+      avgYieldPct: number;
+      totalPlannedUnits: number;
+      totalActualUnits: number;
+      totalWasteUnits: number;
+      overallYieldVarianceUnits: number;
+    };
+    batches: Array<Record<string, unknown>>;
+  };
+  costVariance: {
+    recipes: Array<{
+      recipe_version_id: number;
+      recipe_code: string;
+      recipe_name: string;
+      sku: string;
+      version_code: string;
+      selling_price_idr: number;
+      std_unit_cost_idr: number;
+      wac_unit_cost_idr: number;
+      fifo_unit_cost_idr: number;
+      latest_po_unit_cost_idr: number;
+      wac_variance_idr: number;
+      latest_po_variance_idr: number;
+      latest_po_variance_pct: number;
+      pos_orders_deducted: number;
+      pos_actual_cogs_idr: number;
+    }>;
+    glReconciliation: {
+      glNetFoodCogsIdr: number;
+      glInventory1201BalanceIdr: number;
+      physicalBalancesValueIdr: number;
+    };
+  };
+  posConsumptionLogs: Array<Record<string, unknown>>;
+  auditLogs: Array<Record<string, unknown>>;
+}
+
+export interface RecipeBomHealthResponse {
+  status: 'HEALTHY' | 'WARNING';
+  checks: {
+    inventoryBalanceSyncMismatch: number;
+    activeProductsMissingApprovedRecipe: number;
+    duplicatePosConsumptionKeys: number;
+    negativeStockIngredients: number;
+  };
+  checkedAt: string;
+}
+
+export interface RecipeBomAcceptanceSuiteResponse {
+  runCode: string;
+  totalTests: number;
+  passedTests: number;
+  failedTests: number;
+  allPassed: boolean;
+  results: Array<{
+    testId: string;
+    name: string;
+    status: 'PASS' | 'FAIL';
+    durationMs: number;
+    details: string;
+  }>;
 }
 
 

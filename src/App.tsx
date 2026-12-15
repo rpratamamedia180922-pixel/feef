@@ -27,6 +27,7 @@ import { AdvancedPosView } from './views/AdvancedPosView';
 import { KitchenDisplayView } from './views/KitchenDisplayView';
 import { InventoryProcurementView } from './views/InventoryProcurementView';
 import { ProcurementCenterView } from './views/ProcurementCenterView';
+import { RecipeBomView } from './views/RecipeBomView';
 import { CostMarginEngineView } from './views/CostMarginEngineView';
 import { FoodCostVarianceView } from './views/FoodCostVarianceView';
 import { WorkforceManagementView } from './views/WorkforceManagementView';
@@ -51,6 +52,7 @@ import {
   BrainCircuit,
   Building2,
   Calculator,
+  ChefHat,
   Compass,
   CreditCard,
   Database,
@@ -113,6 +115,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'kds', label: '04C · Kitchen & Production', icon: Flame },
       { id: 'inventory', label: '05 · Inventory & Supply', icon: Package },
       { id: 'procurement', label: '05B · Procurement & Suppliers', icon: Truck },
+      { id: 'recipe_bom', label: '05C · Recipe & BOM Costing', icon: ChefHat },
       { id: 'costengine', label: '06 · Cost & Margin Engine', icon: Calculator },
       { id: 'food_cost', label: '06B · Food Cost Variance', icon: Flame },
       { id: 'workforce', label: '04D · HRIS & Workforce', icon: Users },
@@ -665,6 +668,15 @@ export default function App() {
               )}
               {activeNav === 'procurement' && (
                 <ProcurementCenterView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
+              )}
+              {activeNav === 'recipe_bom' && (
+                <RecipeBomView
                   outlets={ctx.outlets}
                   outletId={outletId}
                   activeRole={activeRole}
