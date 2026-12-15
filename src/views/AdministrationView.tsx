@@ -50,11 +50,49 @@ interface AuditLogRow {
   created_at: string;
 }
 
+interface RbacRoleRow {
+  role_code: string;
+  role_name: string;
+  tier: number;
+  description: string;
+  outlet_scoped: number;
+}
+
+interface RbacPermRow {
+  id: number;
+  role_code: string;
+  hub_code: string;
+  module_id: string;
+  can_read: number;
+  can_create: number;
+  can_update: number;
+  can_approve: number;
+  can_admin: number;
+  outlet_scope: string;
+}
+
+interface BackupSnapshotRow {
+  id: number;
+  snapshot_code: string;
+  file_path: string;
+  size_bytes: number;
+  integrity_status: string;
+  table_count: number;
+  verified_restore: number;
+  created_by: string;
+  created_at: string;
+}
+
 export function AdministrationView({ onChanged, darkMode = false }: { onChanged?: () => void; darkMode?: boolean }) {
-  const [subTab, setSubTab] = useState<'worksheets' | 'formulas' | 'rbac' | 'audit'>('worksheets');
+  const [subTab, setSubTab] = useState<'worksheets' | 'formulas' | 'rbac' | 'backups' | 'audit'>('worksheets');
   const [sheets, setSheets] = useState<WorksheetRow[]>([]);
   const [formulas, setFormulas] = useState<FormulaRow[]>([]);
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
+  const [rbacRoles, setRbacRoles] = useState<RbacRoleRow[]>([]);
+  const [rbacPerms, setRbacPerms] = useState<RbacPermRow[]>([]);
+  const [selectedRbacRole, setSelectedRbacRole] = useState<string>('OUTLET_MANAGER');
+  const [backups, setBackups] = useState<BackupSnapshotRow[]>([]);
+  const [dbIntegrity, setDbIntegrity] = useState<{ integrityStatus: string; sqliteIntegrity: string; tableCount: number; unbalancedPostedJournals: number } | null>(null);
   const [validating, setValidating] = useState(false);
   const [valMsg, setValMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -63,19 +101,72 @@ export function AdministrationView({ onChanged, darkMode = false }: { onChanged?
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
 
   const load = async () => {
-    const [wsRes, fmRes, logRes] = await Promise.all([
+    const [wsRes, fmRes, logRes, rbacRes, bkpRes] = await Promise.all([
       apiFetch<{ sheets: WorksheetRow[] }>('/api/v1/migration/worksheets'),
       apiFetch<FormulaRow[]>('/api/v1/migration/formulas'),
       apiFetch<AuditLogRow[]>('/api/v1/audit-logs'),
+      apiFetch<{ roles: RbacRoleRow[]; permissions: RbacPermRow[] }>('/api/v1/platform/rbac'),
+      apiFetch<{ snapshots: BackupSnapshotRow[]; integrity: { integrityStatus: string; sqliteIntegrity: string; tableCount: number; unbalancedPostedJournals: number } }>('/api/v1/platform/backup'),
     ]);
     setSheets(wsRes.sheets);
     setFormulas(fmRes);
     setLogs(logRes);
+    setRbacRoles(rbacRes.roles);
+    setRbacPerms(rbacRes.permissions);
+    setBackups(bkpRes.snapshots);
+    setDbIntegrity(bkpRes.integrity);
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  const handleTogglePerm = async (
+    perm: RbacPermRow,
+    field: 'can_read' | 'can_create' | 'can_update' | 'can_approve' | 'can_admin'
+  ) => {
+    setErrMsg(null);
+    setValMsg(null);
+    try {
+      const payload = {
+        role_code: perm.role_code,
+        hub_code: perm.hub_code,
+        module_id: perm.module_id,
+        can_read: field === 'can_read' ? perm.can_read === 0 : perm.can_read === 1,
+        can_create: field === 'can_create' ? perm.can_create === 0 : perm.can_create === 1,
+        can_update: field === 'can_update' ? perm.can_update === 0 : perm.can_update === 1,
+        can_approve: field === 'can_approve' ? perm.can_approve === 0 : perm.can_approve === 1,
+        can_admin: field === 'can_admin' ? perm.can_admin === 0 : perm.can_admin === 1,
+        outlet_scope: perm.outlet_scope,
+      };
+      await apiFetch('/api/v1/platform/rbac/permission', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      setValMsg(`Updated ${perm.module_id} (${field}) for ${perm.role_code}.`);
+      await load();
+    } catch (e) {
+      setErrMsg(e instanceof Error ? e.message : 'Failed to update RBAC permission');
+    }
+  };
+
+  const handleCreateBackup = async () => {
+    setLifecycleBusy(true);
+    setErrMsg(null);
+    setValMsg(null);
+    try {
+      const res = await apiFetch<{ backup: { snapshotCode: string; sizeBytes: number } }>('/api/v1/platform/backup', {
+        method: 'POST',
+        body: JSON.stringify({ notes: 'Manual Snapshot from Governance Console' }),
+      });
+      setValMsg(`Snapshot ${res.backup.snapshotCode} created & integrity verified (${(res.backup.sizeBytes / 1024).toFixed(1)} KB).`);
+      await load();
+    } catch (e) {
+      setErrMsg(e instanceof Error ? e.message : 'Backup creation failed');
+    } finally {
+      setLifecycleBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!resetOpen) return;
@@ -298,7 +389,8 @@ export function AdministrationView({ onChanged, darkMode = false }: { onChanged?
         {[
           { id: 'worksheets', label: `97 Source Worksheets (${sheets.length})` },
           { id: 'formulas', label: `Formula Audit Registry (${formulas.length})` },
-          { id: 'rbac', label: 'RBAC Roles (6)' },
+          { id: 'rbac', label: `Configurable RBAC (${rbacRoles.length} Roles)` },
+          { id: 'backups', label: `Backups & Integrity (${backups.length})` },
           { id: 'audit', label: `Audit Logs (${logs.length})` },
         ].map((t) => (
           <button
@@ -402,27 +494,117 @@ export function AdministrationView({ onChanged, darkMode = false }: { onChanged?
       )}
 
       {subTab === 'rbac' && (
-        <SectionCard title="Backend-Enforced Role-Based Access Control (Module 15)">
-          <div className="overflow-x-auto">
+        <SectionCard
+          title="Configurable Enterprise RBAC Permission Matrix (16 Roles)"
+          subtitle="Granular Hub, Module, Action (Read / Create / Update / Approve / Admin) and Outlet-scope controls enforced by backend middleware."
+          headerRight={
+            <select
+              value={selectedRbacRole}
+              onChange={(e) => setSelectedRbacRole(e.target.value)}
+              className="px-2.5 py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-950"
+            >
+              {rbacRoles.map((r) => (
+                <option key={r.role_code} value={r.role_code}>
+                  {r.role_code} — {r.role_name}
+                </option>
+              ))}
+            </select>
+          }
+        >
+          <div className="overflow-x-auto max-h-[460px] overflow-y-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                  <th scope="col" className="py-2 text-left">Role</th>
-                  <th scope="col" className="py-2 text-left">Data Scope</th>
-                  <th scope="col" className="py-2 text-left">Enforced Permissions</th>
+                  <th scope="col" className="py-2 text-left">Hub</th>
+                  <th scope="col" className="py-2 text-left">Module ID</th>
+                  <th scope="col" className="py-2 text-center">Read</th>
+                  <th scope="col" className="py-2 text-center">Create</th>
+                  <th scope="col" className="py-2 text-center">Update</th>
+                  <th scope="col" className="py-2 text-center">Approve</th>
+                  <th scope="col" className="py-2 text-center">Admin</th>
+                  <th scope="col" className="py-2 text-left">Outlet Scope</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {rolesMatrix.map((r) => (
-                  <tr key={r.role}>
-                    <td className="py-2.5 font-mono font-semibold">{r.role}</td>
-                    <td className="py-2.5 text-slate-500 dark:text-slate-400">{r.scope}</td>
-                    <td className="py-2.5">{r.perms}</td>
-                  </tr>
-                ))}
+                {rbacPerms
+                  .filter((p) => p.role_code === selectedRbacRole)
+                  .map((p) => (
+                    <tr key={p.id}>
+                      <td className="py-2 font-mono text-[11px] text-slate-500">{p.hub_code}</td>
+                      <td className="py-2 font-mono font-semibold">{p.module_id}</td>
+                      {(['can_read', 'can_create', 'can_update', 'can_approve', 'can_admin'] as const).map((col) => (
+                        <td key={col} className="py-2 text-center">
+                          <input
+                            type="checkbox"
+                            checked={p[col] === 1}
+                            onChange={() => handleTogglePerm(p, col)}
+                            className="h-3.5 w-3.5 accent-blue-700 cursor-pointer"
+                            aria-label={`${p.role_code} ${p.module_id} ${col}`}
+                          />
+                        </td>
+                      ))}
+                      <td className="py-2 font-mono text-[11px]">{p.outlet_scope}</td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
+        </SectionCard>
+      )}
+
+      {subTab === 'backups' && (
+        <SectionCard
+          title="SQLite Database Backup & Integrity Verification"
+          subtitle={
+            dbIntegrity
+              ? `Live Integrity: ${dbIntegrity.integrityStatus} (${dbIntegrity.sqliteIntegrity}) · ${dbIntegrity.tableCount} tables · ${dbIntegrity.unbalancedPostedJournals} unbalanced posted JEs`
+              : 'Database health status'
+          }
+          headerRight={
+            <button
+              type="button"
+              disabled={lifecycleBusy}
+              onClick={handleCreateBackup}
+              className="min-h-[34px] px-3 py-1.5 text-xs font-medium bg-blue-700 text-white rounded hover:bg-blue-800 disabled:opacity-50"
+            >
+              Create Verified SQLite Snapshot
+            </button>
+          }
+        >
+          {backups.length === 0 ? (
+            <EmptyState
+              compact
+              title="No Backup Snapshots Created Yet"
+              description="Click 'Create Verified SQLite Snapshot' to write an atomic VACUUM INTO backup and verify restore integrity."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                    <th className="py-2 text-left">Snapshot Code</th>
+                    <th className="py-2 text-left">Path</th>
+                    <th className="py-2 text-right">Size</th>
+                    <th className="py-2 text-left">Integrity</th>
+                    <th className="py-2 text-left">Restore Verified</th>
+                    <th className="py-2 text-left">Created At</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono">
+                  {backups.map((b) => (
+                    <tr key={b.id}>
+                      <td className="py-2 font-semibold">{b.snapshot_code}</td>
+                      <td className="py-2 text-slate-500">{b.file_path}</td>
+                      <td className="py-2 text-right">{(b.size_bytes / 1024).toFixed(1)} KB</td>
+                      <td className="py-2">{b.integrity_status}</td>
+                      <td className="py-2">{b.verified_restore ? 'VERIFIED' : 'PENDING'}</td>
+                      <td className="py-2 text-slate-500">{b.created_at}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </SectionCard>
       )}
 

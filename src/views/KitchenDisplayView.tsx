@@ -47,6 +47,7 @@ export function KitchenDisplayView({
   darkMode,
   onChanged,
   onNavigateAdminOrSynthetic,
+  initialTab,
 }: {
   outlets: Outlet[];
   outletId: number | null;
@@ -54,8 +55,13 @@ export function KitchenDisplayView({
   darkMode: boolean;
   onChanged: () => void;
   onNavigateAdminOrSynthetic?: () => void;
+  initialTab?: KdsSubTab;
 }) {
-  const [subTab, setSubTab] = useState<KdsSubTab>('board');
+  const [subTab, setSubTab] = useState<KdsSubTab>(initialTab ?? 'board');
+
+  useEffect(() => {
+    if (initialTab) setSubTab(initialTab);
+  }, [initialTab]);
   const [localOutletId, setLocalOutletId] = useState<number | null>(outletId ?? outlets[0]?.id ?? null);
   const [stationFilter, setStationFilter] = useState<string>('ALL');
 

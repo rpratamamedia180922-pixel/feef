@@ -42,13 +42,19 @@ export function AdvancedPosView({
   darkMode,
   onChanged,
   onNavigateAdminOrSynthetic,
+  initialTab,
 }: {
   activeRole: UserRole;
   darkMode: boolean;
   onChanged: () => void;
   onNavigateAdminOrSynthetic?: () => void;
+  initialTab?: PosSubTab;
 }) {
-  const [subTab, setSubTab] = useState<PosSubTab>('terminal');
+  const [subTab, setSubTab] = useState<PosSubTab>(initialTab ?? 'terminal');
+
+  useEffect(() => {
+    if (initialTab) setSubTab(initialTab);
+  }, [initialTab]);
   const [selectedOutletId, setSelectedOutletId] = useState<number>(1);
   const [catalog, setCatalog] = useState<PosCatalogResponse | null>(null);
   const [orders, setOrders] = useState<SalesOrderSummary[]>([]);

@@ -72,6 +72,7 @@ interface FinanceControlTowerViewProps {
   scenario: ScenarioType;
   darkMode: boolean;
   onChanged: () => Promise<void>;
+  initialTab?: FinancePageId;
 }
 
 export function FinanceControlTowerView({
@@ -81,8 +82,13 @@ export function FinanceControlTowerView({
   scenario,
   darkMode,
   onChanged,
+  initialTab,
 }: FinanceControlTowerViewProps) {
-  const [activePage, setActivePage] = useState<FinancePageId>('overview');
+  const [activePage, setActivePage] = useState<FinancePageId>(initialTab ?? 'overview');
+
+  useEffect(() => {
+    if (initialTab) setActivePage(initialTab);
+  }, [initialTab]);
   const [granularity, setGranularity] = useState<FinanceStatementGranularity>('MONTHLY');
   const [periodYm, setPeriodYm] = useState<string>('2026-12');
   const [customStart, setCustomStart] = useState<string>('2026-01-01');

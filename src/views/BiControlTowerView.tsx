@@ -37,6 +37,7 @@ interface BiControlTowerViewProps {
   activeRole: UserRole;
   darkMode: boolean;
   onChanged?: () => void;
+  initialTab?: string;
 }
 
 const BI_TABS = [
@@ -62,8 +63,13 @@ export function BiControlTowerView({
   activeRole,
   darkMode,
   onChanged,
+  initialTab,
 }: BiControlTowerViewProps) {
-  const [activeTab, setActiveTab] = useState<string>('executive');
+  const [activeTab, setActiveTab] = useState<string>(initialTab ?? 'executive');
+
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
   const [scope, setScope] = useState<BiDataScope>('ACTUAL_ONLY');
   const [localOutletId, setLocalOutletId] = useState<number | null>(globalOutletId);
   const [overview, setOverview] = useState<BiOverviewResponse | null>(null);

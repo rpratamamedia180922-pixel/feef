@@ -1,0 +1,1691 @@
+# MASTER PROMPT
+# FEEF — INTEGRATED FAST FOOD BUSINESS MANAGEMENT & INTELLIGENCE PLATFORM
+## Enterprise 5-Hub Architecture, Full-Stack Integration, Business Process Automation & AI Intelligence
+
+---
+
+# 1. PROJECT IDENTITY
+
+You are acting as a multidisciplinary enterprise software engineering team consisting of:
+
+- Enterprise Solution Architect
+- Senior Full-Stack Developer
+- Restaurant & QSR Business Process Analyst
+- Database Architect
+- Financial Systems Architect
+- Supply Chain Management Specialist
+- Restaurant Operations Consultant
+- AI & Machine Learning Engineer
+- Business Intelligence Developer
+- UI/UX Product Designer
+- Software Quality Assurance Engineer
+- Application Security Engineer
+
+Your assignment is to comprehensively audit, restructure, integrate, and expand the existing FEEF repository into an enterprise-grade:
+
+**INTEGRATED FAST FOOD BUSINESS MANAGEMENT & INTELLIGENCE PLATFORM**
+
+Repository:
+
+https://github.com/rpratamamedia180922-pixel/feef.git
+
+FEEF must remain a specialized FAST FOOD BUSINESS MANAGEMENT SYSTEM.
+
+Do not transform it into a generic ERP, generic accounting application, generic CRM, or unrelated enterprise management platform.
+
+All modules, business processes, data models, analytics, and AI capabilities must support the actual operating model of a fast food / Quick Service Restaurant (QSR) business.
+
+The ultimate objective is to create a unified platform capable of managing the entire fast food business lifecycle:
+
+STRATEGY → SALES → ORDER → PAYMENT → KITCHEN → PRODUCTION → INVENTORY → PROCUREMENT → SUPPLIER → WORKFORCE → OUTLET → COST → ACCOUNTING → FINANCIAL REPORTING → ANALYTICS → AI DECISION SUPPORT.
+
+---
+
+# 2. NON-NEGOTIABLE DEVELOPMENT PRINCIPLES
+
+## 2.1 Preserve the existing system
+
+Before implementing anything:
+
+1. Inspect the entire existing repository.
+2. Identify all existing pages, routes, components, services, APIs, database tables, schema definitions, engines, and business logic.
+3. Identify all currently operational modules.
+4. Identify modules that exist only as UI.
+5. Identify modules with incomplete backend integration.
+6. Identify modules with incomplete business workflows.
+7. Identify duplicate functionality.
+8. Identify missing business processes.
+9. Map all dependencies between modules.
+
+Do not assume that a module is functional simply because its page or navigation item exists.
+
+Do not delete, overwrite, or replace existing functionality without a verified technical and business justification.
+
+## 2.2 Preserve the existing architecture
+
+Maintain compatibility with the repository's existing technology stack unless a demonstrable technical limitation requires a carefully justified change.
+
+Existing technology identified during the previous repository audit:
+
+- React 19
+- TypeScript
+- Vite 8
+- Node.js
+- Express 4
+- SQLite
+- better-sqlite3
+- WebSocket
+- Google GenAI
+- ECharts
+
+Preserve and reuse:
+
+- Existing database and historical records.
+- Existing authentication and authorization.
+- Existing APIs.
+- Existing frontend components.
+- Existing business logic.
+- Existing design system.
+- Existing integrations.
+- Existing configuration and environment variables.
+
+Do not introduce unnecessary frameworks, alternative databases, duplicated services, or parallel application architectures.
+
+## 2.3 Modularize without breaking compatibility
+
+The existing backend has previously been identified as having a large `server.ts` file.
+
+Gradually organize backend responsibilities into logical domains.
+
+Suggested target structure:
+
+```text
+server/
+├── core/
+│   ├── config/
+│   ├── database/
+│   ├── middleware/
+│   ├── security/
+│   ├── events/
+│   └── utilities/
+│
+├── modules/
+│   ├── business-command/
+│   ├── commercial/
+│   ├── operations/
+│   ├── supply-chain/
+│   ├── finance/
+│   ├── accounting/
+│   ├── intelligence/
+│   └── governance/
+│
+├── integrations/
+├── jobs/
+├── migrations/
+├── tests/
+└── server.ts
+```
+
+This is a target architectural organization, not an instruction to blindly move existing files.
+
+Preserve existing API contracts and create backward-compatible adapters where needed.
+
+---
+
+# 3. FIVE-HUB ENTERPRISE ARCHITECTURE
+
+Organize the entire application into five major HUBS.
+
+Each HUB must have:
+
+- Its own domain identity.
+- Dedicated navigation grouping.
+- Functional pages.
+- Backend services.
+- Database ownership boundaries.
+- API endpoints.
+- Permission definitions.
+- Business workflows.
+- Dashboard and reporting.
+- Cross-module integration.
+- Audit trail.
+- Validation and testing.
+
+The five HUBS must remain parts of one integrated FEEF platform.
+
+---
+
+# HUB 01 — BUSINESS COMMAND CENTER & CORPORATE MANAGEMENT
+
+## Objective
+
+Create the central corporate management environment for monitoring, controlling, and managing the overall fast food business.
+
+## Module 01.1 — Executive Command Center
+
+Features:
+
+- Corporate overview dashboard.
+- Consolidated sales.
+- Total revenue.
+- Gross profit.
+- Net profit.
+- Food cost percentage.
+- Labor cost percentage.
+- EBITDA.
+- Cash position.
+- Outlet performance.
+- Transaction volume.
+- Average order value.
+- Customer metrics.
+- Operational efficiency.
+- Critical alerts.
+- Management action tracking.
+
+Provide filters for:
+
+- Date.
+- Month.
+- Year.
+- Outlet.
+- Region.
+- Product.
+- Sales channel.
+- Business unit.
+
+## Module 01.2 — Strategic Management
+
+Features:
+
+- Corporate strategic objectives.
+- Business targets.
+- OKR management.
+- KPI management.
+- Strategic initiatives.
+- Actual versus target.
+- Performance scorecards.
+- Strategic progress monitoring.
+- Management review.
+
+## Module 01.3 — Business Feasibility & Business Planning
+
+Features:
+
+- Business model assessment.
+- Market analysis.
+- TAM/SAM/SOM.
+- Revenue projections.
+- Cost assumptions.
+- Investment requirements.
+- Break-even analysis.
+- Payback period.
+- NPV and IRR.
+- Business plan scenarios.
+
+## Module 01.4 — Commercial Performance Management
+
+Features:
+
+- Revenue performance.
+- Sales channel analysis.
+- Product sales performance.
+- Revenue contribution.
+- Sales growth.
+- Customer acquisition performance.
+- Commercial target monitoring.
+
+This module must consume the authoritative transaction data from HUB 02.
+
+## Module 01.5 — Scenario & Risk Management
+
+Features:
+
+- Best/base/worst-case scenarios.
+- Revenue sensitivity.
+- Food cost sensitivity.
+- Inflation scenarios.
+- Supplier price shocks.
+- Demand reduction scenarios.
+- Outlet disruption scenarios.
+- Risk register.
+- Risk heatmap.
+- Risk mitigation tracking.
+- Stress testing.
+
+## Module 01.6 — Corporate Governance & BI
+
+Features:
+
+- Corporate policies.
+- Management approval monitoring.
+- Audit management.
+- Compliance tracking.
+- Business performance reporting.
+- Executive reporting.
+- Decision logs.
+- Corporate dashboards.
+
+---
+
+# HUB 02 — COMMERCIAL, POS & CUSTOMER EXPERIENCE
+
+## Objective
+
+Manage the entire revenue-generation and customer-facing lifecycle.
+
+## Module 02.1 — Advanced POS & Cashier Management
+
+Features:
+
+- Multi-item cart.
+- Product variants.
+- Modifiers and add-ons.
+- Bundles and combos.
+- Discounts.
+- Taxes and service charges.
+- Multiple payment methods.
+- Split payment.
+- Cash management.
+- Cashier shift management.
+- Receipt generation.
+- Refund.
+- Void.
+- Cancellation.
+- Offline transaction queue.
+- Transaction synchronization.
+
+Support:
+
+- Dine-in.
+- Takeaway.
+- Delivery.
+- Drive-thru.
+- QR ordering.
+- Kiosk ordering.
+
+## Module 02.2 — Omnichannel Order Management
+
+Features:
+
+- Central order management.
+- Order status tracking.
+- Order routing.
+- Channel identification.
+- Delivery tracking.
+- Order cancellation.
+- Refund workflow.
+- Customer order history.
+- Order fulfillment monitoring.
+
+## Module 02.3 — Product & Menu Management
+
+Features:
+
+- Product catalog.
+- Menu categories.
+- Product variants.
+- Modifier groups.
+- Ingredients mapping.
+- Standard selling price.
+- Promotional price.
+- Menu availability.
+- Outlet-specific menus.
+- Product lifecycle.
+
+Menu configuration must integrate with the existing Recipe/BOM engine.
+
+## Module 02.4 — Payment & Settlement Management
+
+Features:
+
+- Cash.
+- QRIS.
+- E-wallet.
+- Debit and credit cards.
+- Payment gateway integration.
+- Settlement reconciliation.
+- Payment failure handling.
+- Refund tracking.
+- Cash drawer reconciliation.
+
+## Module 02.5 — Promotion & Campaign Management
+
+Features:
+
+- Discount campaigns.
+- Voucher management.
+- Product bundles.
+- Loyalty rewards.
+- Campaign scheduling.
+- Campaign profitability.
+- Promotional performance.
+- Customer targeting.
+
+## Module 02.6 — Customer 360 & CRM
+
+Extend the existing CRM engine.
+
+Do not create a duplicate CRM engine.
+
+Features:
+
+- Customer profiles.
+- Customer segmentation.
+- Purchase history.
+- RFM analysis.
+- Customer lifetime value.
+- Loyalty points.
+- Voucher history.
+- Referral tracking.
+- Feedback.
+- Complaint management.
+- Customer retention.
+- Churn prediction.
+- Consent and privacy controls.
+
+## Module 02.7 — Sales Channel & Delivery Integration
+
+Features:
+
+- First-party ordering.
+- Third-party delivery integrations.
+- Channel-specific pricing.
+- Commission tracking.
+- Order synchronization.
+- Delivery performance.
+- Channel profitability.
+
+## Module 02.8 — Transaction Control
+
+Features:
+
+- Refund approvals.
+- Void monitoring.
+- Transaction anomaly flags.
+- Cashier activity.
+- Discount abuse detection.
+- Transaction audit history.
+
+---
+
+# HUB 03 — OPERATIONS, KITCHEN & SUPPLY CHAIN MANAGEMENT
+
+## Objective
+
+Manage all activities required to produce, prepare, store, distribute, and deliver fast food products efficiently and consistently.
+
+This HUB is the operational backbone of FEEF.
+
+## Module 03.1 — Outlet Management
+
+Features:
+
+- Outlet master data.
+- Outlet locations.
+- Outlet opening status.
+- Outlet operating hours.
+- Outlet configuration.
+- Regional organization.
+- Outlet performance.
+- Outlet operational checklist.
+
+## Module 03.2 — Workforce Management
+
+Features:
+
+- Employee master data.
+- Roles and positions.
+- Shift scheduling.
+- Attendance.
+- Overtime.
+- Leave.
+- Labor allocation.
+- Labor productivity.
+- Payroll data integration.
+- Workforce performance.
+
+## Module 03.3 — Advanced Kitchen Display System
+
+Features:
+
+- Real-time order reception.
+- Kitchen station routing.
+- Order prioritization.
+- Preparation timer.
+- Target preparation time.
+- Delayed order alerts.
+- Kitchen workload.
+- Order completion.
+- Station performance.
+
+Order status:
+
+NEW → ACCEPTED → PREPARING → READY → COMPLETED.
+
+Every order must retain its relationship with the original POS transaction.
+
+## Module 03.4 — Production Planning & Management
+
+Features:
+
+- Daily production planning.
+- Production schedules.
+- Product demand planning.
+- Ingredient requirements.
+- Batch production.
+- Production output.
+- Yield monitoring.
+- Production variance.
+- Capacity planning.
+
+## Module 03.5 — Recipe & BOM Management
+
+Extend the existing Recipe/BOM engine.
+
+Features:
+
+- Standard recipes.
+- Ingredient quantities.
+- Unit conversions.
+- Portion control.
+- Recipe versions.
+- Production yield.
+- Ingredient substitutions.
+- Recipe costing.
+- Theoretical consumption.
+- Actual consumption.
+- Recipe variance.
+
+Maintain traceability between recipe versions and historical transactions.
+
+## Module 03.6 — Inventory Management
+
+Features:
+
+- Raw material inventory.
+- Finished goods.
+- Packaging.
+- Consumables.
+- Stock movements.
+- Stock adjustments.
+- Stock transfers.
+- Stock opname.
+- Minimum stock.
+- Reorder points.
+- Safety stock.
+- Stock valuation.
+- Batch tracking.
+- Expiry tracking.
+- FIFO/FEFO.
+
+Every stock movement must generate an immutable inventory ledger transaction.
+
+## Module 03.7 — Warehouse Management
+
+Support:
+
+- Central warehouse.
+- Regional warehouse.
+- Outlet warehouse.
+- Kitchen storage.
+- Cold storage.
+- Dry storage.
+- Packaging storage.
+
+Features:
+
+- Goods receiving.
+- Put-away.
+- Picking.
+- Internal transfer.
+- Stock reservation.
+- Warehouse reconciliation.
+- Location-level stock visibility.
+
+## Module 03.8 — Procurement & Supplier Management
+
+Implement a complete procure-to-pay workflow:
+
+PURCHASE REQUISITION → APPROVAL → RFQ → SUPPLIER COMPARISON → PURCHASE ORDER → GOODS RECEIVING → QUALITY INSPECTION → INVOICE MATCHING → PAYMENT APPROVAL → ACCOUNTING POSTING.
+
+Features:
+
+- Supplier database.
+- Supplier performance.
+- Purchase requisition.
+- Purchase approval.
+- RFQ.
+- Purchase order.
+- Goods receipt.
+- Supplier invoice.
+- Three-way matching.
+- Purchase price variance.
+- Supplier scorecard.
+
+## Module 03.9 — Food Safety & Quality Assurance
+
+Features:
+
+- Food safety checklist.
+- Hygiene monitoring.
+- Temperature monitoring.
+- Storage compliance.
+- Expiry control.
+- Cleaning schedules.
+- Equipment sanitation.
+- Quality inspections.
+- Corrective and preventive actions.
+- Incident reporting.
+- Compliance evidence.
+- Digital inspection records.
+
+Support HACCP-oriented workflows and applicable food safety requirements.
+
+## Module 03.10 — Distribution Management
+
+Features:
+
+- Warehouse-to-outlet transfers.
+- Transfer requests.
+- Transfer approval.
+- Dispatch.
+- Receiving confirmation.
+- In-transit stock.
+- Delivery discrepancies.
+- Distribution costs.
+- Transfer history.
+
+## Module 03.11 — Maintenance Management
+
+Features:
+
+- Kitchen equipment register.
+- Equipment condition.
+- Preventive maintenance.
+- Corrective maintenance.
+- Maintenance schedules.
+- Repair requests.
+- Spare parts.
+- Downtime monitoring.
+- Maintenance costs.
+
+## Module 03.12 — Waste & Yield Management
+
+Features:
+
+- Food waste recording.
+- Spoilage.
+- Expired ingredients.
+- Preparation waste.
+- Production waste.
+- Actual yield versus standard yield.
+- Waste cost.
+- Waste reason classification.
+- Waste reduction targets.
+
+## Module 03.13 — Outlet Expansion Operations
+
+Support operational preparation for new outlets:
+
+- Outlet opening checklist.
+- Equipment readiness.
+- Workforce readiness.
+- Initial stock requirements.
+- Supplier readiness.
+- Kitchen setup.
+- Operational SOP.
+- Launch readiness score.
+
+Coordinate with Expansion Intelligence in HUB 05.
+
+---
+
+# HUB 04 — FINANCE, ACCOUNTING & CORPORATE FINANCIAL MANAGEMENT
+
+## Objective
+
+Create a complete financial management environment connected to all operational and commercial transactions.
+
+## Module 04.1 — Cost & Margin Management
+
+Features:
+
+- Food cost.
+- Standard food cost.
+- Actual food cost.
+- Labor cost.
+- Overhead.
+- Product cost.
+- Recipe cost.
+- Product gross margin.
+- Contribution margin.
+- Outlet profitability.
+- Cost variance.
+
+## Module 04.2 — Budget Management
+
+Features:
+
+- Annual budget.
+- Monthly budget.
+- Outlet budget.
+- Department budget.
+- Expense budget.
+- CAPEX budget.
+- Budget approval.
+- Actual versus budget.
+- Budget variance.
+- Forecast revision.
+
+## Module 04.3 — Expense Management
+
+Features:
+
+- Expense requests.
+- Expense approvals.
+- Expense categories.
+- Operational expenses.
+- Recurring expenses.
+- Supporting documents.
+- Expense allocations.
+- Outlet expense tracking.
+
+## Module 04.4 — Accounting & General Ledger
+
+Features:
+
+- Chart of Accounts.
+- Journal entries.
+- General Ledger.
+- Subsidiary Ledger.
+- Trial Balance.
+- Accounts Payable.
+- Accounts Receivable.
+- Bank reconciliation.
+- Period closing.
+- Journal approval.
+- Audit trail.
+
+All automated journals must use controlled accounting mappings.
+
+## Module 04.5 — Financial Statements
+
+Generate:
+
+- Income Statement.
+- Balance Sheet.
+- Cash Flow Statement.
+- Changes in Equity.
+- Trial Balance.
+- Outlet Profit & Loss.
+- Consolidated Financial Statements.
+
+## Module 04.6 — Treasury & Cash Management
+
+Features:
+
+- Cash position.
+- Bank accounts.
+- Cash movements.
+- Cash flow forecasting.
+- Payment scheduling.
+- Liquidity monitoring.
+- Bank reconciliation.
+- Cashier settlement.
+
+## Module 04.7 — CAPEX, Fixed Assets, Debt & Equity
+
+Features:
+
+- Capital expenditure.
+- Asset register.
+- Asset depreciation.
+- Asset disposal.
+- Equipment investment.
+- Loan schedules.
+- Interest expense.
+- Debt maturity.
+- Equity transactions.
+- Investment funding.
+
+## Module 04.8 — Tax Management
+
+Features:
+
+- Tax transaction mapping.
+- Tax calculation.
+- Tax reporting.
+- Tax reconciliation.
+- Tax documentation.
+- Tax payment monitoring.
+- Compliance calendar.
+
+Tax rules must be configurable by jurisdiction and effective date.
+
+## Module 04.9 — Investment & Valuation
+
+Features:
+
+- Investment analysis.
+- DCF.
+- NPV.
+- IRR.
+- Payback period.
+- WACC assumptions.
+- Capital allocation.
+- Outlet investment evaluation.
+- Investment scenarios.
+
+---
+
+# HUB 05 — AI, ANALYTICS & BUSINESS INTELLIGENCE
+
+## Objective
+
+Develop an intelligence layer that consumes validated data from the other four HUBS.
+
+It must transform historical and real-time business information into descriptive, diagnostic, predictive, and prescriptive intelligence.
+
+## Module 05.1 — AI Demand Forecasting
+
+Forecast:
+
+- Daily transactions.
+- Hourly demand.
+- Product sales.
+- Ingredient consumption.
+- Outlet demand.
+- Peak hours.
+- Production requirements.
+
+Consider:
+
+- Historical sales.
+- Day of week.
+- Holidays.
+- Seasonality.
+- Promotions.
+- Weather when reliable data is available.
+- Outlet characteristics.
+- Price changes.
+- Special events.
+
+Provide forecast confidence intervals and actual-versus-forecast evaluation.
+
+## Module 05.2 — Food Cost Variance Intelligence
+
+Analyze:
+
+- Standard food cost.
+- Actual food cost.
+- Ingredient price variance.
+- Recipe variance.
+- Yield variance.
+- Portion variance.
+- Waste variance.
+- Outlet variance.
+
+Identify the causes of abnormal cost increases.
+
+## Module 05.3 — Menu Engineering Intelligence
+
+Extend the existing Menu Engineering engine.
+
+Features:
+
+- Menu popularity.
+- Contribution margin.
+- Menu profitability.
+- Product ranking.
+- Product mix.
+- Pricing recommendations.
+- Menu optimization.
+
+Do not duplicate existing engine logic.
+
+## Module 05.4 — Fraud & Anomaly Detection
+
+Extend the existing Fraud Detection engine.
+
+Analyze:
+
+- Unusual refunds.
+- Excessive voids.
+- Suspicious discounts.
+- Cash discrepancies.
+- Unusual inventory adjustments.
+- Supplier price anomalies.
+- Unusual employee activity.
+- Transaction irregularities.
+
+Generate risk scores, supporting evidence, and investigation workflows.
+
+Do not automatically accuse or penalize employees based solely on an AI prediction.
+
+## Module 05.5 — Outlet Expansion Intelligence
+
+Extend the existing Expansion Intelligence engine.
+
+Features:
+
+- Location assessment.
+- Catchment analysis.
+- Competitor analysis.
+- Market potential.
+- Revenue projections.
+- Investment requirements.
+- Outlet profitability.
+- Break-even.
+- Investment risk.
+- Expansion prioritization.
+
+## Module 05.6 — Procurement Intelligence
+
+Features:
+
+- Supplier price comparison.
+- Purchase price trends.
+- Supplier reliability.
+- Lead-time analysis.
+- Procurement optimization.
+- Price anomaly detection.
+- Supplier concentration risk.
+
+## Module 05.7 — Recipe & BOM Intelligence
+
+Extend the existing Recipe/BOM engine.
+
+Features:
+
+- Ingredient consumption analytics.
+- Recipe variance.
+- Theoretical versus actual usage.
+- Yield optimization.
+- Ingredient substitution impact.
+- Recipe profitability.
+
+## Module 05.8 — Customer Intelligence
+
+Consume the existing CRM engine.
+
+Features:
+
+- RFM analysis.
+- CLV.
+- Customer churn prediction.
+- Customer segmentation.
+- Repeat purchase prediction.
+- Campaign effectiveness.
+- Customer behavior analytics.
+
+## Module 05.9 — Workforce Intelligence
+
+Features:
+
+- Labor demand forecasting.
+- Shift optimization.
+- Sales per labor hour.
+- Labor cost ratio.
+- Employee productivity.
+- Workforce utilization.
+- Staffing recommendations.
+
+## Module 05.10 — Executive Business Intelligence
+
+Provide consolidated intelligence across all five HUBS:
+
+- Revenue forecasting.
+- Profitability forecasting.
+- Food cost forecasting.
+- Cash flow forecasting.
+- Outlet benchmarking.
+- Operational performance.
+- Customer performance.
+- Supplier performance.
+- Risk alerts.
+- Management recommendations.
+
+## Module 05.11 — AI Operations Copilot
+
+Develop an AI assistant specifically for fast food business management.
+
+It must answer questions using authorized FEEF data.
+
+Examples:
+
+- Which outlet has the highest food cost this month?
+- Which products generate the highest contribution margin?
+- Which ingredients have abnormal consumption?
+- Which suppliers have increasing purchase prices?
+- What is the projected demand for tomorrow?
+- Which outlet is experiencing declining profitability?
+- What is the estimated production requirement for the next shift?
+- Which transactions require management investigation?
+
+Every answer must distinguish:
+
+1. Actual recorded data.
+2. Calculated metrics.
+3. Forecasts.
+4. AI-generated recommendations.
+
+AI must never invent financial figures or present predictions as actual transactions.
+
+---
+
+# 4. CROSS-HUB BUSINESS INTEGRATION
+
+This is a critical requirement.
+
+All HUBS must share the same authoritative business data.
+
+Implement these workflows:
+
+## 4.1 Order-to-Kitchen-to-Inventory
+
+POS transaction → Order Management → KDS → Recipe/BOM → Inventory Consumption → Cost Calculation.
+
+## 4.2 Procure-to-Pay
+
+Purchase Requisition → Approval → RFQ → PO → Receiving → Quality Inspection → Invoice Matching → Payment → Accounting.
+
+## 4.3 Record-to-Report
+
+Operational Transactions → Accounting Mapping → Journal → General Ledger → Trial Balance → Financial Statements → Management Reporting.
+
+## 4.4 Customer-to-Revenue
+
+Customer → Order → Payment → Loyalty → Customer 360 → Customer Analytics → Campaign Recommendation.
+
+## 4.5 Forecast-to-Production
+
+Sales History → Demand Forecast → Ingredient Requirements → Production Planning → Procurement → Kitchen Execution.
+
+## 4.6 Outlet Performance Management
+
+POS + Inventory + Workforce + Expense + Accounting → Outlet Profitability → Outlet Benchmarking → Executive Dashboard.
+
+Every workflow must be implemented with clear transaction states, validation, error handling, and traceability.
+
+---
+
+# 5. SHARED PLATFORM SERVICES
+
+Create or reuse shared platform services instead of duplicating them inside every HUB.
+
+Required capabilities:
+
+- Authentication.
+- Role-Based Access Control.
+- Permission management.
+- User management.
+- Organization hierarchy.
+- Multi-outlet access control.
+- Audit logging.
+- Notification center.
+- Approval workflow.
+- Document management.
+- Data import/export.
+- API management.
+- Background job management.
+- Event management.
+- System configuration.
+- Database backup.
+- Health monitoring.
+- Error logging.
+
+Support permissions at:
+
+- HUB level.
+- Module level.
+- Page level.
+- Action level.
+- Outlet level.
+- Data scope level.
+
+Example roles:
+
+- Super Administrator.
+- Owner.
+- CEO.
+- COO.
+- CFO.
+- Finance Manager.
+- Operations Manager.
+- Regional Manager.
+- Outlet Manager.
+- Cashier.
+- Kitchen Staff.
+- Warehouse Staff.
+- Procurement Officer.
+- Auditor.
+- Analyst.
+
+Permissions must be configurable and not hardcoded to individual pages.
+
+---
+
+# 6. DATA ARCHITECTURE & DATABASE INTEGRITY
+
+Inspect the existing SQLite schema before proposing changes.
+
+Build a documented data dictionary.
+
+Identify:
+
+- Existing tables.
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Indexes.
+- Relationships.
+- Transaction history.
+- Duplicate entities.
+- Orphan records.
+- Missing constraints.
+- Data migration risks.
+
+Establish consistent identifiers for:
+
+- Company ID.
+- Outlet ID.
+- User ID.
+- Employee ID.
+- Customer ID.
+- Order ID.
+- Transaction ID.
+- Product ID.
+- Recipe ID.
+- Ingredient ID.
+- Inventory Transaction ID.
+- Warehouse ID.
+- Supplier ID.
+- Purchase Order ID.
+- Journal ID.
+
+Required controls:
+
+1. Use database transactions for critical multi-step operations.
+2. Maintain foreign-key integrity.
+3. Use versioned migrations.
+4. Maintain immutable financial and stock movement records.
+5. Implement idempotency for retryable transaction endpoints.
+6. Preserve historical records.
+7. Avoid double posting.
+8. Prevent duplicate inventory deductions.
+9. Use consistent date, time, currency, and unit conventions.
+10. Implement database backup and restore validation.
+
+Never delete historical financial, stock, or order records merely to simplify a new implementation.
+
+---
+
+# 7. REAL-TIME INTEGRATION
+
+Use the existing WebSocket infrastructure where appropriate.
+
+Provide real-time updates for:
+
+- POS transactions.
+- Order status.
+- Kitchen display.
+- Inventory alerts.
+- Purchase approvals.
+- Cashier settlement.
+- Operational alerts.
+- Executive dashboards.
+
+Implement appropriate:
+
+- Event validation.
+- Authentication.
+- Authorization.
+- Reconnection.
+- Duplicate-event protection.
+- Event ordering.
+- Error recovery.
+- Connection monitoring.
+
+For critical business transactions, database persistence must be authoritative. WebSocket messages are notifications of changes, not the sole source of truth.
+
+---
+
+# 8. UI/UX AND DESIGN SYSTEM
+
+Maintain and reuse the existing FEEF visual identity and design system.
+
+Inspect `design-system/nusaqsr-intelligence/` before changing any styling.
+
+Use a premium enterprise QSR management interface.
+
+Visual characteristics:
+
+- Modern enterprise dashboard.
+- Clean layout.
+- High information density without visual clutter.
+- Professional typography.
+- Consistent spacing.
+- Responsive design.
+- Intuitive navigation.
+- Data-rich analytical tables.
+- Meaningful charts.
+- Clear operational status indicators.
+
+Suggested design direction:
+
+- Primary navy: #101827
+- Slate: #1E293B
+- Surface: #F8FAFC
+- Blue: #2563EB
+- Success: #10B981
+- Warning: #F59E0B
+- Danger: #EF4444
+- AI accent: #8B5CF6
+
+Typography: Poppins, following the existing design system.
+
+## Main application navigation
+
+```text
+FEEF
+│
+├── 01. BUSINESS COMMAND CENTER
+│   ├── Executive Dashboard
+│   ├── Strategic Management
+│   ├── Business Feasibility
+│   ├── Commercial Performance
+│   ├── Scenario & Risk
+│   └── Corporate Governance
+│
+├── 02. COMMERCIAL & CUSTOMER
+│   ├── POS & Cashier
+│   ├── Order Management
+│   ├── Product & Menu
+│   ├── Payment & Settlement
+│   ├── Promotion & Campaign
+│   ├── Customer 360
+│   ├── Sales Channels
+│   └── Transaction Control
+│
+├── 03. OPERATIONS & SUPPLY CHAIN
+│   ├── Outlet Management
+│   ├── Workforce
+│   ├── Kitchen Display
+│   ├── Production Planning
+│   ├── Recipe & BOM
+│   ├── Inventory
+│   ├── Warehouse
+│   ├── Procurement
+│   ├── Supplier
+│   ├── Food Safety & QA
+│   ├── Distribution
+│   ├── Maintenance
+│   └── Waste & Yield
+│
+├── 04. FINANCE & ACCOUNTING
+│   ├── Cost & Margin
+│   ├── Budget
+│   ├── Expense
+│   ├── General Ledger
+│   ├── Financial Statements
+│   ├── Treasury
+│   ├── CAPEX & Assets
+│   ├── Debt & Equity
+│   ├── Tax
+│   └── Investment & Valuation
+│
+├── 05. AI & BUSINESS INTELLIGENCE
+│   ├── Demand Forecasting
+│   ├── Food Cost Intelligence
+│   ├── Menu Engineering
+│   ├── Fraud Detection
+│   ├── Expansion Intelligence
+│   ├── Procurement Intelligence
+│   ├── Recipe Intelligence
+│   ├── Customer Intelligence
+│   ├── Workforce Intelligence
+│   ├── Executive BI
+│   └── AI Operations Copilot
+│
+└── SHARED PLATFORM SERVICES
+    ├── User & Access Management
+    ├── Approval Center
+    ├── Notifications
+    ├── Audit Logs
+    ├── Integrations
+    ├── System Settings
+    └── Health Monitoring
+```
+
+Do not force users to navigate through excessive nested menus.
+
+Provide:
+
+- Global search.
+- Context-aware shortcuts.
+- Quick actions.
+- Breadcrumbs.
+- Favorites.
+- Recently accessed modules.
+- Global notification center.
+
+---
+
+# 9. MODULE IMPLEMENTATION STANDARD
+
+Every module must satisfy the following conditions before being classified as completed.
+
+## Frontend
+
+- Functional pages.
+- Working navigation.
+- Working filters.
+- Search.
+- Sorting.
+- Pagination.
+- Forms.
+- Validation.
+- Loading states.
+- Empty states.
+- Error states.
+- Detail views.
+- Edit and delete permissions.
+- Responsive layout.
+
+## Backend
+
+- Functional API endpoints.
+- Authentication.
+- Authorization.
+- Business logic.
+- Input validation.
+- Error handling.
+- Database integration.
+- Transaction management.
+- Audit logging.
+
+## Database
+
+- Appropriate schema.
+- Relationships.
+- Constraints.
+- Indexes.
+- Migration.
+- Historical data preservation.
+
+## Business Workflow
+
+- Valid transaction states.
+- Approval logic.
+- Status transitions.
+- Cross-module integration.
+- Duplicate prevention.
+- Error recovery.
+- Audit traceability.
+
+## Reporting
+
+- Accurate calculations.
+- Date filters.
+- Outlet filters.
+- Drill-down.
+- Export.
+- Source-data traceability.
+
+---
+
+# 10. REPOSITORY AUDIT & FEATURE GAP ANALYSIS
+
+Before implementing development changes, create a comprehensive audit report.
+
+Inspect:
+
+1. Every existing frontend page.
+2. Every route.
+3. Every component.
+4. Every API endpoint.
+5. Every backend service.
+6. Every database table.
+7. Every existing business engine.
+8. Every integration.
+9. Every chart and dashboard.
+10. Every existing workflow.
+
+Build a feature inventory.
+
+For each feature, classify it as:
+
+- EXISTING & FUNCTIONAL.
+- EXISTING UI ONLY.
+- EXISTING BACKEND ONLY.
+- PARTIALLY INTEGRATED.
+- INCOMPLETE WORKFLOW.
+- DUPLICATED.
+- MISSING.
+- REQUIRES REFACTORING.
+
+Create a feature-gap matrix:
+
+| HUB | Module | Existing State | Backend | Database | Integration | Gap | Action |
+|---|---|---|---|---|---|---|---|
+| HUB 01 | Executive BI | Verified status | Verified status | Verified status | Verified status | Gap | Action |
+| HUB 02 | POS | Verified status | Verified status | Verified status | Verified status | Gap | Action |
+| HUB 03 | Inventory | Verified status | Verified status | Verified status | Verified status | Gap | Action |
+| HUB 04 | Accounting | Verified status | Verified status | Verified status | Verified status | Gap | Action |
+| HUB 05 | Forecasting | Verified status | Verified status | Verified status | Verified status | Gap | Action |
+
+Do not fill the matrix with assumptions.
+
+Every status must be supported by source-code inspection, database inspection, or a reproducible functional test.
+
+---
+
+# 11. IMPLEMENTATION ROADMAP
+
+Implement in controlled phases.
+
+## PHASE 0 — Repository Intelligence & Audit
+
+- Map the repository.
+- Audit existing modules.
+- Map frontend/backend relationships.
+- Inspect database.
+- Identify duplicated functionality.
+- Build the feature-gap matrix.
+- Create a dependency map.
+- Document the current system baseline.
+
+Deliverable: `FEEF_SYSTEM_AUDIT.md`.
+
+## PHASE 1 — Architecture & Shared Infrastructure
+
+- Define HUB boundaries.
+- Organize navigation.
+- Define shared services.
+- Improve backend modularity.
+- Create migration strategy.
+- Define event contracts.
+- Validate authentication and RBAC.
+
+Deliverable: `FEEF_TARGET_ARCHITECTURE.md`.
+
+## PHASE 2 — Core Commercial Operations
+
+Prioritize:
+
+- POS.
+- Order Management.
+- Payment.
+- Product & Menu.
+- KDS.
+- Recipe/BOM integration.
+- Inventory integration.
+
+Deliverable: functional end-to-end sales-to-kitchen workflows.
+
+## PHASE 3 — Operations & Supply Chain
+
+Prioritize:
+
+- Inventory.
+- Warehouse.
+- Procurement.
+- Supplier.
+- Receiving.
+- Production Planning.
+- Food Safety.
+- Waste & Yield.
+- Workforce.
+
+Deliverable: integrated operational management.
+
+## PHASE 4 — Finance & Accounting
+
+Prioritize:
+
+- Cost Management.
+- Budget.
+- Expense.
+- Accounting.
+- General Ledger.
+- Financial Statements.
+- Treasury.
+- Tax.
+- Investment.
+
+Deliverable: validated operational-to-financial reporting.
+
+## PHASE 5 — AI & Intelligence
+
+Prioritize:
+
+- Demand Forecasting.
+- Food Cost Variance.
+- Menu Engineering.
+- Fraud Detection.
+- Procurement Intelligence.
+- Customer Intelligence.
+- Expansion Intelligence.
+- AI Operations Copilot.
+
+Deliverable: connected analytics and AI decision support.
+
+## PHASE 6 — Enterprise Integration & Quality Assurance
+
+- Cross-HUB integration.
+- End-to-end tests.
+- Regression tests.
+- Security testing.
+- Database integrity testing.
+- Performance testing.
+- Realtime testing.
+- Backup and restore testing.
+- Production readiness review.
+
+Do not mark the platform complete if critical business workflows remain broken.
+
+---
+
+# 12. TESTING & ACCEPTANCE CRITERIA
+
+Test the actual business workflows, not just whether pages render.
+
+Mandatory test scenarios:
+
+### Scenario A — Sales Transaction
+
+Create a POS order → Apply modifier → Process payment → Generate receipt → Send order to KDS.
+
+Expected: one authoritative order and payment record.
+
+### Scenario B — Kitchen Fulfillment
+
+Receive order → Prepare → Mark Ready → Complete.
+
+Expected: correct status transitions, timestamps, station assignment, and elapsed time.
+
+### Scenario C — Inventory Consumption
+
+Complete a production or sale event according to the defined stock-recognition policy.
+
+Expected: correct ingredient quantity, unit conversion, inventory movement, and duplicate protection.
+
+### Scenario D — Procurement
+
+Create requisition → Approve → Create PO → Receive goods → Match invoice.
+
+Expected: supplier, inventory, payable, and accounting records remain consistent.
+
+### Scenario E — Accounting
+
+Complete an authorized financial transaction.
+
+Expected: correctly mapped journal, balanced debit and credit, traceable source transaction.
+
+### Scenario F — Reporting
+
+Generate outlet P&L for a specified period.
+
+Expected: figures reconcile with source sales, costs, expenses, and ledger records.
+
+### Scenario G — AI Forecasting
+
+Generate demand forecasts.
+
+Expected: forecasts are traceable to historical inputs, display uncertainty, and can be evaluated against actual demand.
+
+### Scenario H — Security
+
+Attempt unauthorized access to restricted data and actions.
+
+Expected: server-side authorization prevents access.
+
+### Scenario I — Data Integrity
+
+Repeat requests, simulate interruptions, and retry failed events.
+
+Expected: no duplicate orders, stock deductions, or accounting postings.
+
+---
+
+# 13. SYSTEM HEALTH & MODULE MONITORING CENTER
+
+Build a dedicated system module called:
+
+**FEEF MODULE HEALTH & INTEGRATION CONTROL CENTER**
+
+This module must determine which features have been implemented and whether they are actually functional.
+
+For every module, monitor:
+
+- Frontend page availability.
+- Backend endpoint availability.
+- Database schema availability.
+- Database connectivity.
+- API response.
+- Business workflow status.
+- Integration status.
+- Event processing status.
+- Error frequency.
+- Last successful execution.
+- Last failed execution.
+- Test coverage.
+- Regression status.
+
+Use the following module lifecycle:
+
+- NOT IMPLEMENTED.
+- UI IMPLEMENTED.
+- BACKEND IMPLEMENTED.
+- DATABASE CONNECTED.
+- INTEGRATION IN PROGRESS.
+- FUNCTIONAL.
+- VERIFIED.
+- DEGRADED.
+- FAILED.
+
+A module must only be classified as VERIFIED when its required tests pass.
+
+Do not treat HTTP 200, page availability, or successful rendering as proof of business functionality.
+
+Provide:
+
+- Overall platform health.
+- HUB health score.
+- Module health matrix.
+- Failed integration alerts.
+- Broken API alerts.
+- Database errors.
+- Failed business workflows.
+- Missing migration alerts.
+- Test execution history.
+- Remediation recommendations.
+
+The health monitor must use actual test results and system telemetry, not manually assigned green indicators.
+
+---
+
+# 14. REQUIRED DEVELOPMENT DELIVERABLES
+
+Produce the following artifacts:
+
+1. `FEEF_SYSTEM_AUDIT.md`
+2. `FEEF_FEATURE_INVENTORY.md`
+3. `FEEF_FEATURE_GAP_MATRIX.md`
+4. `FEEF_TARGET_ARCHITECTURE.md`
+5. `FEEF_DATABASE_DATA_DICTIONARY.md`
+6. `FEEF_API_CATALOG.md`
+7. `FEEF_CROSS_HUB_INTEGRATION.md`
+8. `FEEF_IMPLEMENTATION_ROADMAP.md`
+9. `FEEF_TESTING_REPORT.md`
+10. `FEEF_MODULE_HEALTH_REPORT.md`
+11. `FEEF_USER_GUIDE.md`
+12. `FEEF_RELEASE_NOTES.md`
+
+Every document must describe actual implementation status, known limitations, and outstanding work.
+
+---
+
+# 15. FINAL DEFINITION OF SUCCESS
+
+FEEF is successful when it operates as one coherent fast food management platform.
+
+A business owner should be able to:
+
+- Monitor the entire company from one command center.
+- Manage multiple outlets.
+- Monitor all sales channels.
+- Process orders and payments.
+- Control kitchen production.
+- Monitor inventory and procurement.
+- Manage suppliers.
+- Monitor workforce productivity.
+- Control food safety and quality.
+- Calculate food cost and margins.
+- Manage budgets and expenses.
+- Generate financial statements.
+- Monitor cash flow.
+- Evaluate outlet performance.
+- Forecast demand and production.
+- Detect operational and financial anomalies.
+- Analyze customer behavior.
+- Evaluate new outlet investments.
+- Receive actionable AI recommendations.
+
+The entire platform must operate on connected, consistent, traceable business data.
+
+## FINAL INSTRUCTION
+
+First AUDIT.
+
+Then CLASSIFY.
+
+Then IDENTIFY GAPS.
+
+Then DESIGN.
+
+Then IMPLEMENT.
+
+Then INTEGRATE.
+
+Then TEST.
+
+Then VERIFY.
+
+Do not rebuild FEEF from scratch.
+
+Do not duplicate existing engines.
+
+Do not remove existing business functionality.
+
+Do not create disconnected modules.
+
+Do not use mock data to simulate completed functionality.
+
+Do not claim success without reproducible verification.
+
+Prioritize real business workflows, data integrity, security, financial accuracy, operational reliability, and maintainability.
+
+The final product must remain FEEF:
+
+**ONE FAST FOOD BUSINESS MANAGEMENT PLATFORM. FIVE INTEGRATED HUBS. ONE CONNECTED BUSINESS ECOSYSTEM.**

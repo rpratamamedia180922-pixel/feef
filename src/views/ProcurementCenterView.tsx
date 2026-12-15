@@ -90,14 +90,20 @@ export function ProcurementCenterView({
   activeRole,
   darkMode = false,
   onChanged,
+  initialTab,
 }: {
   outlets: Outlet[];
   outletId: number | null;
   activeRole: UserRole;
   darkMode?: boolean;
   onChanged: () => void;
+  initialTab?: ProcurementPageId;
 }) {
-  const [activePage, setActivePage] = useState<ProcurementPageId>('overview');
+  const [activePage, setActivePage] = useState<ProcurementPageId>(initialTab ?? 'overview');
+
+  useEffect(() => {
+    if (initialTab) setActivePage(initialTab);
+  }, [initialTab]);
   const [data, setData] = useState<ProcurementOverviewResponse | null>(null);
   const [ingredients, setIngredients] = useState<LegacyIngredientLookup[]>([]);
   const [warehouses, setWarehouses] = useState<Array<{ id: number; code: string; name: string }>>([]);

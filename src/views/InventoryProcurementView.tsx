@@ -110,12 +110,18 @@ export function InventoryProcurementView({
   outlets,
   onChanged,
   darkMode = false,
+  initialTab,
 }: {
   outlets: Outlet[];
   onChanged: () => void;
   darkMode?: boolean;
+  initialTab?: TowerPageId;
 }) {
-  const [activePage, setActivePage] = useState<TowerPageId>('overview');
+  const [activePage, setActivePage] = useState<TowerPageId>(initialTab ?? 'overview');
+
+  useEffect(() => {
+    if (initialTab) setActivePage(initialTab);
+  }, [initialTab]);
   const [selectedWhId, setSelectedWhId] = useState<number | null>(null);
   const [overview, setOverview] = useState<WarehouseControlOverview | null>(null);
   const [legacyData, setLegacyData] = useState<LegacyInventoryPayload | null>(null);

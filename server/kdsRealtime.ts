@@ -35,8 +35,21 @@ const recentEvents: KdsRealtimeEvent[] = [];
 export function attachKdsWebSocketServer(httpServer: HttpServer): WebSocketServer {
   if (wssInstance) return wssInstance;
 
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws/kds' });
+  const wss = new WebSocketServer({ noServer: true });
   wssInstance = wss;
+
+  httpServer.on('upgrade', (request, socket, head) => {
+    try {
+      const url = new URL(request.url || '/', 'http://localhost');
+      if (url.pathname === '/ws/kds') {
+        wss.handleUpgrade(request, socket, head, (ws) => {
+          wss.emit('connection', ws, request);
+        });
+      }
+    } catch {
+      // Ignore malformed upgrade URL
+    }
+  });
 
   wss.on('connection', (ws, req) => {
     const clientId = `KDS-WS-${Date.now().toString(36)}-${Math.floor(Math.random() * 900 + 100)}`;

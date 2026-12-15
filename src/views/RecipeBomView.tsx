@@ -34,6 +34,7 @@ interface RecipeBomViewProps {
   activeRole: UserRole;
   darkMode: boolean;
   onChanged?: () => void;
+  initialTab?: RecipeTabId;
 }
 
 const RECIPE_BOM_TABS = [
@@ -59,8 +60,13 @@ export function RecipeBomView({
   activeRole,
   darkMode,
   onChanged,
+  initialTab,
 }: RecipeBomViewProps) {
-  const [activeTab, setActiveTab] = useState<RecipeTabId>('overview');
+  const [activeTab, setActiveTab] = useState<RecipeTabId>(initialTab ?? 'overview');
+
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
   const [localOutletId, setLocalOutletId] = useState<number | null>(globalOutletId);
   const [overview, setOverview] = useState<RecipeBomOverviewResponse | null>(null);
   const [health, setHealth] = useState<RecipeBomHealthResponse | null>(null);

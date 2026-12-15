@@ -32,6 +32,7 @@ interface FraudRiskViewProps {
   activeRole: UserRole;
   darkMode: boolean;
   onChanged?: () => void;
+  initialTab?: string;
 }
 
 const FRAUD_TABS = [
@@ -53,8 +54,13 @@ export function FraudRiskView({
   activeRole,
   darkMode,
   onChanged,
+  initialTab,
 }: FraudRiskViewProps) {
-  const [activeTab, setActiveTab] = useState<string>('overview');
+  const [activeTab, setActiveTab] = useState<string>(initialTab ?? 'overview');
+
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
   const [localOutletId, setLocalOutletId] = useState<number | null>(globalOutletId);
   const [scope, setScope] = useState<FraudDataScope>('ACTUAL_ONLY');
   const [overview, setOverview] = useState<FraudOverviewResponse | null>(null);

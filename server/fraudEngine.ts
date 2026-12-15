@@ -14,8 +14,8 @@ export type FraudCaseStatus =
   | 'ESCALATED'
   | 'FALSE_POSITIVE';
 
-export const FRAUD_INVESTIGATOR_ROLES = ['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER'] as const;
-export const FRAUD_ADMIN_ROLES = ['OWNER', 'MANAGEMENT', 'FINANCE'] as const;
+export const FRAUD_INVESTIGATOR_ROLES = ['SUPER_ADMIN', 'OWNER', 'CEO', 'COO', 'CFO', 'MANAGEMENT', 'FINANCE', 'AUDITOR', 'REGIONAL_MANAGER', 'OUTLET_MANAGER'] as const;
+export const FRAUD_ADMIN_ROLES = ['SUPER_ADMIN', 'OWNER', 'CEO', 'CFO', 'MANAGEMENT', 'FINANCE', 'AUDITOR'] as const;
 export const FRAUD_NON_ACCUSATION_NOTICE =
   'Risk Indicator Only — Risk scores and anomaly flags support human audit verification and are never proof of employee wrongdoing or grounds for automated punitive action.';
 

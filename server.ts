@@ -309,8 +309,41 @@ import {
   runRecipeBomAcceptanceSuite,
   type WorkflowStage,
 } from './server/recipeBomEngine.ts';
+import { initSchemaExtensions } from './server/core/database/schemaExtensions.ts';
+import { attachPlatformWebSocketServer, emitPlatformEvent } from './server/core/events/platformRealtime.ts';
+import { getActorFromRequest, isRoleAuthorizedByList, requirePermission } from './server/core/security/rbac.ts';
+import { createPlatformRouter } from './server/modules/platform/platformRouter.ts';
+import {
+  getMaintenanceOverview,
+  createEquipmentAsset,
+  createWorkOrder,
+  completeAndPostWorkOrder,
+  getMaintenanceModuleHealth,
+  runMaintenanceAcceptanceSuite,
+} from './server/modules/maintenance/maintenanceEngine.ts';
+import {
+  getExpenseOverview,
+  createExpenseRequest,
+  decideExpenseRequest,
+  createRecurringExpenseTemplate,
+  getExpenseModuleHealth,
+  runExpenseAcceptanceSuite,
+} from './server/modules/expenses/expenseEngine.ts';
+import {
+  getExpansionOpsOverview,
+  createExpansionOpeningTask,
+  updateExpansionOpeningTask,
+  getExpansionOpsHealth,
+  runExpansionOpsAcceptanceSuite,
+} from './server/modules/expansionOps/expansionOpsEngine.ts';
+import {
+  getModuleHealthDashboard,
+  runFullVerificationAndHealthCheck,
+  runCrossHubScenariosSuite,
+} from './server/modules/health/moduleHealthEngine.ts';
 
 initDatabase();
+initSchemaExtensions();
 
 const app = express();
 app.use(express.json({ limit: '15mb' }));
@@ -322,15 +355,14 @@ function logAudit(actorName: string, actorRole: string, action: string, entityTy
 }
 
 function getActor(req: express.Request) {
-  const actorName = (req.headers['x-actor-name'] as string) || 'Hendra Wijaya';
-  const actorRole = (req.headers['x-actor-role'] as string) || 'OWNER';
+  const { actorName, actorRole } = getActorFromRequest(req);
   return { actorName, actorRole };
 }
 
 function requireRole(allowed: string[]) {
   return (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const { actorName, actorRole } = getActor(req);
-    if (!allowed.includes(actorRole)) {
+    if (!isRoleAuthorizedByList(actorRole, allowed)) {
       recordFraudAccessEvent({
         event_type: 'UNAUTHORIZED_403',
         actor_name: actorName,
@@ -2031,13 +2063,28 @@ app.get('/api/v1/inventory', (_req, res) => {
        FROM recipes r JOIN products p ON r.product_id = p.id JOIN ingredients i ON r.ingredient_id = i.id ORDER BY p.id, i.id`
     )
     .all();
-  const movements = db
+  const legacyMovements = db
     .prepare(
       `SELECT sm.*, i.name as ingredient_name, i.unit, o.name as outlet_name
        FROM stock_movements sm JOIN ingredients i ON sm.ingredient_id = i.id JOIN outlets o ON sm.outlet_id = o.id
        ORDER BY sm.id DESC LIMIT 40`
     )
     .all();
+  const movements =
+    legacyMovements.length > 0
+      ? legacyMovements
+      : db
+          .prepare(
+            `SELECT il.id, COALESCE(w.outlet_id, 1) as outlet_id, il.ingredient_id, il.movement_type, il.qty_delta,
+                    il.unit_cost_idr, il.total_cost_idr as total_value_idr, il.reference_doc as reference_id,
+                    il.notes, il.created_at, i.name as ingredient_name, i.unit, COALESCE(o.name, w.name) as outlet_name
+             FROM inventory_ledger il
+             JOIN ingredients i ON il.ingredient_id = i.id
+             LEFT JOIN warehouses w ON il.warehouse_id = w.id
+             LEFT JOIN outlets o ON w.outlet_id = o.id
+             ORDER BY il.id DESC LIMIT 40`
+          )
+          .all();
   const suppliers = db.prepare('SELECT * FROM suppliers ORDER BY id ASC').all();
   const purchaseOrders = db
     .prepare(
@@ -6065,10 +6112,131 @@ app.get('/api/v1/recipe-bom/export', (req, res) => {
   }
 });
 
+// 27. Shared Platform Services, Maintenance (03.11), Expense Mgmt (04.3), Expansion Ops (03.13), Module Health Control Center (S.1)
+app.use('/api/v1/platform', createPlatformRouter());
+
+// 03.11 Maintenance Management
+app.get('/api/v1/maintenance/overview', requirePermission('maintenance', 'read'), (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  res.json(getMaintenanceOverview(outletId));
+});
+app.post('/api/v1/maintenance/equipment', requirePermission('maintenance', 'create'), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createEquipmentAsset(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to register equipment' });
+  }
+});
+app.post('/api/v1/maintenance/work-orders', requirePermission('maintenance', 'create'), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createWorkOrder(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create work order' });
+  }
+});
+app.post('/api/v1/maintenance/work-orders/:id/complete', requirePermission('maintenance', 'update'), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(completeAndPostWorkOrder(Number(req.params.id), req.body || {}, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to complete work order' });
+  }
+});
+app.get('/api/v1/maintenance/health', (_req, res) => res.json(getMaintenanceModuleHealth()));
+app.post('/api/v1/maintenance/run-acceptance-tests', (_req, res) => res.json(runMaintenanceAcceptanceSuite()));
+
+// 04.3 Expense Management
+app.get('/api/v1/expenses/overview', requirePermission('expenses', 'read'), (req, res) => {
+  const outletId = req.query.outletId ? Number(req.query.outletId) : null;
+  res.json(getExpenseOverview(outletId));
+});
+app.post('/api/v1/expenses/requests', requirePermission('expenses', 'create'), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createExpenseRequest(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create expense request' });
+  }
+});
+app.post('/api/v1/expenses/requests/:id/decide', requirePermission('expenses', 'approve'), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const { decision, note } = req.body as { decision: 'APPROVE' | 'REJECT'; note?: string };
+    res.json(decideExpenseRequest(Number(req.params.id), decision || 'APPROVE', note || '', actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to decide expense request' });
+  }
+});
+app.post('/api/v1/expenses/recurring', requirePermission('expenses', 'create'), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createRecurringExpenseTemplate(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create recurring expense' });
+  }
+});
+app.get('/api/v1/expenses/health', (_req, res) => res.json(getExpenseModuleHealth()));
+app.post('/api/v1/expenses/run-acceptance-tests', (_req, res) => res.json(runExpenseAcceptanceSuite()));
+
+// 03.13 Outlet Expansion Operations
+app.get('/api/v1/expansion-ops/overview', requirePermission('expansion_ops', 'read'), (req, res) => {
+  const siteId = req.query.siteId ? Number(req.query.siteId) : null;
+  res.json(getExpansionOpsOverview(siteId));
+});
+app.post('/api/v1/expansion-ops/tasks', requirePermission('expansion_ops', 'create'), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.status(201).json(createExpansionOpeningTask(req.body, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create opening task' });
+  }
+});
+app.patch('/api/v1/expansion-ops/tasks/:id', requirePermission('expansion_ops', 'update'), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    res.json(updateExpansionOpeningTask(Number(req.params.id), req.body || {}, actorName, actorRole));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update opening task' });
+  }
+});
+app.get('/api/v1/expansion-ops/health', (_req, res) => res.json(getExpansionOpsHealth()));
+app.post('/api/v1/expansion-ops/run-acceptance-tests', (_req, res) => res.json(runExpansionOpsAcceptanceSuite()));
+
+// S.1 FEEF Module Health & Integration Control Center
+app.get('/api/v1/module-health/overview', (_req, res) => {
+  res.json(getModuleHealthDashboard());
+});
+app.post('/api/v1/module-health/run-all', (req, res) => {
+  const { actorName } = getActor(req);
+  res.json(runFullVerificationAndHealthCheck(actorName));
+});
+app.post('/api/v1/module-health/run-scenarios', (req, res) => {
+  const { actorName, actorRole } = getActor(req);
+  const scenarios = runCrossHubScenariosSuite();
+  const passed = scenarios.filter((s) => s.pass).length;
+  emitPlatformEvent({
+    eventType: 'CROSS_HUB_SCENARIOS_EXECUTED',
+    sourceHub: 'SHARED',
+    sourceModule: 'module_health',
+    entityType: 'cross_hub_scenarios',
+    entityId: 'A-I',
+    actorName,
+    actorRole,
+    title: `Cross-Hub Scenarios Executed (${passed}/${scenarios.length})`,
+    message: `Scenarios A–I verified ${passed}/${scenarios.length} end-to-end flows cleanly.`,
+    severity: passed === scenarios.length ? 'INFO' : 'HIGH',
+    targetRole: 'ALL',
+  });
+  res.json({ passed, total: scenarios.length, scenarios });
+});
+
 async function startServer() {
   const PORT = 3000;
   const httpServer = http.createServer(app);
   attachKdsWebSocketServer(httpServer);
+  attachPlatformWebSocketServer(httpServer);
 
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
@@ -6087,7 +6255,7 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`NusaQSR Intelligence server running at http://0.0.0.0:${PORT} (KDS WebSocket at /ws/kds)`);
+    console.log(`NusaQSR Intelligence server running at http://0.0.0.0:${PORT} (KDS WS at /ws/kds · Platform WS at /ws/platform)`);
   });
 }
 

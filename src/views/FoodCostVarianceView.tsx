@@ -31,6 +31,7 @@ interface FoodCostVarianceViewProps {
   activeRole: UserRole;
   darkMode: boolean;
   onChanged?: () => void;
+  initialTab?: string;
 }
 
 const FOOD_COST_TABS = [
@@ -52,8 +53,13 @@ export function FoodCostVarianceView({
   activeRole,
   darkMode,
   onChanged,
+  initialTab,
 }: FoodCostVarianceViewProps) {
-  const [activeTab, setActiveTab] = useState<string>('overview');
+  const [activeTab, setActiveTab] = useState<string>(initialTab ?? 'overview');
+
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
   const [localOutletId, setLocalOutletId] = useState<number | null>(globalOutletId);
   const [scope, setScope] = useState<FoodCostScope>('ACTUAL_ONLY');
   const [overview, setOverview] = useState<FoodCostOverviewResponse | null>(null);

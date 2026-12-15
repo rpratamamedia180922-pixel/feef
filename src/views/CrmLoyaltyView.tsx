@@ -52,14 +52,20 @@ export function CrmLoyaltyView({
   darkMode = false,
   activeRole = 'OWNER',
   outletId = null,
+  initialTab,
 }: {
   outlets: Outlet[];
   onChanged: () => void;
   darkMode?: boolean;
   activeRole?: UserRole;
   outletId?: number | null;
+  initialTab?: CrmTabId;
 }) {
-  const [tab, setTab] = useState<CrmTabId>('overview');
+  const [tab, setTab] = useState<CrmTabId>(initialTab ?? 'overview');
+
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const [selectedOutletId, setSelectedOutletId] = useState<number | ''>(outletId ?? '');
   const [unmaskPii, setUnmaskPii] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<number>(1);

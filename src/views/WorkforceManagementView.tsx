@@ -51,14 +51,20 @@ export function WorkforceManagementView({
   darkMode = false,
   activeRole = 'OWNER',
   outletId = null,
+  initialTab,
 }: {
   outlets: Outlet[];
   onChanged: () => void;
   darkMode?: boolean;
   activeRole?: UserRole;
   outletId?: number | null;
+  initialTab?: HrTabId;
 }) {
-  const [tab, setTab] = useState<HrTabId>('overview');
+  const [tab, setTab] = useState<HrTabId>(initialTab ?? 'overview');
+
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const [selectedOutletId, setSelectedOutletId] = useState<number | ''>(outletId ?? '');
   const [periodYm, setPeriodYm] = useState<string>('2026-12');
   const [data, setData] = useState<HrWorkforceOverviewResponse | null>(null);
