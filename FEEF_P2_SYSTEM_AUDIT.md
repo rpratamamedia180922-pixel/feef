@@ -1,0 +1,19 @@
+# FEEF P2 System Audit — Existing Architecture & Reusable Assets
+
+## 1. Repository & Runtime Verification
+- **Application:** NusaQSR Intelligence (`FEEF — Integrated Fast Food Business Management & Intelligence Platform`)
+- **Frontend:** React `19.0.1`, TypeScript, Vite `8.3.0`, Tailwind CSS `v4`, ECharts `6.1.0`, Lucide Icons
+- **Backend:** Express `4.21.2`, SQLite (`better-sqlite3` `13.2.0`, `ibofip_qsr.db` with `237` tables, WAL mode + FK enabled), WebSocket (`ws`), `@google/genai` `^3.7.0`
+- **Existing Hubs:** `HUB_01` (Command), `HUB_P1` (Operational Excellence — 9 modules), `HUB_02` (Commercial & CX), `HUB_03` (Operations & Supply Chain), `HUB_04` (Finance & Accounting), `HUB_05` (AI & BI), `SHARED` (Platform Services).
+- **Existing Enterprise RBAC:** 26 active roles in `rbac_roles` + `rbac_permissions` enforced via `requirePermission(moduleId, action)` (`server/core/security/rbac.ts`).
+
+## 2. Reusable Engines Audited
+| Existing Engine | File | Reusable Functions & Capabilities | How P2 Extends (No Duplication) |
+| --- | --- | --- | --- |
+| CRM Engine | `server/crmEngine.ts` | `getCrmOverview`, `getCustomer360`, `recomputeRfmSegments`, `dispatchMarketingCampaign`, PII masking (`maskPhone`/`maskEmail`), UU PDP anonymization | P2 Module 01 reads `customers`, `customer_segment_members`, `marketing_events`, adds multi-window churn probabilities (7/30/60/90d), revenue vs CM CLV, holdout campaign experiments, and NBA queue |
+| Menu Engineering Engine | `server/menuEngineeringEngine.ts` | `getMenuEngineeringOverview`, `resolveProductVariableUnitCost`, `simulateMenuPriceChange`, `getMenuCombinationIntelligence`, `getPromotionImpactAnalysis` | P2 Module 02 reuses unit recipe cost & basket analysis, adds elasticity estimates (separating correlation vs controlled experiments), dynamic pricing policy rules, and approval-gated price queue |
+| Expansion Engine | `server/expansionEngine.ts` | `getExpansionIntelOverview`, `evaluateProposedOutletFeasibility`, `buildSiteSensitivityAnalysis`, `haversineKm`, `solveMonthlyIrrAndVerify`, `transitionExpansionApproval` | P2 Module 03 reuses candidate sites & financial IRR/NPV feasibility, adds configurable location scoring weights, competitor mapping with source provenance, and catchment overlap cannibalization |
+| Fraud Engine | `server/fraudEngine.ts` | `getFraudOverview`, `runFraudDetectionScan`, `computeExplainableRiskScore`, `updateFraudCaseStatus`, `getFraudRules` | P2 Module 04 aggregates POS, Inventory, Procurement, Accounting, and Workforce signals, adds Isolation-style anomaly scoring + Z-score + false-positive tracking + non-punitive safeguard controls |
+| Maintenance Engine | `server/modules/maintenance/maintenanceEngine.ts` | `getMaintenanceOverview`, `createEquipmentAsset`, `createWorkOrder`, `completeAndPostWorkOrder` | P2 Module 05 extends `maintenance_equipment`, `maintenance_work_orders`, and `maintenance_downtime_logs` with equipment telemetry readings, sensor-gated failure prediction, and repair-vs-replace TCO |
+| Food Cost & Sustainability | `server/foodCostEngine.ts` & `server/modules/p1/p1FinanceBenchService.ts` | `getFoodCostVarianceOverview`, `getWasteAndYieldOverview` | P2 Module 06 connects `waste_records` & `p1_yield_measurements` with packaging, utility/energy/water telemetry (`MEASURED` vs `ALLOCATED_ESTIMATE`), and documented CO2e emission factors |
+| Calculation & BI Engines | `server/calculationEngine.ts` & `server/biEngine.ts` | `runFinancialModelEngine`, `executeMonteCarloSimulation`, `runStressTestSimulation`, `detectPromptInjection`, `getCopilotGroundingPack`, `scanBiDataQuality` | P2 Modules 08, 09, 10 extend financial/operational simulations, semantic query grounding with `@google/genai` `'gemini-4-hydrogen'` + deterministic SQL fallback, and model registry/drift governance |

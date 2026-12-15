@@ -5,10 +5,11 @@ import { recordFraudAccessEvent } from '../../fraudEngine.ts';
 export type PermissionAction = 'read' | 'create' | 'update' | 'approve' | 'admin';
 
 const ROLE_ALIASES: Record<string, string[]> = {
-  MANAGEMENT: ['MANAGEMENT', 'COO', 'OPERATIONS_MANAGER'],
+  MANAGEMENT: ['MANAGEMENT', 'COO', 'OPERATIONS_DIRECTOR', 'OPERATIONS_MANAGER'],
   OWNER: ['OWNER', 'SUPER_ADMIN', 'CEO'],
-  FINANCE: ['FINANCE', 'CFO'],
-  OUTLET_MANAGER: ['OUTLET_MANAGER', 'REGIONAL_MANAGER'],
+  FINANCE: ['FINANCE', 'CFO', 'FINANCE_MANAGER', 'COST_CONTROLLER'],
+  OUTLET_MANAGER: ['OUTLET_MANAGER', 'REGIONAL_MANAGER', 'PRODUCTION_SUPERVISOR', 'KITCHEN_SUPERVISOR'],
+  ANALYST: ['ANALYST', 'BUSINESS_ANALYST'],
 };
 
 export function getActorFromRequest(req: express.Request) {
@@ -20,16 +21,23 @@ export function getActorFromRequest(req: express.Request) {
 }
 
 export function isRoleAuthorizedByList(actorRole: string, allowed: string[]): boolean {
-  if (actorRole === 'SUPER_ADMIN') return true;
+  if (actorRole === 'SUPER_ADMIN' || actorRole === 'OWNER') return true;
   if (allowed.includes(actorRole)) return true;
-  // Enterprise role hierarchy compatibility
+  // Enterprise role hierarchy compatibility across 26 P1 roles
   if (actorRole === 'CEO' && (allowed.includes('OWNER') || allowed.includes('MANAGEMENT'))) return true;
-  if (actorRole === 'COO' && allowed.includes('MANAGEMENT')) return true;
-  if (actorRole === 'CFO' && (allowed.includes('FINANCE') || allowed.includes('MANAGEMENT'))) return true;
+  if ((actorRole === 'COO' || actorRole === 'OPERATIONS_DIRECTOR') && (allowed.includes('MANAGEMENT') || allowed.includes('OPERATIONS_MANAGER'))) return true;
+  if (actorRole === 'CFO' && (allowed.includes('FINANCE') || allowed.includes('FINANCE_MANAGER') || allowed.includes('MANAGEMENT'))) return true;
+  if ((actorRole === 'FINANCE_MANAGER' || actorRole === 'COST_CONTROLLER') && allowed.includes('FINANCE')) return true;
   if (actorRole === 'OPERATIONS_MANAGER' && (allowed.includes('MANAGEMENT') || allowed.includes('OUTLET_MANAGER'))) return true;
   if (actorRole === 'REGIONAL_MANAGER' && allowed.includes('OUTLET_MANAGER')) return true;
+  if (actorRole === 'PROCUREMENT_MANAGER' && (allowed.includes('PROCUREMENT_OFFICER') || allowed.includes('OUTLET_MANAGER') || allowed.includes('MANAGEMENT'))) return true;
   if (actorRole === 'PROCUREMENT_OFFICER' && allowed.includes('OUTLET_MANAGER')) return true;
+  if (actorRole === 'HR_MANAGER' && (allowed.includes('MANAGEMENT') || allowed.includes('WORKFORCE_PLANNER'))) return true;
+  if (actorRole === 'WORKFORCE_PLANNER' && allowed.includes('OUTLET_MANAGER')) return true;
+  if (actorRole === 'INVENTORY_MANAGER' && (allowed.includes('OUTLET_MANAGER') || allowed.includes('WAREHOUSE_STAFF'))) return true;
+  if ((actorRole === 'PRODUCTION_SUPERVISOR' || actorRole === 'KITCHEN_SUPERVISOR') && (allowed.includes('OPERATIONAL_STAFF') || allowed.includes('OUTLET_MANAGER'))) return true;
   if (actorRole === 'WAREHOUSE_STAFF' && allowed.includes('OPERATIONAL_STAFF')) return true;
+  if (actorRole === 'BUSINESS_ANALYST' && allowed.includes('ANALYST')) return true;
   return false;
 }
 

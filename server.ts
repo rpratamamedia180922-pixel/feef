@@ -341,9 +341,20 @@ import {
   runFullVerificationAndHealthCheck,
   runCrossHubScenariosSuite,
 } from './server/modules/health/moduleHealthEngine.ts';
+import { initP1Schema } from './server/modules/p1/p1Schema.ts';
+import { createP1Router } from './server/modules/p1/p1Router.ts';
+import { initP2Schema } from './server/modules/p2/p2Schema.ts';
+import { createP2Router } from './server/modules/p2/p2Router.ts';
+import { initIndustrySimSchema } from './server/modules/industrySim/industrySchema.ts';
+import { seedBuiltinIndustryTemplates } from './server/modules/industrySim/industryTemplates.ts';
+import { createIndustrySimRouter } from './server/modules/industrySim/industryRouter.ts';
 
 initDatabase();
 initSchemaExtensions();
+initP1Schema();
+initP2Schema();
+initIndustrySimSchema();
+seedBuiltinIndustryTemplates();
 
 const app = express();
 app.use(express.json({ limit: '15mb' }));
@@ -6208,9 +6219,13 @@ app.post('/api/v1/expansion-ops/run-acceptance-tests', (_req, res) => res.json(r
 app.get('/api/v1/module-health/overview', (_req, res) => {
   res.json(getModuleHealthDashboard());
 });
-app.post('/api/v1/module-health/run-all', (req, res) => {
-  const { actorName } = getActor(req);
-  res.json(runFullVerificationAndHealthCheck(actorName));
+app.post('/api/v1/module-health/run-all', async (req, res) => {
+  try {
+    const { actorName } = getActor(req);
+    res.json(await runFullVerificationAndHealthCheck(actorName));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Verification run failed' });
+  }
 });
 app.post('/api/v1/module-health/run-scenarios', (req, res) => {
   const { actorName, actorRole } = getActor(req);
@@ -6231,6 +6246,15 @@ app.post('/api/v1/module-health/run-scenarios', (req, res) => {
   });
   res.json({ passed, total: scenarios.length, scenarios });
 });
+
+// P1 Operational Excellence & Intelligent Operations Management (M01-M09)
+app.use('/api/v1/p1', createP1Router());
+
+// P2 Advanced Enterprise Intelligence (M00-M10)
+app.use('/api/v1/p2', createP2Router());
+
+// Universal Industry Template & Synthetic Data Simulation Engine (HUB 01 · 00A)
+app.use('/api/v1/industry-sim', createIndustrySimRouter());
 
 async function startServer() {
   const PORT = 3000;

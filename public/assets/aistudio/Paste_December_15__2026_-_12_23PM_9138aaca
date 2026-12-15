@@ -1,0 +1,2146 @@
+# MASTER PROMPT P1
+# FEEF — OPERATIONAL EXCELLENCE & INTELLIGENT OPERATIONS MANAGEMENT
+
+## ENTERPRISE FAST FOOD BUSINESS MANAGEMENT SYSTEM
+### Integrated Production Planning, Workforce Intelligence, Waste & Yield, Food Cost Variance, Budget & Expense, Outlet Benchmarking & AI Demand Forecasting
+
+---
+
+# PART A — PROJECT MISSION & DEVELOPMENT OBJECTIVES
+
+## 1. PROJECT IDENTITY
+
+You are an enterprise software engineering team responsible for extending the existing FEEF application.
+
+Repository:
+
+https://github.com/rpratamamedia180922-pixel/feef.git
+
+Project name:
+
+**FEEF — OPERATIONAL EXCELLENCE & INTELLIGENT OPERATIONS MANAGEMENT**
+
+Your assignment is to implement the P1 Operational Excellence layer inside the existing FEEF Fast Food Business Management System.
+
+This is an expansion of an existing full-stack application, not a greenfield development project.
+
+The application must remain specialized in:
+
+- Fast food business management.
+- Quick Service Restaurant (QSR) operations.
+- Multi-outlet management.
+- Kitchen and production operations.
+- Food cost control.
+- Inventory efficiency.
+- Workforce productivity.
+- Financial performance.
+- Operational intelligence.
+- AI-assisted management decisions.
+
+## 2. MAIN BUSINESS OBJECTIVES
+
+Develop an integrated operational excellence environment that allows fast food businesses to:
+
+1. Forecast customer demand and product sales.
+2. Convert sales forecasts into production requirements.
+3. Calculate ingredient requirements.
+4. Optimize kitchen production capacity.
+5. Optimize employee scheduling.
+6. Measure workforce productivity.
+7. Monitor actual food consumption.
+8. Detect food waste and production losses.
+9. Measure actual versus standard recipe yield.
+10. Monitor food cost variance.
+11. Control operational budgets and expenses.
+12. Compare outlet performance.
+13. Detect abnormal operational performance.
+14. Generate corrective action recommendations.
+15. Monitor the execution of management decisions.
+
+The entire system must operate through connected business data rather than disconnected dashboards.
+
+## 3. CORE DEVELOPMENT RULES
+
+Before implementation:
+
+- Inspect the complete repository.
+- Inspect existing frontend pages and routing.
+- Inspect existing backend APIs and services.
+- Inspect existing database schemas.
+- Inspect existing POS and order transaction structures.
+- Inspect the existing KDS and production workflows.
+- Inspect existing Inventory and Warehouse functionality.
+- Inspect the existing Recipe/BOM engine.
+- Inspect existing Cost Management and Accounting functionality.
+- Inspect existing forecasting and analytics engines.
+- Inspect existing design system.
+- Inspect current authentication and permission systems.
+
+Produce a feature-gap matrix before coding.
+
+For every required feature, determine whether it is:
+
+- Already implemented and functional.
+- Implemented as frontend only.
+- Implemented as backend only.
+- Partially integrated.
+- Implemented but inaccurate.
+- Duplicated by another module.
+- Not implemented.
+
+Extend existing functionality wherever possible.
+
+Never replace an existing engine without evidence that replacement is necessary.
+
+---
+
+# PART B — P1 OPERATIONAL EXCELLENCE ARCHITECTURE
+
+# HUB P1 — OPERATIONAL EXCELLENCE COMMAND CENTER
+
+## 4. MODULE 01 — OPERATIONAL EXCELLENCE COMMAND CENTER
+
+### 4.1 Business Purpose
+
+Create a centralized dashboard for monitoring operational performance across all outlets, production activities, workforce, inventory consumption, waste, costs, and budgets.
+
+This is the main entry point for P1 management.
+
+It must consolidate information from all seven P1 modules and relevant existing FEEF modules.
+
+### 4.2 Executive Operational Dashboard
+
+Display the following KPIs:
+
+#### Business Operations
+
+- Total outlet transactions.
+- Total orders.
+- Units sold.
+- Total production output.
+- Average order fulfillment time.
+- Kitchen preparation time.
+- Order delay rate.
+- Operational availability.
+
+#### Production Performance
+
+- Planned production.
+- Actual production.
+- Production achievement.
+- Production variance.
+- Production capacity utilization.
+- Production efficiency.
+
+#### Workforce Performance
+
+- Total scheduled employees.
+- Actual attendance.
+- Labor hours.
+- Overtime hours.
+- Sales per labor hour.
+- Transactions per labor hour.
+- Labor cost percentage.
+- Workforce utilization.
+
+#### Inventory & Waste Performance
+
+- Total ingredient consumption.
+- Standard ingredient consumption.
+- Actual ingredient consumption.
+- Food waste quantity.
+- Food waste cost.
+- Spoilage rate.
+- Yield percentage.
+- Inventory discrepancy.
+- Expired stock exposure.
+
+#### Cost Performance
+
+- Standard food cost.
+- Actual food cost.
+- Food cost variance.
+- Labor cost.
+- Operational overhead.
+- Controllable operating expenses.
+- Budget utilization.
+- Cost per transaction.
+
+#### Forecasting Performance
+
+- Forecasted demand.
+- Actual demand.
+- Forecast accuracy.
+- Forecast bias.
+- Predicted production requirement.
+- Predicted ingredient requirements.
+
+### 4.3 Dynamic Filters
+
+Provide filters for:
+
+- Today.
+- Yesterday.
+- This week.
+- Last week.
+- This month.
+- Last month.
+- Quarter.
+- Year.
+- Custom date range.
+- Outlet.
+- Region.
+- Product category.
+- Individual product.
+- Kitchen station.
+- Employee.
+- Shift.
+- Sales channel.
+
+All metrics must update according to the selected filters.
+
+### 4.4 Operational Alerts Center
+
+Generate alerts for:
+
+- Production below target.
+- Unexpected demand increase.
+- Ingredient shortage.
+- Excessive waste.
+- Abnormal recipe consumption.
+- High food cost variance.
+- Labor overutilization.
+- Excessive overtime.
+- Budget overrun.
+- Outlet performance deterioration.
+- Equipment downtime.
+- Expiring inventory.
+- Forecasting anomalies.
+
+Every alert must include:
+
+- Alert ID.
+- Alert category.
+- Outlet.
+- Related module.
+- Severity.
+- Detection timestamp.
+- Actual metric.
+- Expected threshold.
+- Root cause, if established.
+- Recommended action.
+- Responsible person.
+- Resolution status.
+- Resolution history.
+
+Alert statuses:
+
+NEW → ACKNOWLEDGED → INVESTIGATING → ACTION REQUIRED → RESOLVED → VERIFIED.
+
+### 4.5 Management Action Center
+
+Create a management workflow for acting on operational insights.
+
+Features:
+
+- Assign corrective action.
+- Assign responsible employee.
+- Set priority.
+- Set deadline.
+- Attach supporting evidence.
+- Add investigation notes.
+- Record corrective action.
+- Record preventive action.
+- Verify results.
+- Track overdue actions.
+
+The system must measure whether a recommendation actually improves performance.
+
+---
+
+# 5. MODULE 02 — ADVANCED PRODUCTION PLANNING & CAPACITY MANAGEMENT
+
+## 5.1 Business Purpose
+
+Develop an integrated production planning system that transforms demand forecasts and sales information into executable kitchen production plans.
+
+The module must integrate with:
+
+- POS.
+- Order Management.
+- KDS.
+- Product & Menu.
+- Recipe/BOM.
+- Inventory.
+- Procurement.
+- Workforce Scheduling.
+- AI Demand Forecasting.
+
+## 5.2 Demand-Based Production Planning
+
+Allow production plans to be generated from:
+
+- Historical product sales.
+- Current order backlog.
+- Demand forecasts.
+- Outlet sales targets.
+- Scheduled promotions.
+- Day-of-week patterns.
+- Seasonal demand.
+- Available inventory.
+- Production capacity.
+
+Planning dimensions:
+
+- Company.
+- Region.
+- Outlet.
+- Kitchen.
+- Production station.
+- Product.
+- Date.
+- Shift.
+- Time interval.
+
+## 5.3 Production Plan Generator
+
+Generate a production plan containing:
+
+- Production plan ID.
+- Outlet ID.
+- Production date.
+- Shift.
+- Product ID.
+- Forecasted demand.
+- Confirmed orders.
+- Opening finished goods stock.
+- Target safety stock.
+- Planned production quantity.
+- Required ingredients.
+- Required packaging.
+- Required labor hours.
+- Production priority.
+- Assigned station.
+- Planned completion time.
+
+Suggested production calculation:
+
+Required Production Quantity = Forecast Demand + Confirmed Backlog + Target Closing Stock - Available Finished Goods Stock.
+
+Prevent negative production quantities.
+
+Allow authorized managers to review and adjust proposed production quantities.
+
+Every adjustment must be logged.
+
+## 5.4 Production Scheduling
+
+Features:
+
+- Hourly production schedules.
+- Shift-based production schedules.
+- Batch planning.
+- Station assignment.
+- Production sequencing.
+- Priority management.
+- Capacity constraints.
+- Production deadlines.
+- Replenishment scheduling.
+
+Optimize production according to:
+
+- Equipment capacity.
+- Available staff.
+- Preparation time.
+- Product shelf life.
+- Ingredient availability.
+- Kitchen station constraints.
+- Expected order arrival patterns.
+
+## 5.5 Production Execution
+
+Provide a production execution interface.
+
+Required fields:
+
+- Production batch ID.
+- Product.
+- Recipe version.
+- Planned quantity.
+- Actual quantity.
+- Start time.
+- Completion time.
+- Assigned employee.
+- Production station.
+- Ingredient consumption.
+- Production status.
+- Quality inspection.
+- Rejection quantity.
+- Waste quantity.
+
+Production statuses:
+
+DRAFT → PLANNED → APPROVED → RELEASED → IN PROGRESS → COMPLETED → INSPECTED → CLOSED.
+
+Support partial production and partial completion.
+
+## 5.6 Production Variance Analysis
+
+Calculate:
+
+- Planned versus actual output.
+- Planned versus actual completion time.
+- Ingredient consumption variance.
+- Labor hour variance.
+- Production waste.
+- Rejected products.
+- Production efficiency.
+- Capacity utilization.
+
+Production Efficiency = Actual Good Output / Standard Expected Output × 100%.
+
+Use consistent production units and distinguish good output from rejected output.
+
+## 5.7 Capacity Planning
+
+Monitor:
+
+- Maximum station capacity.
+- Available station capacity.
+- Utilized capacity.
+- Bottleneck stations.
+- Equipment downtime.
+- Labor constraints.
+- Queue backlog.
+- Production lead time.
+
+Generate capacity alerts before demand exceeds available production capacity.
+
+## 5.8 Production-to-Inventory Integration
+
+On approved production events:
+
+- Record ingredient consumption.
+- Record finished goods production.
+- Update inventory ledgers.
+- Track batch references.
+- Track expiry information where applicable.
+- Update production cost.
+- Prevent duplicate stock movements.
+
+Define and enforce whether ingredient consumption is recorded at material issue, production execution, or another authorized event.
+
+Do not deduct the same ingredients again when the related finished product is subsequently sold.
+
+---
+
+# 6. MODULE 03 — WORKFORCE INTELLIGENCE & LABOR PRODUCTIVITY
+
+## 6.1 Business Purpose
+
+Develop an operational workforce management system that optimizes employee deployment based on sales demand, workload, operating hours, and service requirements.
+
+This module must not become a generic HR application.
+
+Its focus is fast food operational workforce management.
+
+## 6.2 Employee & Position Management
+
+Integrate with existing employee records.
+
+Support:
+
+- Employee ID.
+- Employee name.
+- Outlet assignment.
+- Department.
+- Job position.
+- Skill classification.
+- Employment status.
+- Work availability.
+- Shift eligibility.
+- Skill certification.
+- Assigned kitchen station.
+
+Avoid duplicating employee master data.
+
+## 6.3 Shift Scheduling
+
+Features:
+
+- Weekly schedules.
+- Monthly schedules.
+- Daily shift planning.
+- Shift templates.
+- Employee assignment.
+- Shift swapping.
+- Leave and availability integration.
+- Overtime monitoring.
+- Attendance integration.
+- Labor allocation.
+
+Support operational positions such as:
+
+- Cashier.
+- Kitchen Crew.
+- Fry Station.
+- Grill Station.
+- Beverage Station.
+- Packing Station.
+- Shift Supervisor.
+- Outlet Manager.
+- Warehouse Crew.
+- Delivery Personnel.
+
+## 6.4 Demand-Based Staffing
+
+Generate staffing recommendations from:
+
+- Historical transactions.
+- Forecasted sales.
+- Forecasted order volume.
+- Expected preparation workload.
+- Operating hours.
+- Station capacity.
+- Required minimum staffing.
+- Employee skill availability.
+
+Calculate required staffing by outlet, station, and shift.
+
+Do not rely solely on revenue to estimate labor demand. Use order volume and production workload when available.
+
+## 6.5 Labor Productivity Analytics
+
+KPIs:
+
+- Sales per labor hour.
+- Orders per labor hour.
+- Units produced per labor hour.
+- Labor cost percentage.
+- Overtime percentage.
+- Scheduled versus actual hours.
+- Attendance rate.
+- Productivity per shift.
+- Productivity by station.
+- Labor utilization.
+
+Formulas:
+
+Sales per Labor Hour = Net Sales / Actual Labor Hours.
+
+Orders per Labor Hour = Completed Orders / Actual Labor Hours.
+
+Labor Cost Percentage = Labor Cost / Net Sales × 100%.
+
+Labor Utilization = Productive Labor Hours / Available Labor Hours × 100%.
+
+Clearly define which payroll and labor cost components are included.
+
+## 6.6 Workforce Intelligence
+
+Identify:
+
+- Understaffed shifts.
+- Overstaffed shifts.
+- Excessive overtime.
+- Low productivity.
+- Uneven workload.
+- Skill shortages.
+- Schedule deviations.
+
+Generate scheduling recommendations.
+
+Allow managers to approve, modify, or reject recommendations.
+
+## 6.7 Workforce Governance
+
+Implement:
+
+- Schedule approval.
+- Attendance exception handling.
+- Overtime approval.
+- Shift change authorization.
+- Employee activity logs.
+- Access control.
+- Audit trail.
+
+AI recommendations must not automatically change employee schedules or employment status.
+
+---
+
+# 7. MODULE 04 — FOOD WASTE, YIELD & PRODUCTION EFFICIENCY MANAGEMENT
+
+## 7.1 Business Purpose
+
+Create a comprehensive food waste and yield control system to reduce ingredient losses, production inefficiencies, spoilage, and unnecessary operational costs.
+
+Integrate with:
+
+- Recipe/BOM.
+- Inventory.
+- Warehouse.
+- Production.
+- KDS where relevant.
+- Procurement.
+- Food Cost Management.
+- Accounting.
+- AI Intelligence.
+
+## 7.2 Waste Classification
+
+Support the following categories:
+
+### Preparation Waste
+
+- Trimming.
+- Peeling.
+- Cutting losses.
+- Preparation errors.
+
+### Production Waste
+
+- Overproduction.
+- Burned products.
+- Incorrect cooking.
+- Rejected batches.
+- Failed production.
+
+### Storage Waste
+
+- Expired ingredients.
+- Spoilage.
+- Temperature-related losses.
+- Damaged packaging.
+- Contamination.
+
+### Service Waste
+
+- Incorrect orders.
+- Returned products.
+- Customer complaints.
+- Unsold prepared food.
+
+### Inventory Loss
+
+- Stock discrepancy.
+- Missing stock.
+- Unrecorded consumption.
+- Handling damage.
+
+## 7.3 Waste Recording
+
+Every waste record must contain:
+
+- Waste ID.
+- Date and time.
+- Outlet.
+- Warehouse or station.
+- Ingredient/product ID.
+- Batch ID.
+- Quantity.
+- Unit.
+- Unit cost.
+- Total waste cost.
+- Waste category.
+- Root cause.
+- Responsible department.
+- Employee reference, where appropriate.
+- Supporting photograph.
+- Approval status.
+- Corrective action.
+
+Require approval for material adjustments according to configurable thresholds.
+
+## 7.4 Yield Management
+
+Measure the actual yield of ingredients and production processes.
+
+Ingredient Yield Percentage = Usable Output Quantity / Input Quantity × 100%.
+
+Production Yield Percentage = Good Output Quantity / Total Input Quantity × 100%.
+
+Compare actual yield against standard recipe yield.
+
+Support:
+
+- Raw ingredient yield.
+- Preparation yield.
+- Cooking yield.
+- Batch yield.
+- Finished product yield.
+
+Maintain consistent units and define whether yield measurements are based on weight, volume, count, or another appropriate measure.
+
+## 7.5 Waste Cost Calculation
+
+Waste Cost = Recorded Waste Quantity × Applicable Unit Cost.
+
+Use the configured inventory valuation method and cost layer.
+
+Do not arbitrarily substitute the latest purchase price when the accounting policy requires another valuation method.
+
+## 7.6 Waste Analytics Dashboard
+
+Display:
+
+- Total waste quantity.
+- Total waste cost.
+- Waste percentage.
+- Waste by outlet.
+- Waste by ingredient.
+- Waste by product.
+- Waste by station.
+- Waste by category.
+- Waste trend.
+- Repeated waste causes.
+- Top waste contributors.
+- Actual versus target waste.
+
+Waste Rate must have a clearly defined denominator, such as ingredient consumption or production input.
+
+Do not mix different waste-rate definitions in one comparison.
+
+## 7.7 Waste Prevention Intelligence
+
+Identify:
+
+- Repeated overproduction.
+- Excessive preparation loss.
+- Abnormal spoilage.
+- Poor ingredient handling.
+- Recipe inconsistency.
+- High rejection rates.
+- Incorrect stock rotation.
+- Inaccurate production planning.
+
+Provide:
+
+- Root cause hypotheses.
+- Supporting transaction records.
+- Financial impact.
+- Recommended corrective actions.
+- Expected savings.
+- Post-action performance evaluation.
+
+Label AI-generated root causes as hypotheses until confirmed by authorized staff.
+
+---
+
+# 8. MODULE 05 — FOOD COST VARIANCE & PROFITABILITY INTELLIGENCE
+
+## 8.1 Business Purpose
+
+Create a comprehensive food cost control system to identify discrepancies between theoretical ingredient costs, standard recipe costs, and actual operational costs.
+
+Integrate with:
+
+- Recipe/BOM.
+- POS.
+- Product & Menu.
+- Inventory.
+- Procurement.
+- Production.
+- Waste & Yield.
+- Accounting.
+- Budget.
+- AI Intelligence.
+
+## 8.2 Standard Food Cost
+
+Calculate standard ingredient consumption based on:
+
+- Approved recipe version.
+- Product quantity sold or produced.
+- Modifier selections.
+- Ingredient quantities.
+- Unit conversion.
+- Standard yield.
+- Standard ingredient cost.
+
+Standard Recipe Cost = Sum of Standard Ingredient Quantities × Applicable Standard Ingredient Costs.
+
+Support product-level, category-level, outlet-level, and period-level calculations.
+
+## 8.3 Actual Food Cost
+
+Determine actual food consumption using inventory ledger movements and the configured stock accounting policy.
+
+Reconcile:
+
+- Opening inventory.
+- Purchases.
+- Transfers in.
+- Transfers out.
+- Production issues.
+- Recorded waste.
+- Adjustments.
+- Closing inventory.
+
+Where periodic inventory is used:
+
+Actual Consumption = Opening Inventory + Net Purchases + Transfers In - Transfers Out - Closing Inventory.
+
+The exact treatment must follow the configured inventory and accounting policy.
+
+Do not add waste twice if it is already included in inventory consumption.
+
+## 8.4 Food Cost Variance
+
+Calculate:
+
+Food Cost Variance = Actual Food Cost - Standard Food Cost.
+
+Food Cost Variance Percentage = (Actual Food Cost - Standard Food Cost) / Standard Food Cost × 100%.
+
+Provide both absolute and percentage variances.
+
+A positive variance indicates unfavorable excess cost; a negative variance may indicate favorable performance but must still be investigated for under-portioning, missing records, or inaccurate recipe standards.
+
+## 8.5 Variance Decomposition
+
+Separate cost variance into:
+
+### Price Variance
+
+Identify differences between standard and actual ingredient prices.
+
+### Quantity Variance
+
+Identify differences between standard and actual ingredient consumption.
+
+### Yield Variance
+
+Identify losses caused by actual yield differing from expected yield.
+
+### Waste Variance
+
+Identify costs associated with recorded operational waste.
+
+### Mix Variance
+
+Identify changes in product or ingredient mix.
+
+Avoid double-counting between variance categories.
+
+The decomposition must reconcile to the total variance under a documented methodology.
+
+## 8.6 Profitability Analytics
+
+Calculate:
+
+- Product gross margin.
+- Contribution margin.
+- Ingredient cost per product.
+- Product profitability.
+- Category profitability.
+- Outlet gross profit.
+- Actual versus standard margin.
+- Promotional profitability.
+
+Integrate menu engineering where the existing engine already provides product classification.
+
+## 8.7 Food Cost Alerts
+
+Generate alerts when:
+
+- Actual food cost exceeds target.
+- Ingredient price increases materially.
+- Recipe consumption deviates.
+- Yield falls below standard.
+- Waste exceeds thresholds.
+- Product margin deteriorates.
+- Outlet food cost diverges from peers.
+
+## 8.8 Root Cause Investigation
+
+Provide drill-down from:
+
+Corporate → Region → Outlet → Product → Recipe → Ingredient → Inventory Transaction → Supplier Purchase.
+
+Every variance must be traceable to supporting source records.
+
+---
+
+# 9. MODULE 06 — BUDGET, EXPENSE & OPERATIONAL COST CONTROL
+
+## 9.1 Business Purpose
+
+Build an integrated financial planning and expenditure control environment focused on fast food operations.
+
+This module must connect operational budgets with actual accounting and expenditure data.
+
+Integrate with:
+
+- Finance.
+- Accounting.
+- Procurement.
+- Workforce.
+- Inventory.
+- Outlet Management.
+- CAPEX.
+- Executive BI.
+
+## 9.2 Budget Architecture
+
+Support:
+
+- Corporate budget.
+- Regional budget.
+- Outlet budget.
+- Department budget.
+- Monthly budget.
+- Quarterly budget.
+- Annual budget.
+- Operational expense budget.
+- Labor budget.
+- Food cost budget.
+- Maintenance budget.
+- Marketing budget.
+- CAPEX budget.
+
+## 9.3 Budget Planning
+
+Provide:
+
+- Historical baseline.
+- Budget assumptions.
+- Sales drivers.
+- Cost drivers.
+- Inflation assumptions.
+- Labor assumptions.
+- Demand assumptions.
+- Seasonal adjustments.
+- Budget revisions.
+- Version control.
+
+Allow authorized managers to create and submit budget proposals.
+
+## 9.4 Expense Management
+
+Implement a complete workflow:
+
+EXPENSE REQUEST → DOCUMENT SUBMISSION → MANAGER REVIEW → APPROVAL → EXPENSE RECORDING → PAYMENT → ACCOUNTING POSTING → RECONCILIATION.
+
+Expense categories:
+
+- Raw materials.
+- Packaging.
+- Employee expenses.
+- Utilities.
+- Rent.
+- Maintenance.
+- Cleaning.
+- Marketing.
+- Delivery.
+- Administration.
+- Other operational costs.
+
+Each expense must have:
+
+- Expense ID.
+- Outlet.
+- Department.
+- Category.
+- Expense date.
+- Amount.
+- Currency.
+- Supplier/payee.
+- Description.
+- Supporting documents.
+- Budget reference.
+- Approval status.
+- Accounting reference.
+
+## 9.5 Approval Matrix
+
+Support configurable approval limits based on:
+
+- Expense amount.
+- Outlet.
+- Department.
+- Expense category.
+- User role.
+- Budget availability.
+
+Separate requester, approver, and payment authorization when required.
+
+## 9.6 Budget vs Actual Analytics
+
+Calculate:
+
+Budget Variance = Actual Expense - Budget.
+
+Budget Utilization = Actual Expense / Approved Budget × 100%.
+
+Display:
+
+- Budget.
+- Committed expense.
+- Actual expense.
+- Remaining budget.
+- Forecasted expense.
+- Variance.
+- Utilization.
+
+Distinguish committed amounts, posted expenses, and payments to avoid double-counting.
+
+## 9.7 Expense Forecasting
+
+Forecast operational expenditure using:
+
+- Historical expenses.
+- Outlet operating days.
+- Revenue expectations.
+- Staffing levels.
+- Procurement plans.
+- Utility patterns.
+- Maintenance schedules.
+
+Provide forecast ranges and explain the underlying assumptions.
+
+## 9.8 Financial Controls
+
+Implement:
+
+- Duplicate invoice detection.
+- Expense anomaly detection.
+- Missing document alerts.
+- Budget overrun warnings.
+- Unauthorized expense alerts.
+- Period locking.
+- Approval history.
+- Audit logs.
+
+---
+
+# 10. MODULE 07 — MULTI-OUTLET PERFORMANCE & BENCHMARKING INTELLIGENCE
+
+## 10.1 Business Purpose
+
+Create a corporate performance management environment that compares operational efficiency and financial performance across outlets.
+
+It must help management identify:
+
+- High-performing outlets.
+- Underperforming outlets.
+- Cost inefficiencies.
+- Productivity gaps.
+- Operational bottlenecks.
+- Improvement opportunities.
+
+## 10.2 Outlet Performance Scorecard
+
+Measure each outlet using:
+
+### Sales Performance
+
+- Net sales.
+- Revenue growth.
+- Transactions.
+- Average order value.
+- Sales per operating hour.
+- Sales per square meter, when floor-area data is available.
+
+### Operational Performance
+
+- Order preparation time.
+- Order fulfillment time.
+- Production efficiency.
+- Order delay rate.
+- Service availability.
+- Customer complaint rate.
+
+### Cost Performance
+
+- Food cost percentage.
+- Labor cost percentage.
+- Operating expense ratio.
+- Waste cost percentage.
+- Contribution margin.
+- Outlet operating profit.
+
+### Workforce Performance
+
+- Sales per labor hour.
+- Orders per labor hour.
+- Attendance.
+- Overtime.
+- Labor utilization.
+
+### Inventory Performance
+
+- Stock discrepancy.
+- Inventory turnover.
+- Expired stock.
+- Waste.
+- Stockout frequency.
+- Ingredient consumption variance.
+
+## 10.3 Benchmarking Engine
+
+Compare:
+
+- Outlet versus company average.
+- Outlet versus regional average.
+- Outlet versus similar outlets.
+- Current month versus previous month.
+- Current period versus same period last year.
+- Actual versus target.
+
+Use peer groups where appropriate.
+
+For example, compare outlets with similar:
+
+- Sales volume.
+- Operating hours.
+- Store size.
+- Business format.
+- Menu mix.
+- Demand patterns.
+
+Avoid misleading comparisons between fundamentally different outlet types.
+
+## 10.4 Outlet Ranking
+
+Provide rankings by:
+
+- Revenue.
+- Sales growth.
+- Gross margin.
+- Food cost efficiency.
+- Labor productivity.
+- Waste efficiency.
+- Customer satisfaction.
+- Operational reliability.
+- Overall performance.
+
+Allow management to configure KPI weights.
+
+Clearly display the underlying values and methodology behind each ranking.
+
+## 10.5 Performance Score
+
+Create a configurable composite outlet score.
+
+Suggested components:
+
+- Sales performance: 20%.
+- Food cost efficiency: 20%.
+- Labor productivity: 15%.
+- Waste management: 15%.
+- Operational performance: 15%.
+- Customer satisfaction: 10%.
+- Inventory control: 5%.
+
+These weights are initial assumptions, not universal standards.
+
+Allow administrators to modify the weights.
+
+Normalize each metric before calculating the composite score.
+
+Define whether higher or lower values represent better performance.
+
+## 10.6 Outlet Improvement Management
+
+For every underperforming outlet:
+
+- Identify weak KPIs.
+- Identify potential causes.
+- Assign improvement targets.
+- Assign responsible managers.
+- Create corrective action plans.
+- Set deadlines.
+- Monitor actual improvements.
+- Measure financial and operational impact.
+
+## 10.7 Corporate Benchmarking Dashboard
+
+Provide:
+
+- Outlet comparison table.
+- Regional comparison.
+- Performance heatmap.
+- KPI trend charts.
+- Ranking visualization.
+- Outlet drill-down.
+- Performance alerts.
+- Improvement tracking.
+
+---
+
+# 11. MODULE 08 — AI DEMAND FORECASTING & OPERATIONAL PLANNING INTELLIGENCE
+
+## 11.1 Business Purpose
+
+Develop an AI-driven forecasting engine that predicts future demand and translates predictions into actionable operational requirements.
+
+This engine is a critical connection between sales, production, workforce, procurement, and inventory.
+
+First inspect whether an existing forecasting engine exists. Extend it instead of creating a parallel forecasting system.
+
+## 11.2 Forecasting Dimensions
+
+Support forecasting by:
+
+- Company.
+- Region.
+- Outlet.
+- Product.
+- Product category.
+- Sales channel.
+- Day.
+- Hour.
+- Shift.
+- Ingredient.
+
+## 11.3 Forecasting Inputs
+
+Use validated historical data:
+
+- POS sales.
+- Completed orders.
+- Product quantities.
+- Day of week.
+- Time of day.
+- Holidays.
+- Seasonality.
+- Promotions.
+- Price changes.
+- Outlet characteristics.
+- Stock availability.
+- Historical stockouts.
+- Weather, only where reliable data is available.
+- Special events, where supported by verified information.
+
+Do not treat unavailable or out-of-stock periods as ordinary zero-demand periods.
+
+Identify censored demand caused by stockouts when sufficient evidence exists.
+
+## 11.4 Forecasting Methods
+
+Support appropriate forecasting approaches:
+
+- Moving averages.
+- Weighted moving averages.
+- Exponential smoothing.
+- Seasonal forecasting.
+- Regression.
+- Gradient boosting.
+- Other suitable machine learning methods.
+
+Model selection must depend on data volume, quality, seasonality, and validation performance.
+
+Do not automatically use complex models when simple models perform better.
+
+## 11.5 Forecast Horizons
+
+Support:
+
+- Next hour.
+- Next shift.
+- Next day.
+- Next 7 days.
+- Next 14 days.
+- Next 30 days.
+- Monthly forecast.
+
+Allow horizon configuration based on business requirements.
+
+## 11.6 Forecast Evaluation
+
+Measure:
+
+- MAE.
+- RMSE.
+- WAPE.
+- MAPE where mathematically appropriate.
+- Forecast bias.
+- Forecast accuracy by outlet.
+- Forecast accuracy by product.
+- Forecast accuracy by time interval.
+
+Handle zero actual values correctly.
+
+Do not present MAPE where it becomes undefined or misleading.
+
+Compare the AI model with a simple baseline model.
+
+Store model versions and evaluation history.
+
+## 11.7 Demand-to-Operations Conversion
+
+Translate forecasted demand into:
+
+1. Product production requirements.
+2. Ingredient requirements.
+3. Packaging requirements.
+4. Workforce requirements.
+5. Inventory replenishment recommendations.
+6. Procurement recommendations.
+7. Capacity requirements.
+
+Ingredient Requirement = Forecasted Product Quantity × Approved Recipe Ingredient Quantity, adjusted for applicable yield and production loss assumptions.
+
+Net Replenishment Requirement must consider:
+
+- Usable stock.
+- Reserved stock.
+- Open purchase orders.
+- Confirmed transfers.
+- Safety stock.
+- Lead time.
+- Expiry constraints.
+
+The calculation must prevent duplicate purchasing and account for outstanding procurement.
+
+## 11.8 Forecasting Dashboard
+
+Display:
+
+- Historical demand.
+- Forecasted demand.
+- Confidence intervals.
+- Actual versus forecast.
+- Forecast bias.
+- Product demand ranking.
+- Outlet demand comparison.
+- Predicted ingredient consumption.
+- Predicted stockout risk.
+- Production recommendations.
+
+## 11.9 Human Approval
+
+AI must generate recommendations, not uncontrolled operational commands.
+
+Authorized managers must be able to:
+
+- Accept.
+- Modify.
+- Reject.
+- Approve.
+- Schedule.
+- Track.
+
+Record the original recommendation and the final approved decision.
+
+---
+
+# PART C — CROSS-MODULE BUSINESS INTEGRATION
+
+# 12. END-TO-END OPERATIONAL WORKFLOWS
+
+All seven modules must be integrated.
+
+## Workflow 1 — Demand-to-Production
+
+AI Demand Forecasting
+→ Production Planning
+→ Capacity Planning
+→ Production Scheduling
+→ KDS / Kitchen Execution
+→ Production Completion
+→ Inventory Ledger
+→ Performance Analytics.
+
+## Workflow 2 — Demand-to-Workforce
+
+Sales Forecast
+→ Workload Forecast
+→ Labor Requirement
+→ Shift Scheduling
+→ Attendance
+→ Actual Labor Hours
+→ Labor Productivity
+→ Schedule Optimization.
+
+## Workflow 3 — Production-to-Waste
+
+Production Plan
+→ Ingredient Issue
+→ Production Execution
+→ Good Output
+→ Rejected Output
+→ Waste Recording
+→ Yield Calculation
+→ Waste Cost
+→ Corrective Action.
+
+## Workflow 4 — Recipe-to-Food-Cost
+
+POS Sales / Production
+→ Approved Recipe Version
+→ Standard Ingredient Consumption
+→ Actual Inventory Movements
+→ Actual Ingredient Cost
+→ Food Cost Variance
+→ Root Cause Analysis
+→ Margin Impact.
+
+## Workflow 5 — Budget-to-Expense
+
+Budget Proposal
+→ Approval
+→ Budget Allocation
+→ Expense Request
+→ Approval
+→ Invoice / Evidence
+→ Payment
+→ Accounting
+→ Actual versus Budget.
+
+## Workflow 6 — Outlet Benchmarking
+
+POS + Workforce + Production + Inventory + Waste + Expense + Accounting
+→ Data Validation
+→ KPI Calculation
+→ Outlet Scorecard
+→ Benchmarking
+→ Performance Gap
+→ Corrective Action
+→ Performance Reassessment.
+
+## Workflow 7 — AI Operational Intelligence
+
+Validated Historical Data
+→ Forecasting
+→ Anomaly Detection
+→ Root Cause Hypotheses
+→ Operational Recommendation
+→ Manager Approval
+→ Action Execution
+→ Outcome Measurement.
+
+---
+
+# PART D — DATA ARCHITECTURE & BUSINESS RULES
+
+# 13. DATABASE REQUIREMENTS
+
+Inspect existing database tables before designing new ones.
+
+Reuse existing tables whenever appropriate.
+
+Proposed logical entities include:
+
+## Production
+
+- production_plans
+- production_plan_items
+- production_batches
+- production_batch_items
+- production_schedules
+- production_actuals
+- production_quality_checks
+- production_variances
+
+## Workforce
+
+- shift_templates
+- employee_availability
+- workforce_schedules
+- workforce_schedule_items
+- attendance_records
+- labor_allocations
+- overtime_requests
+- workforce_productivity
+
+## Waste & Yield
+
+- waste_records
+- waste_categories
+- waste_approvals
+- yield_measurements
+- waste_corrective_actions
+
+## Food Cost
+
+- standard_cost_versions
+- ingredient_cost_history
+- food_cost_snapshots
+- food_cost_variances
+- variance_components
+- cost_investigations
+
+## Budget & Expense
+
+- budget_versions
+- budget_lines
+- budget_allocations
+- expense_requests
+- expense_records
+- expense_approvals
+- expense_documents
+- budget_commitments
+
+## Benchmarking
+
+- outlet_kpi_snapshots
+- outlet_performance_scores
+- benchmarking_groups
+- benchmarking_weights
+- improvement_plans
+- improvement_actions
+
+## Forecasting
+
+- forecast_runs
+- forecast_models
+- forecast_model_versions
+- forecast_results
+- forecast_features
+- forecast_evaluations
+- forecast_recommendations
+- forecast_approvals
+
+These are proposed logical entities, not instructions to create duplicate tables if equivalent entities already exist.
+
+Every transactional entity should have appropriate:
+
+- Unique ID.
+- Company ID.
+- Outlet ID where applicable.
+- Created timestamp.
+- Updated timestamp.
+- Created by.
+- Updated by.
+- Status.
+- Source transaction reference.
+- Audit history.
+
+Use appropriate database constraints and indexes.
+
+Maintain historical snapshots for reporting where necessary.
+
+---
+
+# 14. DATA INTEGRITY & TRANSACTION RULES
+
+Implement:
+
+- Atomic database transactions.
+- Idempotency keys.
+- Duplicate-event protection.
+- Versioned business records.
+- Audit logging.
+- Role-based access.
+- Validated status transitions.
+- Data reconciliation.
+- Error recovery.
+- Historical traceability.
+
+Critical rules:
+
+1. Never deduct inventory twice for one business event.
+2. Never post the same accounting entry twice.
+3. Never count a paid order as completed sales more than once.
+4. Never mix planned and actual production.
+5. Never treat unapproved expenses as posted expenses.
+6. Never overwrite historical recipe versions.
+7. Never modify closed financial periods without an authorized adjustment workflow.
+8. Never treat missing data as zero without a defined policy.
+9. Never use forecasts as actual accounting transactions.
+10. Never allow AI to make unauthorized financial or operational postings.
+
+---
+
+# PART E — OPERATIONAL ANALYTICS & INTELLIGENCE
+
+# 15. KPI ENGINE
+
+Create a centralized and reusable KPI calculation layer.
+
+Every KPI must contain:
+
+- KPI ID.
+- Name.
+- Business definition.
+- Formula.
+- Unit.
+- Data source.
+- Calculation frequency.
+- Aggregation method.
+- Target.
+- Threshold.
+- Owner.
+- Historical values.
+- Validation rules.
+
+Support the following dimensions:
+
+- Company.
+- Region.
+- Outlet.
+- Product.
+- Ingredient.
+- Employee.
+- Department.
+- Station.
+- Shift.
+- Date.
+
+Ensure aggregation logic is correct.
+
+For example, company-wide food cost percentage must be calculated from aggregated cost and sales values, not by blindly averaging outlet percentages.
+
+Likewise, productivity ratios should use their underlying numerators and denominators.
+
+---
+
+# 16. AI RECOMMENDATION ENGINE
+
+Create an operational recommendation engine using validated FEEF business data.
+
+Recommendation categories:
+
+- Production optimization.
+- Workforce optimization.
+- Waste reduction.
+- Ingredient cost optimization.
+- Budget control.
+- Outlet improvement.
+- Demand planning.
+- Inventory replenishment.
+
+Every recommendation must include:
+
+- Recommendation ID.
+- Source module.
+- Outlet.
+- Detection time.
+- Business problem.
+- Supporting evidence.
+- Estimated impact.
+- Confidence.
+- Suggested action.
+- Required approval.
+- Responsible person.
+- Execution status.
+- Measured outcome.
+
+Clearly distinguish:
+
+- Observed facts.
+- Calculated metrics.
+- Statistical anomalies.
+- AI hypotheses.
+- Proposed actions.
+
+Do not fabricate causal explanations.
+
+---
+
+# PART F — UI/UX DESIGN REQUIREMENTS
+
+# 17. OPERATIONAL EXCELLENCE DESIGN SYSTEM
+
+Use the existing FEEF design system.
+
+Inspect `design-system/nusaqsr-intelligence/` before introducing new components.
+
+Design direction:
+
+**Premium Enterprise Operational Intelligence Dashboard.**
+
+Visual identity:
+
+- Primary navy: #101827
+- Slate: #1E293B
+- Background: #F8FAFC
+- Primary blue: #2563EB
+- Success: #10B981
+- Warning: #F59E0B
+- Danger: #EF4444
+- Intelligence accent: #8B5CF6
+
+Typography: Poppins, consistent with the existing design system.
+
+## 17.1 Main Navigation
+
+```text
+OPERATIONAL EXCELLENCE
+│
+├── Command Center
+│
+├── Production Planning
+│   ├── Production Overview
+│   ├── Demand-Based Planning
+│   ├── Production Schedule
+│   ├── Capacity Planning
+│   ├── Production Execution
+│   └── Production Variance
+│
+├── Workforce Intelligence
+│   ├── Workforce Overview
+│   ├── Shift Scheduling
+│   ├── Labor Allocation
+│   ├── Attendance & Overtime
+│   └── Productivity Analytics
+│
+├── Waste & Yield Management
+│   ├── Waste Dashboard
+│   ├── Waste Recording
+│   ├── Yield Analysis
+│   ├── Spoilage Tracking
+│   └── Corrective Actions
+│
+├── Food Cost Intelligence
+│   ├── Food Cost Dashboard
+│   ├── Standard vs Actual
+│   ├── Ingredient Variance
+│   ├── Product Profitability
+│   └── Cost Investigation
+│
+├── Budget & Expense
+│   ├── Budget Overview
+│   ├── Budget Planning
+│   ├── Expense Management
+│   ├── Approval Center
+│   └── Budget vs Actual
+│
+├── Outlet Benchmarking
+│   ├── Corporate Scorecard
+│   ├── Outlet Comparison
+│   ├── Regional Performance
+│   ├── KPI Ranking
+│   └── Improvement Plans
+│
+└── AI Demand Forecasting
+    ├── Forecast Dashboard
+    ├── Demand Analysis
+    ├── Product Forecast
+    ├── Ingredient Forecast
+    ├── Production Recommendation
+    ├── Workforce Recommendation
+    └── Forecast Evaluation
+```
+
+## 17.2 Dashboard Components
+
+Build reusable components:
+
+- KPI cards.
+- Trend charts.
+- Variance charts.
+- Forecast charts.
+- Performance heatmaps.
+- Outlet ranking tables.
+- Production schedule boards.
+- Waste analytics tables.
+- Cost variance waterfalls.
+- Labor utilization charts.
+- Alert cards.
+- Recommendation panels.
+- Approval queues.
+- Drill-down tables.
+
+All charts must use real backend data.
+
+Avoid decorative visualizations that do not support an operational decision.
+
+---
+
+# PART G — SECURITY, GOVERNANCE & PERMISSIONS
+
+# 18. ROLE-BASED ACCESS CONTROL
+
+Support:
+
+- Owner.
+- CEO.
+- COO.
+- CFO.
+- Operations Director.
+- Operations Manager.
+- Regional Manager.
+- Outlet Manager.
+- Production Supervisor.
+- Kitchen Supervisor.
+- HR Manager.
+- Workforce Planner.
+- Inventory Manager.
+- Finance Manager.
+- Cost Controller.
+- Procurement Manager.
+- Business Analyst.
+- Auditor.
+
+Configure permissions at:
+
+- Module level.
+- Page level.
+- Action level.
+- Outlet level.
+- Regional level.
+- Financial data level.
+
+Implement separation of duties for:
+
+- Expense submission and approval.
+- Budget creation and approval.
+- Inventory adjustments.
+- Waste approval.
+- Production plan approval.
+- Payroll-related access.
+- Financial posting.
+
+Protect employee and customer data.
+
+Maintain audit logs for all critical operations.
+
+---
+
+# PART H — MODULE HEALTH & IMPLEMENTATION MONITORING
+
+# 19. P1 MODULE HEALTH CONTROL CENTER
+
+Build a dedicated P1 implementation and health monitoring environment.
+
+For each module, monitor:
+
+- Frontend implementation.
+- Backend implementation.
+- Database integration.
+- API availability.
+- Cross-module integration.
+- Business workflow.
+- Data accuracy.
+- Automated tests.
+- Last successful test.
+- Last failed test.
+- Outstanding issues.
+
+Use statuses:
+
+- NOT IMPLEMENTED.
+- UI IMPLEMENTED.
+- BACKEND IMPLEMENTED.
+- DATABASE CONNECTED.
+- INTEGRATION IN PROGRESS.
+- FUNCTIONAL.
+- VERIFIED.
+- DEGRADED.
+- FAILED.
+
+Only classify a module as VERIFIED when its required end-to-end tests pass.
+
+Build a P1 completion dashboard with:
+
+- Overall P1 status.
+- Seven module statuses.
+- Feature completion.
+- Integration completion.
+- Failed tests.
+- Critical issues.
+- Outstanding development tasks.
+
+The monitoring system must derive its results from actual test execution and system telemetry.
+
+---
+
+# PART I — QUALITY ASSURANCE & ACCEPTANCE TESTING
+
+# 20. MANDATORY END-TO-END TESTS
+
+## Test 01 — Demand to Production
+
+Generate demand forecast.
+
+Create production plan.
+
+Review and approve production.
+
+Execute production.
+
+Compare planned versus actual output.
+
+Expected: correct production records and variance calculations.
+
+## Test 02 — Workforce Scheduling
+
+Generate staffing recommendations.
+
+Create shift schedules.
+
+Record attendance.
+
+Calculate actual labor hours.
+
+Compare staffing needs against actual demand.
+
+Expected: accurate workforce productivity metrics.
+
+## Test 03 — Waste Management
+
+Record waste.
+
+Attach evidence.
+
+Approve the adjustment where required.
+
+Update inventory through the authorized movement.
+
+Calculate waste cost and yield.
+
+Expected: traceable waste records and no duplicate stock deduction.
+
+## Test 04 — Food Cost Variance
+
+Load approved recipe standards.
+
+Process sales and production records.
+
+Calculate theoretical consumption.
+
+Reconcile actual consumption.
+
+Calculate price and quantity variances.
+
+Expected: food cost variance reconciles to source transactions.
+
+## Test 05 — Budget and Expense
+
+Create budget.
+
+Submit expense request.
+
+Approve expense.
+
+Record invoice and payment.
+
+Post accounting entry.
+
+Expected: accurate budget utilization and accounting reconciliation.
+
+## Test 06 — Outlet Benchmarking
+
+Select multiple outlets.
+
+Calculate standardized KPIs.
+
+Compare outlets.
+
+Generate performance scores.
+
+Expected: mathematically correct rankings and traceable data.
+
+## Test 07 — AI Demand Forecasting
+
+Train or execute an eligible forecasting model.
+
+Generate forecast.
+
+Compare with baseline.
+
+Evaluate against actual sales.
+
+Expected: forecast results, uncertainty, and model evaluation are recorded.
+
+## Test 08 — Cross-Module Integration
+
+Run an integrated business scenario.
+
+Verify that changes propagate to the correct dependent modules.
+
+Expected: no duplicated records or inconsistent business metrics.
+
+## Test 09 — Security
+
+Test unauthorized access to:
+
+- Employee data.
+- Financial information.
+- Budget approvals.
+- Operational adjustments.
+- Restricted outlets.
+
+Expected: server-side access restrictions are enforced.
+
+## Test 10 — Failure Recovery
+
+Simulate:
+
+- API failures.
+- Network interruption.
+- Duplicate requests.
+- Failed background jobs.
+- Database transaction rollback.
+- WebSocket disconnection.
+
+Expected: data consistency is maintained and failed processes can recover safely.
+
+---
+
+# PART J — IMPLEMENTATION ROADMAP
+
+# 21. PHASED DEVELOPMENT PLAN
+
+## PHASE 0 — DEEP AUDIT
+
+Deliver:
+
+- P1 feature inventory.
+- Existing module mapping.
+- Database mapping.
+- API mapping.
+- Dependency mapping.
+- Feature-gap matrix.
+- Technical risk assessment.
+
+Do not begin major feature implementation before this phase is completed.
+
+## PHASE 1 — SHARED OPERATIONAL FOUNDATION
+
+Implement:
+
+- Operational KPI engine.
+- Shared filters.
+- Alert infrastructure.
+- Approval workflow integration.
+- Audit trail.
+- Data validation.
+- Operational command center foundation.
+
+## PHASE 2 — PRODUCTION & WORKFORCE
+
+Implement:
+
+- Production Planning.
+- Capacity Management.
+- Workforce Scheduling.
+- Labor Productivity.
+- Production Variance.
+
+## PHASE 3 — WASTE, YIELD & FOOD COST
+
+Implement:
+
+- Waste Recording.
+- Yield Analysis.
+- Waste Cost.
+- Food Cost Variance.
+- Ingredient Variance.
+- Corrective Actions.
+
+## PHASE 4 — BUDGET & EXPENSE
+
+Implement:
+
+- Budget Planning.
+- Expense Requests.
+- Approval Matrix.
+- Budget vs Actual.
+- Expense Forecasting.
+- Accounting Integration.
+
+## PHASE 5 — MULTI-OUTLET BENCHMARKING
+
+Implement:
+
+- Corporate Scorecard.
+- Outlet KPI.
+- Regional Comparison.
+- Outlet Ranking.
+- Performance Improvement Plans.
+
+## PHASE 6 — AI DEMAND FORECASTING
+
+Implement:
+
+- Historical Data Preparation.
+- Forecasting Engine.
+- Forecast Evaluation.
+- Demand-to-Production.
+- Ingredient Requirements.
+- Workforce Recommendations.
+
+## PHASE 7 — INTEGRATION & RELEASE
+
+Perform:
+
+- End-to-end testing.
+- Regression testing.
+- Security testing.
+- Data integrity validation.
+- Performance testing.
+- Production readiness assessment.
+- Documentation.
+
+---
+
+# PART K — REQUIRED DOCUMENTATION & DELIVERABLES
+
+# 22. DEVELOPMENT OUTPUTS
+
+Create and maintain:
+
+1. `FEEF_P1_SYSTEM_AUDIT.md`
+2. `FEEF_P1_FEATURE_INVENTORY.md`
+3. `FEEF_P1_GAP_ANALYSIS.md`
+4. `FEEF_P1_ARCHITECTURE.md`
+5. `FEEF_P1_DATA_DICTIONARY.md`
+6. `FEEF_P1_API_CATALOG.md`
+7. `FEEF_P1_KPI_DEFINITIONS.md`
+8. `FEEF_P1_INTEGRATION_MAP.md`
+9. `FEEF_P1_TESTING_REPORT.md`
+10. `FEEF_P1_MODULE_HEALTH.md`
+11. `FEEF_P1_USER_GUIDE.md`
+12. `FEEF_P1_RELEASE_NOTES.md`
+
+Documentation must reflect the real repository and implemented functionality.
+
+---
+
+# PART L — FINAL ACCEPTANCE CRITERIA
+
+# 23. DEFINITION OF DONE
+
+P1 is considered successfully implemented when:
+
+1. Operational performance can be monitored centrally.
+2. Demand forecasts can generate production recommendations.
+3. Production plans can be executed and reconciled.
+4. Workforce schedules can be linked to demand and actual labor.
+5. Waste can be recorded, costed, and analyzed.
+6. Recipe yield can be compared with actual output.
+7. Standard food cost can be compared with actual consumption.
+8. Food cost variance can be traced to its underlying causes.
+9. Budgets can be created and approved.
+10. Expenses can be submitted, approved, recorded, and reconciled.
+11. Outlet performance can be benchmarked.
+12. AI recommendations can be reviewed and measured.
+13. All seven modules share validated FEEF business data.
+14. Critical workflows have automated tests.
+15. Historical business records remain intact.
+16. Security and permissions are enforced.
+17. The application remains compatible with existing FEEF functionality.
+18. System health reflects actual technical and functional status.
+
+# 24. FINAL EXECUTION INSTRUCTIONS
+
+Follow this exact sequence:
+
+AUDIT → INVENTORY → GAP ANALYSIS → ARCHITECTURE → DATA VALIDATION → IMPLEMENTATION → INTEGRATION → TESTING → VERIFICATION → DOCUMENTATION.
+
+Do not implement all modules blindly in one operation.
+
+Do not build disconnected dashboards.
+
+Do not fabricate transactions.
+
+Do not duplicate existing engines.
+
+Do not claim a feature is functional without evidence.
+
+Do not replace existing application architecture unnecessarily.
+
+Preserve the FEEF identity and existing business workflows.
+
+Prioritize data integrity, financial accuracy, operational reliability, scalability, and maintainability.
+
+The final result must be:
+
+**FEEF — OPERATIONAL EXCELLENCE**
+
+An integrated operational management environment that connects demand, production, workforce, inventory consumption, waste, food cost, budgeting, and outlet performance.
+
+**ONE PLATFORM. SEVEN OPERATIONAL MODULES. ONE CONNECTED FAST FOOD BUSINESS ECOSYSTEM.**

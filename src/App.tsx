@@ -16,6 +16,7 @@ import { FormulaTraceModal } from './components/FormulaTraceModal';
 import { FeedbackBanner } from './components/ui';
 import { ExecutiveOverviewView } from './views/ExecutiveOverviewView';
 import { AssumptionsHubView } from './views/AssumptionsHubView';
+import { IndustrySimulationCenterView } from './views/IndustrySimulationCenterView';
 import { BusinessLogicWorkflowView } from './views/BusinessLogicWorkflowView';
 import { StrategyFoundationView } from './views/StrategyFoundationView';
 import { FeasibilityMarketView } from './views/FeasibilityMarketView';
@@ -50,6 +51,26 @@ import { ExpenseManagementView } from './views/ExpenseManagementView';
 import { ExpansionOpsView } from './views/ExpansionOpsView';
 import { ApprovalCenterView } from './views/ApprovalCenterView';
 import { ModuleHealthControlCenterView } from './views/ModuleHealthControlCenterView';
+import { P1CommandCenterView } from './views/p1/P1CommandCenterView';
+import { P1ProductionView } from './views/p1/P1ProductionView';
+import { P1WorkforceView } from './views/p1/P1WorkforceView';
+import { P1WasteYieldView } from './views/p1/P1WasteYieldView';
+import { P1FoodCostView } from './views/p1/P1FoodCostView';
+import { P1BudgetExpenseView } from './views/p1/P1BudgetExpenseView';
+import { P1BenchmarkingView } from './views/p1/P1BenchmarkingView';
+import { P1ForecastingView } from './views/p1/P1ForecastingView';
+import { P1ModuleHealthView } from './views/p1/P1ModuleHealthView';
+import { P2CommandCenterView } from './views/p2/P2CommandCenterView';
+import { P2CustomerIntelView } from './views/p2/P2CustomerIntelView';
+import { P2PricingIntelView } from './views/p2/P2PricingIntelView';
+import { P2LocationIntelView } from './views/p2/P2LocationIntelView';
+import { P2FraudIntelView } from './views/p2/P2FraudIntelView';
+import { P2MaintenanceIntelView } from './views/p2/P2MaintenanceIntelView';
+import { P2SustainabilityView } from './views/p2/P2SustainabilityView';
+import { P2MarketIntelView } from './views/p2/P2MarketIntelView';
+import { P2SimulationOptView } from './views/p2/P2SimulationOptView';
+import { P2CopilotView } from './views/p2/P2CopilotView';
+import { P2GovernanceControlView } from './views/p2/P2GovernanceControlView';
 import {
   Activity,
   ArrowRightLeft,
@@ -74,6 +95,7 @@ import {
   GitBranch,
   HeartHandshake,
   Landmark,
+  Layers,
   LayoutDashboard,
   Menu,
   Moon,
@@ -139,7 +161,40 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'risk', label: '01.5 · Scenario & Risk Lab', icon: Activity },
       { id: 'bi', label: '01.6 · Corporate Governance & BI', icon: Building2 },
       { id: 'assumptions', label: '00 · Assumptions Input Hub', icon: SlidersHorizontal },
+      { id: 'industry_sim', label: '00A · Industry Template & Sim', icon: Layers },
       { id: 'logicflow', label: '00B · Business Logic & Flow', icon: Workflow },
+    ],
+  },
+  {
+    hubCode: 'HUB_P1',
+    title: 'OPERATIONAL EXCELLENCE (P1)',
+    items: [
+      { id: 'p1_command', label: 'P1.1 · OpEx Command Center', icon: LayoutDashboard },
+      { id: 'p1_production', label: 'P1.2 · Production & Capacity', icon: Clock },
+      { id: 'p1_workforce', label: 'P1.3 · Workforce Productivity', icon: Users },
+      { id: 'p1_waste', label: 'P1.4 · Food Waste & Yield', icon: Trash2 },
+      { id: 'p1_food_cost', label: 'P1.5 · Food Cost Variance', icon: Flame },
+      { id: 'p1_budget_expense', label: 'P1.6 · Budget & Expense Ctrl', icon: Wallet },
+      { id: 'p1_benchmarking', label: 'P1.7 · Multi-Outlet Benchmark', icon: Award },
+      { id: 'p1_forecasting', label: 'P1.8 · AI Demand Forecasting', icon: BrainCircuit },
+      { id: 'p1_health', label: 'P1.9 · P1 Health & E2E Tests', icon: ShieldCheck },
+    ],
+  },
+  {
+    hubCode: 'HUB_P2',
+    title: 'ENTERPRISE INTELLIGENCE (P2)',
+    items: [
+      { id: 'p2_command', label: 'P2.0 · Intelligence Command', icon: LayoutDashboard },
+      { id: 'p2_customer', label: 'P2.1 · Customer Churn & CLV', icon: HeartHandshake },
+      { id: 'p2_pricing', label: 'P2.2 · Dynamic Pricing Engine', icon: TrendingUp },
+      { id: 'p2_location', label: 'P2.3 · Location & Expansion', icon: Compass },
+      { id: 'p2_fraud', label: 'P2.4 · Fraud & Anomaly Risk', icon: ShieldAlert },
+      { id: 'p2_maintenance', label: 'P2.5 · Predictive Maintenance', icon: Wrench },
+      { id: 'p2_sustainability', label: 'P2.6 · Sustainability & ESG', icon: Activity },
+      { id: 'p2_market', label: 'P2.7 · Market Intelligence', icon: BarChart3 },
+      { id: 'p2_simulation', label: 'P2.8 · Scenario & Optimizer', icon: SlidersHorizontal },
+      { id: 'p2_copilot', label: 'P2.9 · AI Operations Copilot', icon: BrainCircuit },
+      { id: 'p2_governance', label: 'P2.10 · AI Governance & Tests', icon: ShieldCheck },
     ],
   },
   {
@@ -229,13 +284,23 @@ const ALL_ROLES: Array<{ code: UserRole; label: string }> = [
   { code: 'CFO', label: 'CFO' },
   { code: 'MANAGEMENT', label: 'MANAGEMENT' },
   { code: 'FINANCE', label: 'FINANCE' },
+  { code: 'OPERATIONS_DIRECTOR', label: 'OPERATIONS_DIRECTOR' },
   { code: 'OPERATIONS_MANAGER', label: 'OPERATIONS_MANAGER' },
   { code: 'REGIONAL_MANAGER', label: 'REGIONAL_MANAGER' },
   { code: 'OUTLET_MANAGER', label: 'OUTLET_MANAGER' },
+  { code: 'PRODUCTION_SUPERVISOR', label: 'PRODUCTION_SUPERVISOR' },
+  { code: 'KITCHEN_SUPERVISOR', label: 'KITCHEN_SUPERVISOR' },
+  { code: 'HR_MANAGER', label: 'HR_MANAGER' },
+  { code: 'WORKFORCE_PLANNER', label: 'WORKFORCE_PLANNER' },
+  { code: 'INVENTORY_MANAGER', label: 'INVENTORY_MANAGER' },
+  { code: 'FINANCE_MANAGER', label: 'FINANCE_MANAGER' },
+  { code: 'COST_CONTROLLER', label: 'COST_CONTROLLER' },
+  { code: 'PROCUREMENT_MANAGER', label: 'PROCUREMENT_MANAGER' },
   { code: 'PROCUREMENT_OFFICER', label: 'PROCUREMENT_OFFICER' },
   { code: 'WAREHOUSE_STAFF', label: 'WAREHOUSE_STAFF' },
   { code: 'CASHIER', label: 'CASHIER' },
   { code: 'OPERATIONAL_STAFF', label: 'OPERATIONAL_STAFF' },
+  { code: 'BUSINESS_ANALYST', label: 'BUSINESS_ANALYST' },
   { code: 'AUDITOR', label: 'AUDITOR' },
   { code: 'ANALYST', label: 'ANALYST' },
 ];
@@ -974,6 +1039,13 @@ export default function App() {
                   onNavigate={navigateTo}
                 />
               )}
+              {activeNav === 'industry_sim' && (
+                <IndustrySimulationCenterView
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                  onNavigate={navigateTo}
+                />
+              )}
               {activeNav === 'logicflow' && (
                 <BusinessLogicWorkflowView
                   data={modelData}
@@ -1003,6 +1075,77 @@ export default function App() {
               )}
               {activeNav === 'risk' && <ScenarioRiskLabView darkMode={darkMode} onChanged={fetchAll} />}
               {activeNav === 'bi' && <BusinessIntelligenceView data={modelData} darkMode={darkMode} onChanged={fetchAll} />}
+
+              {/* HUB P1 · Operational Excellence & Intelligent Operations Management */}
+              {activeNav === 'p1_command' && (
+                <P1CommandCenterView
+                  outlets={ctx.outlets}
+                  outletId={outletId}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onNavigate={navigateTo}
+                  onChanged={fetchAll}
+                />
+              )}
+              {activeNav === 'p1_production' && (
+                <P1ProductionView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p1_workforce' && (
+                <P1WorkforceView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p1_waste' && (
+                <P1WasteYieldView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p1_food_cost' && (
+                <P1FoodCostView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p1_budget_expense' && (
+                <P1BudgetExpenseView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p1_benchmarking' && (
+                <P1BenchmarkingView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p1_forecasting' && (
+                <P1ForecastingView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p1_health' && (
+                <P1ModuleHealthView darkMode={darkMode} onNavigate={navigateTo} onChanged={fetchAll} />
+              )}
+
+              {/* HUB P2 · Advanced Enterprise Intelligence */}
+              {activeNav === 'p2_command' && (
+                <P2CommandCenterView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onNavigate={navigateTo} />
+              )}
+              {activeNav === 'p2_customer' && (
+                <P2CustomerIntelView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p2_pricing' && (
+                <P2PricingIntelView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p2_location' && (
+                <P2LocationIntelView outlets={ctx.outlets} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p2_fraud' && (
+                <P2FraudIntelView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p2_maintenance' && (
+                <P2MaintenanceIntelView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p2_sustainability' && (
+                <P2SustainabilityView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} />
+              )}
+              {activeNav === 'p2_market' && (
+                <P2MarketIntelView activeRole={activeRole} darkMode={darkMode} />
+              )}
+              {activeNav === 'p2_simulation' && (
+                <P2SimulationOptView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
+              {activeNav === 'p2_copilot' && (
+                <P2CopilotView outlets={ctx.outlets} outletId={outletId} activeRole={activeRole} darkMode={darkMode} />
+              )}
+              {activeNav === 'p2_governance' && (
+                <P2GovernanceControlView activeRole={activeRole} darkMode={darkMode} onChanged={fetchAll} />
+              )}
 
               {/* HUB 02 · Commercial, POS & Customer Experience */}
               {activeNav === 'pos' && (

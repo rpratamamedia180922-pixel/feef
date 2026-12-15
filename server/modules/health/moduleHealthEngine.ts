@@ -24,6 +24,9 @@ import { runSyntheticAutomatedTests } from '../../syntheticEngine.ts';
 import { getMaintenanceModuleHealth, runMaintenanceAcceptanceSuite, createWorkOrder, completeAndPostWorkOrder } from '../maintenance/maintenanceEngine.ts';
 import { getExpenseModuleHealth, runExpenseAcceptanceSuite, createExpenseRequest, decideExpenseRequest } from '../expenses/expenseEngine.ts';
 import { getExpansionOpsHealth, runExpansionOpsAcceptanceSuite } from '../expansionOps/expansionOpsEngine.ts';
+import { runP1MandatoryTestSuite } from '../p1/p1HealthAndTests.ts';
+import { runP2MandatoryAcceptanceSuite } from '../p2/p2HealthAndTests.ts';
+import { runIndustrySimTestSuite } from '../industrySim/industryTestSuite.ts';
 
 export type ModuleLifecycleStatus =
   | 'NOT IMPLEMENTED'
@@ -51,7 +54,7 @@ export interface ModuleHealthMatrixRow {
   moduleId: string;
   moduleCode: string;
   moduleName: string;
-  hubCode: 'HUB_01' | 'HUB_02' | 'HUB_03' | 'HUB_04' | 'HUB_05' | 'SHARED';
+  hubCode: 'HUB_01' | 'HUB_02' | 'HUB_03' | 'HUB_04' | 'HUB_05' | 'HUB_P1' | 'HUB_P2' | 'SHARED';
   hubName: string;
   navTarget: string;
   uiImplemented: boolean;
@@ -80,7 +83,7 @@ interface ModuleSpec {
   moduleId: string;
   moduleCode: string;
   moduleName: string;
-  hubCode: 'HUB_01' | 'HUB_02' | 'HUB_03' | 'HUB_04' | 'HUB_05' | 'SHARED';
+  hubCode: 'HUB_01' | 'HUB_02' | 'HUB_03' | 'HUB_04' | 'HUB_05' | 'HUB_P1' | 'HUB_P2' | 'SHARED';
   hubName: string;
   navTarget: string;
   tables: string[];
@@ -90,6 +93,7 @@ interface ModuleSpec {
 
 const HUB_MODULES_CATALOG: ModuleSpec[] = [
   // HUB 01
+  { moduleId: 'industry_sim', moduleCode: '01.0', moduleName: 'Industry Template & Simulation Engine', hubCode: 'HUB_01', hubName: 'HUB 01 · Business Command Center', navTarget: 'industry_sim', tables: ['synthetic_industry_templates', 'synthetic_provenance_registry', 'synthetic_custom_shocks'], suiteKey: 'industry_sim' },
   { moduleId: 'executive', moduleCode: '01.1', moduleName: 'Executive Dashboard', hubCode: 'HUB_01', hubName: 'HUB 01 · Business Command Center', navTarget: 'executive', tables: ['organizations', 'outlets', 'business_assumptions'], suiteKey: 'calc_model' },
   { moduleId: 'strategy', moduleCode: '01.2', moduleName: 'Strategic Management', hubCode: 'HUB_01', hubName: 'HUB 01 · Business Command Center', navTarget: 'strategy', tables: ['business_model_design', 'strategy_canvas_blocks', 'strategic_initiatives', 'kpi_framework'], suiteKey: 'calc_model' },
   { moduleId: 'feasibility', moduleCode: '01.3', moduleName: 'Business Feasibility', hubCode: 'HUB_01', hubName: 'HUB 01 · Business Command Center', navTarget: 'feasibility', tables: ['market_feasibility', 'location_candidates', 'benchmarks'], suiteKey: 'calc_model' },
@@ -152,6 +156,30 @@ const HUB_MODULES_CATALOG: ModuleSpec[] = [
   { moduleId: 'admin', moduleCode: 'S.3', moduleName: 'RBAC, Audit & Governance', hubCode: 'SHARED', hubName: 'Shared Platform Services', navTarget: 'admin', tables: ['rbac_roles', 'rbac_permissions', 'audit_logs'], suiteKey: 'platform_core' },
   { moduleId: 'synthetic', moduleCode: 'S.4', moduleName: 'Synthetic Data Lab', hubCode: 'SHARED', hubName: 'Shared Platform Services', navTarget: 'synthetic', tables: ['synthetic_datasets', 'synthetic_test_runs'], suiteKey: 'synthetic' },
   { moduleId: 'reports', moduleCode: 'S.5', moduleName: 'Reports, Backup & Exports', hubCode: 'SHARED', hubName: 'Shared Platform Services', navTarget: 'reports', tables: ['db_backup_snapshots', 'platform_notifications'], suiteKey: 'platform_core' },
+
+  // HUB P1 · Operational Excellence & Intelligent Operations
+  { moduleId: 'p1_command', moduleCode: 'P1.1', moduleName: 'Operational Excellence Command Center', hubCode: 'HUB_P1', hubName: 'HUB P1 · Operational Excellence', navTarget: 'p1_command', tables: ['p1_kpi_definitions', 'p1_operational_alerts', 'p1_management_actions'], suiteKey: 'p1_suite' },
+  { moduleId: 'p1_production', moduleCode: 'P1.2', moduleName: 'Advanced Production & Capacity', hubCode: 'HUB_P1', hubName: 'HUB P1 · Operational Excellence', navTarget: 'p1_production', tables: ['p1_production_plans', 'p1_production_plan_items', 'p1_production_schedules'], suiteKey: 'p1_suite' },
+  { moduleId: 'p1_workforce', moduleCode: 'P1.3', moduleName: 'Workforce Intelligence & Labor', hubCode: 'HUB_P1', hubName: 'HUB P1 · Operational Excellence', navTarget: 'p1_workforce', tables: ['p1_shift_templates', 'p1_employee_station_skills', 'p1_staffing_recommendations', 'p1_labor_allocations'], suiteKey: 'p1_suite' },
+  { moduleId: 'p1_waste', moduleCode: 'P1.4', moduleName: 'Food Waste, Yield & Efficiency', hubCode: 'HUB_P1', hubName: 'HUB P1 · Operational Excellence', navTarget: 'p1_waste', tables: ['p1_yield_measurements', 'p1_waste_insights', 'waste_records'], suiteKey: 'p1_suite' },
+  { moduleId: 'p1_food_cost', moduleCode: 'P1.5', moduleName: 'Food Cost Variance Intelligence', hubCode: 'HUB_P1', hubName: 'HUB P1 · Operational Excellence', navTarget: 'p1_food_cost', tables: ['p1_food_cost_snapshots', 'variance_investigations'], suiteKey: 'p1_suite' },
+  { moduleId: 'p1_budget_expense', moduleCode: 'P1.6', moduleName: 'Budget & Expense Cost Control', hubCode: 'HUB_P1', hubName: 'HUB P1 · Operational Excellence', navTarget: 'p1_budget_expense', tables: ['p1_budget_commitments', 'p1_expense_approval_matrix', 'expense_requests'], suiteKey: 'p1_suite' },
+  { moduleId: 'p1_benchmarking', moduleCode: 'P1.7', moduleName: 'Multi-Outlet Benchmarking', hubCode: 'HUB_P1', hubName: 'HUB P1 · Operational Excellence', navTarget: 'p1_benchmarking', tables: ['p1_benchmark_groups', 'p1_benchmark_weights', 'p1_outlet_improvement_plans'], suiteKey: 'p1_suite' },
+  { moduleId: 'p1_forecasting', moduleCode: 'P1.8', moduleName: 'AI Demand & Ops Forecasting', hubCode: 'HUB_P1', hubName: 'HUB P1 · Operational Excellence', navTarget: 'p1_forecasting', tables: ['p1_forecast_operational_plans', 'forecast_runs'], suiteKey: 'p1_suite' },
+  { moduleId: 'p1_health', moduleCode: 'P1.9', moduleName: 'P1 Health & Automated Tests', hubCode: 'HUB_P1', hubName: 'HUB P1 · Operational Excellence', navTarget: 'p1_health', tables: ['p1_test_runs', 'p1_ai_recommendations'], suiteKey: 'p1_suite' },
+
+  // HUB P2 · Advanced Enterprise Intelligence
+  { moduleId: 'p2_command', moduleCode: 'P2.0', moduleName: 'Enterprise Intelligence Command Center', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_command', tables: ['p2_ai_model_registry', 'p2_test_runs'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_customer', moduleCode: 'P2.1', moduleName: 'Customer Churn & CLV Intelligence', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_customer', tables: ['customers', 'p2_customer_churn_predictions', 'p2_customer_clv_snapshots', 'p2_customer_nba_recommendations', 'p2_campaign_experiments'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_pricing', moduleCode: 'P2.2', moduleName: 'Dynamic Pricing & Revenue Optimization', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_pricing', tables: ['products', 'p2_price_elasticity_models', 'p2_pricing_rules', 'p2_pricing_recommendations'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_location', moduleCode: 'P2.3', moduleName: 'Outlet Location & Expansion Intelligence', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_location', tables: ['expansion_proposed_outlets', 'p2_location_score_weights', 'p2_location_competitors'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_fraud', moduleCode: 'P2.4', moduleName: 'Advanced Fraud, Anomaly & Risk', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_fraud', tables: ['fraud_alerts', 'fraud_investigation_cases', 'fraud_detection_rules'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_maintenance', moduleCode: 'P2.5', moduleName: 'Predictive Maintenance & Equipment', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_maintenance', tables: ['maintenance_equipment', 'p2_equipment_readings', 'p2_maintenance_predictions'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_sustainability', moduleCode: 'P2.6', moduleName: 'Sustainability, ESG & Waste Analytics', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_sustainability', tables: ['waste_records', 'p2_emission_factors', 'p2_sustainability_logs'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_market', moduleCode: 'P2.7', moduleName: 'Competitive & Market Intelligence', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_market', tables: ['p2_market_competitors', 'p2_market_price_observations', 'p2_market_trends', 'p2_market_opportunities'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_simulation', moduleCode: 'P2.8', moduleName: 'AI Scenario Simulation & Optimization', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_simulation', tables: ['p2_simulation_scenarios', 'p2_optimization_runs'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_copilot', moduleCode: 'P2.9', moduleName: 'AI Operations Copilot & Assistant', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_copilot', tables: ['ai_conversations', 'ai_query_logs', 'ai_recommendations'], suiteKey: 'p2_suite' },
+  { moduleId: 'p2_governance', moduleCode: 'P2.10', moduleName: 'AI Governance, Model Monitoring & Control', hubCode: 'HUB_P2', hubName: 'HUB P2 · Advanced Enterprise Intelligence', navTarget: 'p2_governance', tables: ['p2_ai_model_registry', 'p2_ai_drift_alerts', 'p2_test_runs'], suiteKey: 'p2_suite' },
 ];
 
 function normalizeSuiteOutput(suiteKey: string, suiteName: string, raw: unknown, durationMs: number): SuiteNormalizedResult {
@@ -538,7 +566,7 @@ export function runCrossHubScenariosSuite(): CrossHubScenarioResult[] {
   return results;
 }
 
-export function runFullVerificationAndHealthCheck(triggeredBy = 'Control Center') {
+export async function runFullVerificationAndHealthCheck(triggeredBy = 'Control Center') {
   const t0 = Date.now();
   const suites: SuiteNormalizedResult[] = [];
 
@@ -596,6 +624,26 @@ export function runFullVerificationAndHealthCheck(triggeredBy = 'Control Center'
       }
     }
   });
+  execSuite('industry_sim', 'Industry Template & Universal Sim Suite (TEST 01–20)', () => runIndustrySimTestSuite({ skip50kBenchmark: true }));
+  execSuite('p1_suite', 'P1 Operational Excellence Suite (Tests 01-10)', () => runP1MandatoryTestSuite(triggeredBy));
+  {
+    const s0 = Date.now();
+    try {
+      const p2Raw = await runP2MandatoryAcceptanceSuite(triggeredBy);
+      suites.push(normalizeSuiteOutput('p2_suite', 'P2 Advanced Enterprise Intelligence Suite (P2-T01 to P2-T10)', p2Raw, Date.now() - s0));
+    } catch (err) {
+      suites.push({
+        suiteKey: 'p2_suite',
+        suiteName: 'P2 Advanced Enterprise Intelligence Suite (P2-T01 to P2-T10)',
+        passed: 0,
+        total: 1,
+        allPassed: false,
+        durationMs: Date.now() - s0,
+        error: err instanceof Error ? err.message : String(err),
+        cases: [{ name: 'P2 Acceptance Suite', pass: false, detail: err instanceof Error ? err.message : String(err) }],
+      });
+    }
+  }
 
   const crossHubScenarios = runCrossHubScenariosSuite();
   const scenariosPassed = crossHubScenarios.filter((s) => s.pass).length;

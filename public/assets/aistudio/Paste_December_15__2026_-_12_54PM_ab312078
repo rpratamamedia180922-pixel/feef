@@ -1,0 +1,2026 @@
+# MASTER DEVELOPMENT PROMPT
+# FEEF — P2 ADVANCED ENTERPRISE INTELLIGENCE
+## Enterprise AI, Predictive Analytics, Decision Intelligence & Autonomous Business Optimization
+
+---
+
+# 1. PROJECT IDENTITY
+
+You are an elite enterprise software engineering, artificial intelligence, data science, and QSR business transformation team.
+
+Your task is to develop the P2 Advanced Enterprise Intelligence domain inside the existing FEEF application.
+
+Repository:
+
+https://github.com/rpratamamedia180922-pixel/feef.git
+
+Existing platform:
+
+FEEF — Integrated Fast Food Business Management & Intelligence Platform.
+
+Target development domain:
+
+**P2 — ADVANCED ENTERPRISE INTELLIGENCE**
+
+This development must transform FEEF from a conventional fast food business management platform into a more advanced, data-driven, predictive, and decision-oriented enterprise QSR management system.
+
+The intelligence layer must support:
+
+- Predictive business analytics.
+- Customer behavior intelligence.
+- Revenue optimization.
+- Dynamic pricing.
+- Fraud and anomaly detection.
+- Predictive equipment maintenance.
+- Location intelligence.
+- Sustainability analytics.
+- Scenario simulation.
+- AI-powered management recommendations.
+- Enterprise decision support.
+
+IMPORTANT:
+
+This is an expansion of the EXISTING FEEF SYSTEM.
+
+Do not build a separate application.
+
+Do not replace the existing FEEF architecture.
+
+Do not create duplicate functionality.
+
+Do not disconnect existing business modules.
+
+Do not remove historical data.
+
+All intelligence capabilities must be integrated into the existing FEEF ecosystem.
+
+---
+
+# 2. EXISTING FEEF ARCHITECTURE & INTEGRATION REQUIREMENTS
+
+Before implementation, inspect the complete repository.
+
+Previously identified technology includes:
+
+- React 19.
+- TypeScript.
+- Vite 8.
+- Node.js.
+- Express 4.
+- SQLite.
+- better-sqlite3.
+- WebSocket.
+- Google GenAI.
+- ECharts.
+
+Verify the current implementation before making architectural decisions.
+
+Inspect:
+
+- Frontend routes.
+- Existing pages.
+- Backend services.
+- API endpoints.
+- Database schema.
+- Existing AI services.
+- Existing analytics engines.
+- Existing authentication.
+- Existing RBAC.
+- Existing design system.
+- Existing integration contracts.
+
+Particular attention must be given to existing engines:
+
+- CRM Engine.
+- Menu Engineering Engine.
+- Fraud Detection Engine.
+- Expansion Intelligence Engine.
+- Recipe/BOM Engine.
+- Existing demand forecasting capabilities.
+- Existing executive BI.
+
+Extend existing engines instead of creating duplicates.
+
+Create an inventory of reusable components and services before coding.
+
+## 2.1 Integration with the five existing HUBS
+
+P2 must connect to:
+
+HUB 01 — Business Command Center:
+- Executive dashboard.
+- Strategic KPIs.
+- Corporate performance.
+- Business scenarios.
+- Management reporting.
+
+HUB 02 — Commercial & Customer:
+- POS.
+- Order management.
+- Product and menu.
+- Payment.
+- Customer 360.
+- Loyalty.
+- Promotion.
+- Sales channels.
+
+HUB 03 — Operations & Supply Chain:
+- Outlet.
+- Workforce.
+- Kitchen.
+- Production.
+- Recipe/BOM.
+- Inventory.
+- Warehouse.
+- Procurement.
+- Supplier.
+- Food safety.
+- Maintenance.
+- Waste management.
+
+HUB 04 — Finance & Accounting:
+- Cost management.
+- Budget.
+- Expense.
+- General ledger.
+- Financial statements.
+- Cash flow.
+- Tax.
+- CAPEX.
+- Investment.
+
+HUB 05 — AI & Business Intelligence:
+- Demand forecasting.
+- Menu engineering.
+- Food cost variance.
+- Procurement intelligence.
+- Customer intelligence.
+- Fraud detection.
+- Expansion intelligence.
+- Executive BI.
+
+P2 is the advanced intelligence extension of these capabilities.
+
+---
+
+# 3. MASTER OBJECTIVE
+
+Build an integrated enterprise intelligence environment that can understand historical business performance, identify operational and financial risks, forecast future conditions, simulate business decisions, and recommend appropriate management actions.
+
+The system must follow the intelligence maturity model:
+
+LEVEL 1 — DESCRIPTIVE INTELLIGENCE
+What happened?
+
+LEVEL 2 — DIAGNOSTIC INTELLIGENCE
+Why did it happen?
+
+LEVEL 3 — PREDICTIVE INTELLIGENCE
+What is likely to happen?
+
+LEVEL 4 — PRESCRIPTIVE INTELLIGENCE
+What should management do?
+
+LEVEL 5 — DECISION INTELLIGENCE
+What is the expected business impact of each decision?
+
+LEVEL 6 — CONTROLLED AUTOMATION
+Which approved actions can safely be executed automatically?
+
+Do not implement autonomous business decisions without approval controls, explainability, and measurable business safeguards.
+
+---
+
+# 4. P2 MODULE ARCHITECTURE
+
+Develop the following ten intelligence submodules.
+
+# MODULE 01 — CUSTOMER CHURN PREDICTION & CUSTOMER LIFETIME INTELLIGENCE
+
+Domain:
+Customer Intelligence & Revenue Retention.
+
+Objective:
+
+Develop an advanced customer intelligence system that predicts customer inactivity, identifies customer retention risks, estimates customer lifetime value, and recommends personalized retention strategies.
+
+## 01.1 Customer 360 Intelligence
+
+Integrate the existing CRM engine.
+
+Consolidate:
+
+- Customer profiles.
+- Transaction history.
+- Order frequency.
+- Purchase recency.
+- Monetary value.
+- Product preferences.
+- Average order value.
+- Preferred sales channels.
+- Promotion usage.
+- Loyalty activity.
+- Feedback history.
+- Complaint history.
+- Customer engagement.
+
+Support a unified customer timeline.
+
+## 01.2 RFM Intelligence
+
+Calculate:
+
+- Recency.
+- Frequency.
+- Monetary value.
+
+Create customer segments:
+
+- Champions.
+- Loyal Customers.
+- Potential Loyalists.
+- New Customers.
+- Promising Customers.
+- Need Attention.
+- About to Sleep.
+- At Risk.
+- Cannot Lose Them.
+- Hibernating.
+- Lost Customers.
+
+Allow configurable segmentation rules.
+
+## 01.3 Customer Churn Prediction
+
+Predict the probability that a customer will become inactive within configurable time windows.
+
+Features:
+
+- 7-day risk.
+- 30-day risk.
+- 60-day risk.
+- 90-day risk.
+- Churn probability.
+- Risk classification.
+- Confidence level.
+- Main contributing factors.
+- Historical behavior comparison.
+
+Define churn separately for different customer cohorts and purchase frequencies.
+
+Do not assume every customer who has not purchased for seven days has churned.
+
+## 01.4 Customer Lifetime Value
+
+Calculate:
+
+- Historical CLV.
+- Predicted CLV.
+- Average revenue per customer.
+- Estimated gross contribution.
+- Retention-adjusted value.
+- Acquisition cost, where available.
+- Customer profitability.
+
+Distinguish revenue-based CLV from contribution-margin-based CLV.
+
+## 01.5 Next Best Action Intelligence
+
+Recommend actions such as:
+
+- Personalized promotion.
+- Loyalty rewards.
+- Product recommendations.
+- Re-engagement campaign.
+- Win-back campaign.
+- Cross-selling.
+- Upselling.
+- Customer service intervention.
+
+Every recommendation must contain:
+
+- Target customer segment.
+- Business objective.
+- Suggested action.
+- Expected conversion.
+- Estimated cost.
+- Expected contribution margin.
+- Risk of excessive discounting.
+- Success measurement.
+
+## 01.6 Campaign Effectiveness
+
+Measure:
+
+- Campaign conversion.
+- Redemption rate.
+- Incremental revenue.
+- Incremental gross profit.
+- Customer retention.
+- Repeat purchase.
+- Promotion cannibalization.
+- Return on marketing investment.
+
+Where possible, use randomized holdout groups or controlled experiments to distinguish incremental impact from purchases that would have happened anyway.
+
+## 01.7 Customer Churn Dashboard
+
+Create:
+
+- Customer health overview.
+- Churn risk distribution.
+- Customer segment distribution.
+- High-value customers at risk.
+- CLV ranking.
+- Retention campaign performance.
+- Customer cohort analysis.
+- Retention trend.
+- Repeat purchase trend.
+
+---
+
+# MODULE 02 — DYNAMIC PRICING & REVENUE OPTIMIZATION INTELLIGENCE
+
+Domain:
+Commercial Intelligence & Revenue Management.
+
+Objective:
+
+Develop a pricing intelligence engine that evaluates product profitability, price elasticity, customer demand, promotional impact, and revenue opportunities.
+
+Dynamic pricing must be controlled by authorized business policies.
+
+## 02.1 Product Pricing Intelligence
+
+Analyze:
+
+- Current selling price.
+- Historical prices.
+- Standard product cost.
+- Actual product cost.
+- Contribution margin.
+- Product popularity.
+- Sales volume.
+- Customer demand.
+- Product availability.
+- Outlet-level performance.
+- Channel-level performance.
+
+## 02.2 Price Elasticity Analytics
+
+Estimate how demand changes in response to price changes.
+
+Consider:
+
+- Historical price variations.
+- Product sales volume.
+- Promotions.
+- Competitor prices, where reliable.
+- Seasonality.
+- Day of week.
+- Outlet differences.
+- Product substitutes.
+- Bundling effects.
+
+Clearly distinguish observed correlations from causal elasticity estimates.
+
+Use controlled price experiments where legally and operationally appropriate.
+
+## 02.3 Price Optimization Engine
+
+Generate recommended pricing scenarios.
+
+For each product:
+
+- Current price.
+- Recommended price.
+- Price change percentage.
+- Expected sales volume.
+- Expected revenue.
+- Expected contribution margin.
+- Estimated customer impact.
+- Confidence interval.
+- Assumptions.
+- Recommendation rationale.
+
+Optimize for configurable objectives:
+
+- Revenue maximization.
+- Contribution margin maximization.
+- Profitability.
+- Sales volume.
+- Market penetration.
+- Customer retention.
+
+Do not optimize revenue while ignoring product cost and contribution margin.
+
+## 02.4 Dynamic Pricing Rules
+
+Support:
+
+- Outlet-specific pricing.
+- Channel-specific pricing.
+- Time-based pricing.
+- Promotion-based pricing.
+- Inventory-sensitive recommendations.
+- Demand-based recommendations.
+- Product availability constraints.
+
+All pricing rules must respect approved business policies.
+
+Do not automatically change customer-facing prices without authorization.
+
+## 02.5 Menu Bundle Optimization
+
+Analyze:
+
+- Product combinations.
+- Basket composition.
+- Attach rates.
+- Combo profitability.
+- Add-on acceptance.
+- Cross-selling.
+- Upselling.
+- Bundle contribution margin.
+
+Recommend combinations that increase customer value and business profitability.
+
+## 02.6 Pricing Simulation
+
+Allow managers to simulate:
+
+- Price increase.
+- Price decrease.
+- Ingredient price increase.
+- Discount changes.
+- Bundle restructuring.
+- Competitor price changes.
+- Channel commission changes.
+
+Display the expected impact on revenue, volume, gross profit, and contribution margin.
+
+## 02.7 Pricing Dashboard
+
+Provide:
+
+- Price performance.
+- Margin by product.
+- Price elasticity.
+- Price opportunity matrix.
+- Product profitability ranking.
+- Pricing recommendation queue.
+- Promotion profitability.
+- Outlet pricing comparison.
+
+---
+
+# MODULE 03 — OUTLET LOCATION & EXPANSION INTELLIGENCE
+
+Domain:
+Geospatial Intelligence & Corporate Expansion.
+
+Objective:
+
+Create a location intelligence system for evaluating potential fast food outlet locations and managing expansion decisions.
+
+Extend the existing Expansion Intelligence engine.
+
+## 03.1 Geospatial Location Management
+
+Support:
+
+- Map-based location exploration.
+- Candidate outlet locations.
+- Existing outlet locations.
+- Competitor locations.
+- Commercial centers.
+- Offices.
+- Schools.
+- Universities.
+- Residential areas.
+- Transportation hubs.
+- Population indicators.
+- Traffic indicators.
+
+Use reliable and licensed geographic data sources.
+
+## 03.2 Catchment Area Analysis
+
+Calculate configurable catchment zones.
+
+Analyze:
+
+- Population density.
+- Customer accessibility.
+- Estimated travel time.
+- Pedestrian activity, where data exists.
+- Vehicle traffic, where data exists.
+- Commercial activity.
+- Residential concentration.
+- Delivery coverage.
+
+Distinguish real measured data from proxy estimates.
+
+## 03.3 Competitor Intelligence
+
+Track:
+
+- Competitor locations.
+- Distance.
+- Product categories.
+- Price positioning.
+- Brand positioning.
+- Public ratings.
+- Opening hours.
+- Competitive density.
+
+Use only lawful, accessible, and appropriately sourced information.
+
+## 03.4 Location Scoring Engine
+
+Create a transparent weighted scoring model.
+
+Possible criteria:
+
+- Market potential.
+- Population.
+- Accessibility.
+- Competition.
+- Rental cost.
+- Visibility.
+- Traffic.
+- Delivery potential.
+- Estimated sales.
+- Investment requirements.
+- Operating risk.
+
+Allow management to change scoring weights.
+
+Show how the score changes when assumptions change.
+
+## 03.5 Outlet Financial Feasibility
+
+Generate:
+
+- Initial CAPEX.
+- Rental expenses.
+- Equipment investment.
+- Renovation.
+- Workforce requirements.
+- Initial inventory.
+- Expected sales.
+- Operating expenses.
+- EBITDA.
+- Break-even point.
+- Payback period.
+- NPV.
+- IRR.
+- Sensitivity analysis.
+
+## 03.6 Expansion Scenario Comparison
+
+Compare candidate locations:
+
+- Location A.
+- Location B.
+- Location C.
+- Existing outlet benchmark.
+
+Show:
+
+- Expected profitability.
+- Investment requirement.
+- Risk.
+- Market attractiveness.
+- Financial return.
+- Forecast confidence.
+
+## 03.7 Cannibalization Analysis
+
+Estimate potential revenue cannibalization between nearby outlets.
+
+Analyze:
+
+- Catchment overlap.
+- Customer distribution.
+- Existing outlet revenue.
+- Delivery radius overlap.
+- Expected incremental demand.
+
+## 03.8 Expansion Decision Dashboard
+
+Provide:
+
+- Interactive map.
+- Candidate location scorecards.
+- Competitor map.
+- Catchment analysis.
+- Financial feasibility.
+- Expansion ranking.
+- Investment scenario comparison.
+- Management approval workflow.
+
+---
+
+# MODULE 04 — ADVANCED FRAUD, ANOMALY & RISK INTELLIGENCE
+
+Domain:
+Enterprise Risk & Fraud Analytics.
+
+Objective:
+
+Develop a comprehensive anomaly and risk detection system across commercial, operational, inventory, procurement, workforce, and financial processes.
+
+Extend the existing Fraud Detection engine.
+
+## 04.1 POS Fraud Intelligence
+
+Detect unusual patterns in:
+
+- Refunds.
+- Voids.
+- Discounts.
+- Cancelled orders.
+- Cash transactions.
+- Split payments.
+- Manual price changes.
+- Unusual cashier activity.
+- Abnormal transaction timing.
+
+## 04.2 Inventory Fraud Intelligence
+
+Analyze:
+
+- Unusual stock adjustments.
+- Repeated stock discrepancies.
+- Excessive wastage.
+- Unexplained consumption.
+- Negative inventory.
+- Unusual transfers.
+- Abnormal ingredient variance.
+- Repeated inventory corrections.
+
+## 04.3 Procurement Fraud Intelligence
+
+Detect:
+
+- Unusual supplier price increases.
+- Duplicate invoices.
+- Duplicate purchase orders.
+- Split purchasing patterns.
+- Abnormal approval patterns.
+- Purchase price variance.
+- Suspicious vendor concentration.
+- Receiving versus invoice discrepancies.
+
+## 04.4 Financial Anomaly Detection
+
+Monitor:
+
+- Duplicate payments.
+- Unusual expenses.
+- Unexpected journal entries.
+- Abnormal cash movement.
+- Repeated manual adjustments.
+- Reconciliation differences.
+- Unusual payment timing.
+
+## 04.5 Workforce Risk Analytics
+
+Detect statistical anomalies such as:
+
+- Unusual attendance patterns.
+- Abnormal overtime.
+- Repeated cash discrepancies associated with transactions.
+- Unusual approval patterns.
+- Inconsistent shift records.
+
+Do not interpret statistical correlation as proof of misconduct.
+
+## 04.6 Anomaly Detection Engine
+
+Support multiple methods:
+
+- Rule-based detection.
+- Statistical thresholds.
+- Moving averages.
+- Z-score.
+- Isolation Forest, where justified.
+- Clustering.
+- Time-series anomaly detection.
+- Explainable risk scoring.
+
+Use methods appropriate to data availability and business volume.
+
+## 04.7 Risk Scoring
+
+Each alert must include:
+
+- Alert ID.
+- Source transaction.
+- Related module.
+- Outlet.
+- Risk category.
+- Severity.
+- Detection method.
+- Supporting evidence.
+- Confidence.
+- Financial exposure estimate.
+- Recommended investigation.
+- Assigned investigator.
+- Case status.
+
+## 04.8 Investigation Workflow
+
+Support:
+
+DETECTED → TRIAGED → UNDER INVESTIGATION → EVIDENCE REVIEW → RESOLVED / ESCALATED / FALSE POSITIVE.
+
+Maintain complete case history and access control.
+
+Never automatically punish employees, block legitimate transactions, or accuse individuals based solely on model output.
+
+## 04.9 Fraud Intelligence Dashboard
+
+Provide:
+
+- Total alerts.
+- Risk severity.
+- Estimated exposure.
+- Alerts by outlet.
+- Alerts by category.
+- False-positive rate.
+- Investigation aging.
+- Resolved cases.
+- Recurring anomalies.
+- Risk trend.
+
+---
+
+# MODULE 05 — PREDICTIVE MAINTENANCE & EQUIPMENT INTELLIGENCE
+
+Domain:
+Asset Reliability & Operational Continuity.
+
+Objective:
+
+Develop predictive maintenance capabilities for equipment that is essential to fast food operations.
+
+## 05.1 Equipment Asset Intelligence
+
+Maintain equipment data:
+
+- Asset ID.
+- Equipment name.
+- Category.
+- Brand.
+- Model.
+- Serial number.
+- Outlet.
+- Installation date.
+- Warranty.
+- Purchase cost.
+- Operational status.
+- Criticality.
+- Maintenance history.
+
+Examples:
+
+- Deep fryer.
+- Refrigerator.
+- Freezer.
+- Griddle.
+- Oven.
+- Beverage dispenser.
+- Ice machine.
+- POS terminal.
+- Kitchen ventilation.
+- HVAC.
+- Water filtration.
+
+## 05.2 Preventive Maintenance
+
+Features:
+
+- Maintenance schedule.
+- Daily checklist.
+- Weekly checklist.
+- Monthly inspection.
+- Service history.
+- Spare parts.
+- Technician assignment.
+- Maintenance approval.
+- Maintenance cost.
+
+## 05.3 Predictive Failure Intelligence
+
+Use available data:
+
+- Equipment operating hours.
+- Maintenance history.
+- Breakdown frequency.
+- Repair costs.
+- Temperature measurements.
+- Energy consumption.
+- Sensor data, if available.
+- Equipment age.
+- Operating conditions.
+
+Estimate:
+
+- Failure probability.
+- Maintenance priority.
+- Remaining useful life, only where data supports estimation.
+- Risk of operational disruption.
+
+Do not claim precise remaining useful life when no validated data or suitable sensors exist.
+
+## 05.4 Maintenance Cost Optimization
+
+Analyze:
+
+- Repair cost.
+- Preventive maintenance cost.
+- Replacement cost.
+- Downtime cost.
+- Equipment utilization.
+- Total cost of ownership.
+
+Recommend repair, maintain, or replace scenarios.
+
+## 05.5 Equipment Downtime Intelligence
+
+Measure:
+
+- Downtime duration.
+- Lost production capacity.
+- Affected products.
+- Affected orders.
+- Estimated revenue exposure.
+- Maintenance response time.
+- Resolution time.
+
+## 05.6 Maintenance Dashboard
+
+Provide:
+
+- Equipment health score.
+- Critical assets.
+- Upcoming maintenance.
+- Overdue maintenance.
+- Breakdown alerts.
+- Maintenance costs.
+- Downtime trend.
+- Replacement recommendations.
+
+---
+
+# MODULE 06 — SUSTAINABILITY, ESG & WASTE ANALYTICS
+
+Domain:
+Environmental Performance & Resource Efficiency.
+
+Objective:
+
+Build a measurable sustainability intelligence platform designed for fast food business operations.
+
+## 06.1 Food Waste Intelligence
+
+Analyze:
+
+- Expired ingredients.
+- Spoilage.
+- Preparation waste.
+- Cooking waste.
+- Overproduction.
+- Returned food.
+- Unsold products.
+- Production yield variance.
+
+## 06.2 Waste Cost Analytics
+
+Calculate:
+
+- Waste quantity.
+- Waste cost.
+- Waste percentage.
+- Waste per transaction.
+- Waste per outlet.
+- Waste by product.
+- Waste by ingredient.
+- Waste by reason.
+
+## 06.3 Packaging Intelligence
+
+Track:
+
+- Packaging consumption.
+- Packaging cost.
+- Packaging per transaction.
+- Reusable packaging.
+- Recyclable packaging.
+- Packaging waste.
+
+## 06.4 Energy & Water Intelligence
+
+Track where data is available:
+
+- Electricity consumption.
+- Water consumption.
+- Fuel consumption.
+- Energy per transaction.
+- Energy per outlet.
+- Energy cost.
+- Usage trends.
+
+Distinguish measured consumption from allocated estimates.
+
+## 06.5 Carbon Footprint Estimation
+
+Calculate configurable emissions estimates using documented emission factors.
+
+Potential sources:
+
+- Electricity.
+- Fuel.
+- Refrigeration.
+- Waste.
+- Packaging.
+- Transportation.
+- Purchased ingredients, where reliable data exists.
+
+Show:
+
+- Calculation method.
+- Emission factor.
+- Source.
+- Reporting period.
+- Data completeness.
+- Estimation uncertainty.
+
+## 06.6 Sustainability Performance
+
+Provide:
+
+- ESG indicators.
+- Waste reduction.
+- Energy efficiency.
+- Water efficiency.
+- Carbon intensity.
+- Packaging performance.
+- Sustainability targets.
+- Outlet benchmarking.
+
+Do not claim regulatory ESG compliance based only on internally generated estimates.
+
+---
+
+# MODULE 07 — COMPETITIVE & MARKET INTELLIGENCE
+
+Domain:
+External Market Intelligence.
+
+Objective:
+
+Provide a structured environment to monitor market conditions, competitor positioning, consumer trends, and relevant business risks.
+
+## 07.1 Competitor Database
+
+Track:
+
+- Competitor brand.
+- Location.
+- Outlet count.
+- Product categories.
+- Price range.
+- Promotions.
+- Public ratings.
+- Positioning.
+- Market segment.
+
+## 07.2 Price Benchmarking
+
+Compare:
+
+- Similar menu products.
+- Combo prices.
+- Portion sizes, when reliably available.
+- Promotion structures.
+- Delivery prices.
+- Price positioning.
+
+Only compare equivalent products and clearly document data sources and observation dates.
+
+## 07.3 Market Trend Intelligence
+
+Monitor:
+
+- Consumer food trends.
+- Menu preferences.
+- Ingredient market trends.
+- Commodity prices.
+- Labor market developments.
+- Food service industry changes.
+- Regulatory developments.
+
+Use lawful, licensed, and attributable information sources.
+
+## 07.4 Market Opportunity Detection
+
+Identify:
+
+- Emerging product categories.
+- Under-served market segments.
+- Pricing opportunities.
+- Geographic opportunities.
+- Changing consumer demand.
+- Product innovation opportunities.
+
+## 07.5 Competitive Dashboard
+
+Provide:
+
+- Competitor map.
+- Price comparison.
+- Product benchmarking.
+- Promotion monitoring.
+- Market trend.
+- Opportunity ranking.
+- Data source and freshness indicators.
+
+---
+
+# MODULE 08 — AI SCENARIO SIMULATION & BUSINESS OPTIMIZATION
+
+Domain:
+Prescriptive Analytics & Decision Science.
+
+Objective:
+
+Create a business simulation environment capable of evaluating alternative operational and financial decisions before management implements them.
+
+## 08.1 Scenario Builder
+
+Allow managers to change assumptions:
+
+- Product price.
+- Sales volume.
+- Food cost.
+- Ingredient cost.
+- Labor cost.
+- Rent.
+- Electricity.
+- Delivery commission.
+- Marketing expenses.
+- Outlet operating hours.
+- Workforce size.
+- Production capacity.
+- Waste percentage.
+
+## 08.2 Financial Simulation
+
+Calculate:
+
+- Revenue.
+- COGS.
+- Gross profit.
+- Contribution margin.
+- EBITDA.
+- Operating profit.
+- Cash flow.
+- Break-even.
+- Payback.
+- NPV.
+- IRR.
+
+## 08.3 Operational Simulation
+
+Evaluate:
+
+- Kitchen capacity.
+- Station utilization.
+- Staffing requirements.
+- Order preparation time.
+- Inventory availability.
+- Procurement requirements.
+- Waste impact.
+- Equipment downtime.
+
+## 08.4 Multi-Scenario Comparison
+
+Support:
+
+- Base case.
+- Bull case.
+- Bear case.
+- Management case.
+- Custom case.
+
+Show the assumptions and results side by side.
+
+## 08.5 Optimization Engine
+
+Where data and constraints permit, use optimization methods for:
+
+- Product mix.
+- Production quantities.
+- Workforce allocation.
+- Inventory replenishment.
+- Procurement quantities.
+- Pricing.
+- Outlet resource allocation.
+
+Support objective functions such as:
+
+- Maximize contribution margin.
+- Minimize waste.
+- Minimize operating cost.
+- Minimize stockout risk.
+- Maximize service capacity.
+
+Respect hard constraints, food safety requirements, labor rules, approved budgets, and customer service standards.
+
+## 08.6 Decision Impact Analysis
+
+Every recommendation must show:
+
+- Current baseline.
+- Proposed decision.
+- Expected outcome.
+- Financial impact.
+- Operational impact.
+- Customer impact.
+- Risks.
+- Constraints.
+- Confidence.
+- Sensitivity.
+- Approval requirements.
+
+## 08.7 Decision Simulation Dashboard
+
+Provide:
+
+- Scenario builder.
+- Assumption controls.
+- Financial impact charts.
+- Sensitivity analysis.
+- Scenario comparison.
+- Recommendation ranking.
+- Decision history.
+- Approval workflow.
+
+---
+
+# MODULE 09 — AI OPERATIONS COPILOT & ENTERPRISE DECISION ASSISTANT
+
+Domain:
+Conversational Enterprise Intelligence.
+
+Objective:
+
+Create a secure AI assistant specifically designed for FEEF business users.
+
+The assistant must understand QSR operations, commercial performance, finance, inventory, procurement, customers, and enterprise strategy.
+
+## 09.1 Natural Language Business Query
+
+Examples:
+
+- What is total revenue this month?
+- Which outlet has the lowest profitability?
+- Which product has the highest contribution margin?
+- Which ingredient has the highest waste cost?
+- Which supplier has the largest purchase price increase?
+- What is tomorrow's expected product demand?
+- Which customers are at risk of churn?
+- What is the expected cash flow next month?
+- Which equipment requires urgent maintenance?
+- What is the effect of increasing menu prices by 5%?
+
+## 09.2 Cross-HUB Business Intelligence
+
+Allow authorized users to query related information across modules.
+
+Examples:
+
+"What caused food cost to increase in Outlet A?"
+
+The assistant should analyze:
+
+- Recipe cost.
+- Ingredient price.
+- Actual consumption.
+- Stock adjustments.
+- Waste.
+- Sales mix.
+- Supplier changes.
+
+Then provide an evidence-based explanation.
+
+## 09.3 AI Recommendation Engine
+
+Generate recommendations for:
+
+- Revenue improvement.
+- Margin improvement.
+- Customer retention.
+- Waste reduction.
+- Inventory optimization.
+- Procurement.
+- Workforce scheduling.
+- Maintenance.
+- Outlet expansion.
+
+Every recommendation must provide its supporting data.
+
+## 09.4 Natural Language Reporting
+
+Allow users to request:
+
+- Daily sales report.
+- Monthly outlet performance.
+- Food cost analysis.
+- Supplier comparison.
+- Inventory variance.
+- Customer retention.
+- Profitability report.
+- Expansion feasibility.
+
+## 09.5 AI Assistant Security
+
+The assistant must:
+
+- Respect existing authentication.
+- Respect RBAC.
+- Respect outlet-level permissions.
+- Respect financial data permissions.
+- Never expose unauthorized customer information.
+- Never reveal passwords, credentials, or secrets.
+- Never execute destructive actions without approval.
+- Never invent database records.
+- Never fabricate calculations.
+- Clearly identify missing information.
+
+All data access must pass through authorized backend services.
+
+Do not expose direct unrestricted database access to the language model.
+
+## 09.6 Human Approval
+
+The AI may prepare recommended actions, but execution must follow the existing approval system.
+
+Examples:
+
+- Create a draft purchase request.
+- Prepare a draft promotion.
+- Prepare a pricing proposal.
+- Create a maintenance request.
+- Generate an expense proposal.
+
+Never execute financial transfers, approve payments, alter approved prices, or modify critical inventory records autonomously.
+
+---
+
+# MODULE 10 — ENTERPRISE INTELLIGENCE GOVERNANCE & MODEL MONITORING
+
+Domain:
+AI Governance, Reliability & Model Operations.
+
+Objective:
+
+Ensure all intelligence engines are traceable, measurable, explainable, secure, and operationally reliable.
+
+## 10.1 Model Registry
+
+Track:
+
+- Model ID.
+- Model name.
+- Version.
+- Business purpose.
+- Model type.
+- Training data period.
+- Features.
+- Evaluation metrics.
+- Deployment date.
+- Status.
+- Responsible owner.
+
+## 10.2 Model Performance Monitoring
+
+Monitor relevant metrics.
+
+For forecasting:
+
+- MAE.
+- RMSE.
+- MAPE or WAPE.
+- Forecast bias.
+
+For classification:
+
+- Precision.
+- Recall.
+- F1-score.
+- ROC-AUC.
+- Calibration.
+
+For anomaly detection:
+
+- Alert precision.
+- False-positive rate.
+- Investigation confirmation rate.
+- Detection latency.
+
+For recommendations:
+
+- Adoption rate.
+- Incremental margin.
+- Outcome achievement.
+- Experiment results.
+
+Do not use one universal accuracy metric for every model.
+
+## 10.3 Data Quality Monitoring
+
+Monitor:
+
+- Missing data.
+- Duplicate records.
+- Invalid values.
+- Delayed data.
+- Inconsistent units.
+- Broken relationships.
+- Outdated datasets.
+- Schema changes.
+
+## 10.4 Model Drift
+
+Monitor:
+
+- Data drift.
+- Prediction drift.
+- Concept drift.
+- Performance deterioration.
+
+Generate alerts and require review before retraining or replacing production models.
+
+## 10.5 AI Explainability
+
+Every critical prediction must provide:
+
+- Model version.
+- Input data period.
+- Key contributing features.
+- Prediction result.
+- Confidence or uncertainty.
+- Known limitations.
+
+Do not represent correlation or feature importance as proven causation.
+
+## 10.6 Human Governance
+
+Support:
+
+- Model approval.
+- Model deployment approval.
+- Model retirement.
+- Prediction review.
+- Recommendation approval.
+- Audit history.
+- AI incident reporting.
+
+## 10.7 Model Health Dashboard
+
+Provide:
+
+- Active models.
+- Model status.
+- Model performance.
+- Drift alerts.
+- Data quality.
+- Failed predictions.
+- Last successful execution.
+- Model version history.
+
+---
+
+# 5. CROSS-MODULE DATA INTEGRATION
+
+All ten modules must share consistent business entities and authoritative source data.
+
+Establish these integration relationships:
+
+CUSTOMER INTELLIGENCE:
+POS → CRM → Customer 360 → RFM → Churn Prediction → CLV → Retention Recommendation.
+
+PRICING INTELLIGENCE:
+Product/Menu → Recipe/BOM → Cost Management → POS Sales → Elasticity → Pricing Simulation → Approval.
+
+LOCATION INTELLIGENCE:
+Geographic Data → Market Data → Competitor Intelligence → Expansion Engine → Financial Feasibility → Management Decision.
+
+FRAUD INTELLIGENCE:
+POS + Inventory + Procurement + Accounting + Workforce → Anomaly Detection → Risk Case → Investigation.
+
+MAINTENANCE INTELLIGENCE:
+Asset Register → Maintenance History → Equipment Data → Failure Prediction → Work Order → Cost Analysis.
+
+SUSTAINABILITY:
+Inventory + Production + Waste + Packaging + Energy → ESG Metrics → Sustainability Dashboard.
+
+MARKET INTELLIGENCE:
+External Market Data → Competitor Analysis → Benchmarking → Opportunity Detection.
+
+SCENARIO SIMULATION:
+Validated Historical Data → Business Assumptions → Simulation → Sensitivity → Management Approval.
+
+AI COPILOT:
+Authorized HUB Data → Semantic Business Layer → AI Query → Evidence → Recommendation.
+
+AI GOVERNANCE:
+Model Inputs → Predictions → Evaluation → Monitoring → Approval → Model Lifecycle.
+
+All integrations must preserve source transaction IDs and auditability.
+
+---
+
+# 6. DATA ARCHITECTURE
+
+Inspect the existing FEEF database before creating new tables.
+
+Design compatible schemas for the new intelligence domain.
+
+Suggested entities:
+
+CUSTOMER INTELLIGENCE:
+- customer_segments
+- customer_rfm_snapshots
+- customer_churn_predictions
+- customer_clv_snapshots
+- customer_recommendations
+- campaign_experiments
+- campaign_results
+
+PRICING INTELLIGENCE:
+- pricing_scenarios
+- price_elasticity_models
+- pricing_recommendations
+- pricing_approvals
+- pricing_experiments
+- product_margin_snapshots
+
+LOCATION INTELLIGENCE:
+- candidate_locations
+- geographic_indicators
+- competitor_locations
+- catchment_analyses
+- location_scores
+- expansion_scenarios
+
+FRAUD INTELLIGENCE:
+- anomaly_rules
+- anomaly_alerts
+- risk_scores
+- investigation_cases
+- investigation_evidence
+- investigation_actions
+
+MAINTENANCE INTELLIGENCE:
+- equipment_assets
+- equipment_readings
+- maintenance_predictions
+- maintenance_work_orders
+- equipment_downtime
+- maintenance_costs
+
+SUSTAINABILITY:
+- waste_records
+- waste_categories
+- energy_readings
+- water_readings
+- packaging_records
+- emission_factors
+- sustainability_metrics
+
+MARKET INTELLIGENCE:
+- competitor_profiles
+- competitor_price_observations
+- market_observations
+- market_sources
+- market_opportunities
+
+SCENARIO SIMULATION:
+- simulation_scenarios
+- simulation_assumptions
+- simulation_results
+- optimization_runs
+- decision_records
+
+AI COPILOT:
+- ai_conversations
+- ai_query_logs
+- ai_recommendations
+- ai_feedback
+
+AI GOVERNANCE:
+- ai_model_registry
+- ai_model_versions
+- ai_model_evaluations
+- ai_model_runs
+- ai_drift_alerts
+- ai_approval_records
+
+These are proposed entities only.
+
+Reuse existing tables wherever appropriate.
+
+Avoid duplicate customer, product, outlet, supplier, transaction, and asset master data.
+
+Implement versioned migrations, foreign-key relationships, indexes, constraints, and appropriate retention policies.
+
+Do not modify production data destructively.
+
+---
+
+# 7. TECHNICAL IMPLEMENTATION ARCHITECTURE
+
+Use the existing stack and architectural conventions where feasible.
+
+Recommended logical organization:
+
+```text
+src/
+  modules/
+    advanced-intelligence/
+      customer-intelligence/
+      pricing-intelligence/
+      location-intelligence/
+      fraud-intelligence/
+      maintenance-intelligence/
+      sustainability-intelligence/
+      market-intelligence/
+      scenario-simulation/
+      ai-copilot/
+      ai-governance/
+
+server/
+  modules/
+    intelligence/
+      customer/
+      pricing/
+      location/
+      fraud/
+      maintenance/
+      sustainability/
+      market/
+      simulation/
+      copilot/
+      governance/
+
+  services/
+    data-quality/
+    forecasting/
+    model-registry/
+    recommendation/
+    semantic-query/
+    audit/
+
+  jobs/
+    prediction-jobs/
+    evaluation-jobs/
+    data-refresh/
+    model-monitoring/
+
+  integrations/
+```
+
+Do not force this structure if the existing repository uses a different established convention.
+
+Use reusable service layers and typed API contracts.
+
+Separate:
+
+- Data ingestion.
+- Data validation.
+- Feature preparation.
+- Model execution.
+- Prediction persistence.
+- Recommendation generation.
+- Approval.
+- Reporting.
+
+Use asynchronous background jobs for computationally expensive operations.
+
+Do not block POS or other critical operational transactions while running AI predictions.
+
+---
+
+# 8. ADVANCED UI/UX DESIGN
+
+Create a premium enterprise intelligence environment consistent with the existing FEEF design system.
+
+Main design identity:
+
+FEEF ADVANCED ENTERPRISE INTELLIGENCE.
+
+Visual direction:
+
+- Enterprise financial terminal.
+- Modern QSR intelligence dashboard.
+- Professional data visualization.
+- Information-dense but readable.
+- Modular dashboard layouts.
+- Consistent cards and data tables.
+- Clear analytical hierarchy.
+
+Suggested color tokens:
+
+- Primary Navy: #101827
+- Dark Surface: #172235
+- Secondary Surface: #1E293B
+- Blue: #2563EB
+- Cyan: #06B6D4
+- Purple AI: #8B5CF6
+- Success: #10B981
+- Warning: #F59E0B
+- Danger: #EF4444
+- Light Surface: #F8FAFC
+
+Typography: Poppins, following existing design tokens.
+
+## Intelligence Command Center
+
+Create a unified P2 dashboard containing:
+
+1. Customer health.
+2. Churn risk.
+3. Customer lifetime value.
+4. Pricing opportunities.
+5. Revenue optimization.
+6. Outlet expansion opportunities.
+7. Fraud alerts.
+8. Equipment health.
+9. Sustainability performance.
+10. Market opportunities.
+11. Scenario simulations.
+12. AI recommendations.
+13. Model health.
+
+Provide:
+
+- Date filters.
+- Outlet filters.
+- Region filters.
+- Product filters.
+- Channel filters.
+- Segment filters.
+- Comparison periods.
+- Drill-down.
+- Export.
+- Data freshness indicators.
+
+## Individual module interfaces
+
+Each module must have:
+
+- Overview dashboard.
+- Analytical workspace.
+- Detailed records.
+- Prediction or recommendation center.
+- Configuration.
+- Approval workflow.
+- History.
+- Reports.
+
+Do not build a single overcrowded dashboard for all functionality.
+
+---
+
+# 9. ENTERPRISE INTELLIGENCE CONTROL CENTER
+
+Create a unified intelligence monitoring environment.
+
+Monitor all ten modules.
+
+For each module, display:
+
+- Implementation status.
+- Frontend status.
+- API status.
+- Database status.
+- Integration status.
+- Data quality.
+- Model status.
+- Last execution.
+- Last successful run.
+- Error count.
+- Performance metrics.
+- Test results.
+
+Module lifecycle:
+
+NOT IMPLEMENTED
+→ UI IMPLEMENTED
+→ BACKEND IMPLEMENTED
+→ DATABASE CONNECTED
+→ INTEGRATION IN PROGRESS
+→ FUNCTIONAL
+→ VERIFIED.
+
+Additional runtime conditions:
+
+- DEGRADED.
+- FAILED.
+- DISABLED.
+
+A model cannot be marked VERIFIED simply because a prediction page exists.
+
+Verification must require reproducible model evaluation, valid data, backend execution, and functional integration.
+
+---
+
+# 10. SECURITY, PRIVACY & BUSINESS GOVERNANCE
+
+Implement:
+
+- Role-Based Access Control.
+- Outlet-level data restrictions.
+- Customer privacy protection.
+- Sensitive data masking.
+- Audit logs.
+- Approval workflows.
+- Secure API access.
+- Input validation.
+- Rate limiting.
+- Model execution authorization.
+- Data retention policies.
+
+Ensure compliance with applicable Indonesian personal data protection requirements, including UU No. 27 Tahun 2022 on Personal Data Protection, where applicable.
+
+For location, competitor, and market intelligence:
+
+- Use lawful data sources.
+- Respect source terms.
+- Record source provenance.
+- Record collection date.
+- Record data freshness.
+- Avoid unauthorized access.
+
+AI must not automatically make consequential employment, financial, pricing, or customer eligibility decisions without appropriate human oversight.
+
+---
+
+# 11. IMPLEMENTATION ROADMAP
+
+Implement the P2 domain in controlled development stages.
+
+PHASE 0 — EXISTING SYSTEM AUDIT
+
+- Inspect repository.
+- Inspect existing AI engines.
+- Inspect CRM.
+- Inspect Expansion Intelligence.
+- Inspect Fraud Detection.
+- Inspect Recipe/BOM.
+- Inspect database.
+- Map reusable components.
+- Build feature-gap matrix.
+
+Deliverable:
+FEEF_P2_SYSTEM_AUDIT.md.
+
+PHASE 1 — INTELLIGENCE FOUNDATION
+
+- Shared intelligence services.
+- Data quality framework.
+- Model registry.
+- Prediction logging.
+- Background jobs.
+- Recommendation framework.
+- Approval integration.
+- Intelligence dashboard foundation.
+
+Deliverable:
+FEEF_P2_INTELLIGENCE_ARCHITECTURE.md.
+
+PHASE 2 — CUSTOMER & COMMERCIAL INTELLIGENCE
+
+Implement:
+
+- Churn Prediction.
+- Customer Lifetime Intelligence.
+- Dynamic Pricing.
+- Revenue Optimization.
+
+Deliverable:
+Functional customer and commercial intelligence.
+
+PHASE 3 — EXPANSION & RISK INTELLIGENCE
+
+Implement:
+
+- Location Intelligence.
+- Competitive Intelligence.
+- Advanced Fraud Detection.
+
+Deliverable:
+Functional strategic and risk intelligence.
+
+PHASE 4 — OPERATIONAL INTELLIGENCE
+
+Implement:
+
+- Predictive Maintenance.
+- Sustainability Analytics.
+- Waste Intelligence.
+
+Deliverable:
+Functional operational optimization intelligence.
+
+PHASE 5 — DECISION INTELLIGENCE
+
+Implement:
+
+- Scenario Simulation.
+- Business Optimization.
+- AI Operations Copilot.
+
+Deliverable:
+Evidence-based management decision support.
+
+PHASE 6 — GOVERNANCE & VERIFICATION
+
+Implement:
+
+- Model monitoring.
+- Model evaluation.
+- Data drift monitoring.
+- AI governance.
+- Security verification.
+- Cross-HUB testing.
+
+Deliverable:
+FEEF_P2_FINAL_VERIFICATION_REPORT.md.
+
+Do not implement every module in a single uncontrolled code change.
+
+Prioritize working end-to-end capabilities.
+
+---
+
+# 12. TESTING & ACCEPTANCE CRITERIA
+
+Create actual functional tests for all modules.
+
+CUSTOMER INTELLIGENCE:
+- Validate RFM calculations.
+- Validate churn labels against historical behavior.
+- Evaluate model performance on out-of-sample data.
+- Verify CLV calculations.
+- Verify campaign measurement.
+
+PRICING:
+- Validate product costs.
+- Validate contribution margin.
+- Test price simulations.
+- Test approval controls.
+- Ensure no unauthorized price changes.
+
+LOCATION:
+- Validate geographic coordinates.
+- Validate scoring calculations.
+- Test financial assumptions.
+- Verify source attribution.
+
+FRAUD:
+- Test anomaly detection.
+- Test false-positive handling.
+- Verify evidence traceability.
+- Test investigation workflow.
+- Verify access restrictions.
+
+MAINTENANCE:
+- Verify equipment records.
+- Verify maintenance history.
+- Test failure alerts.
+- Verify downtime calculations.
+
+SUSTAINABILITY:
+- Verify waste quantity.
+- Verify waste valuation.
+- Validate emission factors.
+- Distinguish measured from estimated metrics.
+
+MARKET INTELLIGENCE:
+- Verify source URLs.
+- Verify observation dates.
+- Validate product comparisons.
+- Test stale data alerts.
+
+SCENARIO SIMULATION:
+- Validate assumptions.
+- Verify financial calculations.
+- Test sensitivity.
+- Verify scenario reproducibility.
+
+AI COPILOT:
+- Test natural-language queries.
+- Verify data grounding.
+- Test RBAC.
+- Test incorrect or unavailable data responses.
+- Test prompt injection protection.
+- Verify approval before consequential actions.
+
+AI GOVERNANCE:
+- Test model versioning.
+- Test evaluation records.
+- Test drift alerts.
+- Test model rollback.
+- Verify model audit trail.
+
+---
+
+# 13. REQUIRED DOCUMENTATION
+
+Create:
+
+1. FEEF_P2_SYSTEM_AUDIT.md
+2. FEEF_P2_MODULE_INVENTORY.md
+3. FEEF_P2_FEATURE_GAP_MATRIX.md
+4. FEEF_P2_ARCHITECTURE.md
+5. FEEF_P2_DATA_DICTIONARY.md
+6. FEEF_P2_API_DOCUMENTATION.md
+7. FEEF_P2_AI_MODEL_CATALOG.md
+8. FEEF_P2_CROSS_HUB_INTEGRATION.md
+9. FEEF_P2_SECURITY_REPORT.md
+10. FEEF_P2_TESTING_REPORT.md
+11. FEEF_P2_IMPLEMENTATION_ROADMAP.md
+12. FEEF_P2_USER_GUIDE.md
+13. FEEF_P2_FINAL_VERIFICATION_REPORT.md
+
+All documentation must reflect actual code and test results.
+
+---
+
+# 14. DEFINITION OF DONE
+
+P2 is considered complete only when:
+
+1. All ten intelligence domains have verified implementation status.
+2. Each domain is connected to the correct FEEF source data.
+3. All required backend services work.
+4. All required database operations work.
+5. Predictions are evaluated using suitable metrics.
+6. Recommendations contain evidence and assumptions.
+7. Critical actions require appropriate approval.
+8. RBAC is enforced server-side.
+9. Historical data remains intact.
+10. Cross-HUB integration tests pass.
+11. Model monitoring is functional.
+12. Audit trails are available.
+13. Documentation reflects actual implementation.
+14. No critical regression exists in the existing FEEF system.
+
+A user interface, static chart, hardcoded score, simulated prediction, or mock API is not proof of completion.
+
+---
+
+# 15. FINAL EXECUTION INSTRUCTION
+
+Follow this exact development discipline:
+
+AUDIT → INVENTORY → CLASSIFY → IDENTIFY GAPS → DESIGN → IMPLEMENT → INTEGRATE → TEST → VERIFY → DOCUMENT.
+
+Before changing existing code, understand the current business logic.
+
+Before creating a new engine, inspect whether a reusable engine already exists.
+
+Before creating a new database table, inspect the existing schema.
+
+Before building a dashboard, verify the underlying data.
+
+Before deploying a model, evaluate its performance.
+
+Before generating a recommendation, identify its supporting evidence.
+
+Before executing an action, enforce approval and authorization.
+
+Do not sacrifice operational reliability for AI features.
+
+Do not sacrifice financial accuracy for visually impressive analytics.
+
+Do not sacrifice customer trust for aggressive pricing or automation.
+
+Do not sacrifice existing FEEF functionality for architectural restructuring.
+
+The final result must be:
+
+**FEEF P2 — ADVANCED ENTERPRISE INTELLIGENCE**
+
+An integrated intelligence ecosystem capable of transforming fast food business data into predictive insights, operational optimization, risk intelligence, and evidence-based strategic decisions.
+
+ONE PLATFORM.
+TEN INTELLIGENCE DOMAINS.
+CONNECTED TO FIVE FEEF HUBS.
+ONE AUTHORITATIVE BUSINESS DATA ECOSYSTEM.

@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Calculator,
   Download,
+  Layers,
   Lock,
   Plus,
   RotateCcw,
@@ -558,6 +559,14 @@ export function AssumptionsHubView({
         subtitle="Configure every parametric driver, escalation rate, unit economics assumption, and module control across Modules 01–14 from one unified workspace"
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('industry_sim')}
+              className="min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Industry Template &amp; Sim</span>
+            </button>
             <button
               type="button"
               onClick={handleToggleLock}
