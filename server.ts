@@ -265,6 +265,25 @@ import {
   runFraudAcceptanceSuite,
   type FraudDataScope,
 } from './server/fraudEngine.ts';
+import {
+  ExpansionHttpError,
+  getExpansionIntelOverview,
+  createProposedOutlet,
+  updateProposedOutlet,
+  upsertCapexItem,
+  deleteCapexItem,
+  evaluateProposedOutletFeasibility,
+  saveSiteSimulationVersion,
+  updateFrozenModelVersion,
+  upsertCannibalizationAssumption,
+  transitionExpansionApproval,
+  publishApprovedSiteToPortfolio,
+  getExpansionModuleHealth,
+  runExpansionAcceptanceSuite,
+  type ApprovalStatus,
+  type ExpansionCustomShock,
+  type ProposedOutletRow,
+} from './server/expansionEngine.ts';
 
 initDatabase();
 
@@ -3197,6 +3216,50 @@ app.get('/api/v1/reports/export', (req, res) => {
       Current_Value: g.currentValueFormatted,
       Status: g.status,
     }));
+  } else if (type === 'expansion-portfolio') {
+    const overview = getExpansionIntelOverview({ scenario });
+    sheetName = 'Expansion_Portfolio';
+    rows = overview.pipelineRankings.map((r) => ({
+      Code: r.code,
+      Site_Name: r.name,
+      City: r.city,
+      District: r.district,
+      Approval_Status: r.approvalStatus,
+      Verification: r.verificationStatus,
+      Target_Open_Month: `M${r.targetOpeningMonth}`,
+      Site_Score: r.compositeSiteScore,
+      Total_CAPEX_IDR: r.totalCapexIdr,
+      Standalone_NPV_IDR: r.npvIdr,
+      Net_Incremental_NPV_IDR: r.netIncrementalNpvIdr,
+      IRR_Pct: r.irrPct,
+      ROI_Pct: r.roiPct,
+      Payback_Months: r.paybackMonths,
+      Year1_Revenue_IDR: r.year1RevenueIdr,
+      Avg_EBITDA_Margin_Pct: r.avgEbitdaMarginPct,
+      Nearest_Existing_KM: r.nearestOutletKm,
+      Verdict: r.feasibilityVerdict,
+    }));
+  } else if (type === 'expansion-site-feasibility') {
+    const reqSiteId = req.query.siteId ? Number(req.query.siteId) : null;
+    const overview = getExpansionIntelOverview({ siteId: reqSiteId, scenario });
+    const ev = overview.selectedSiteEvaluation;
+    sheetName = `Site_${ev?.siteCode ?? 'Feasibility'}`;
+    rows = ev
+      ? ev.monthlySeries.map((m) => ({
+          Period: m.periodLabel,
+          Pre_Opening_Delay: m.isPreOpeningDelay ? 'YES' : 'NO',
+          Transactions: Math.round(m.transactions),
+          Net_Revenue_IDR: Math.round(m.netRevenue),
+          Total_COGS_IDR: Math.round(m.totalCogs),
+          Gross_Profit_IDR: Math.round(m.grossProfit),
+          Total_Opex_IDR: Math.round(m.totalOpex),
+          EBITDA_IDR: Math.round(m.ebitda),
+          EBITDA_Margin_Pct: Number(m.ebitdaMarginPct.toFixed(2)),
+          Net_Income_IDR: Math.round(m.netIncome),
+          FCFF_IDR: Math.round(m.fcff),
+          Cumulative_FCFF_IDR: Math.round(m.cumulativeFcff),
+        }))
+      : [];
   } else if (type === 'formula-registry') {
     sheetName = 'Formula_Registry';
     rows = db.prepare('SELECT formula_id, source_sheet, source_cell, output_metric, original_formula, original_cached_value, actual_result, difference, migration_status, verification_status FROM formula_registry').all() as Array<Record<string, unknown>>;
@@ -5547,6 +5610,173 @@ app.post('/api/v1/fraud/cases/:id/ai-summary', requireRole(['OWNER', 'MANAGEMENT
     res.json(await summarizeFraudCaseWithAi(Number(req.params.id), actorName, actorRole));
   } catch (err) {
     sendFraudError(res, err, 'Failed to summarize case with AI');
+  }
+});
+
+// ============================================================================
+// 22. OUTLET EXPANSION & INVESTMENT INTELLIGENCE ENGINE (MASTER PROMPT 05)
+// ============================================================================
+function sendExpansionError(res: express.Response, err: unknown, fallback: string) {
+  if (err instanceof ExpansionHttpError) {
+    return res.status(err.status).json({ error: err.message, code: err.code, details: err.details });
+  }
+  return sendFinanceError(res, err, fallback);
+}
+
+app.get('/api/v1/expansion-intel/health', (_req, res) => {
+  res.json(getExpansionModuleHealth());
+});
+
+app.post('/api/v1/expansion-intel/run-acceptance-tests', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (_req, res) => {
+  try {
+    res.json(runExpansionAcceptanceSuite());
+  } catch (err) {
+    sendExpansionError(res, err, 'Expansion acceptance suite failed');
+  }
+});
+
+app.get('/api/v1/expansion-intel/overview', (req, res) => {
+  try {
+    const siteId = req.query.siteId ? Number(req.query.siteId) : null;
+    const scenario = ((req.query.scenario as string) || 'BASE') as ScenarioType;
+    res.json(getExpansionIntelOverview({ siteId, scenario }));
+  } catch (err) {
+    sendExpansionError(res, err, 'Failed to load Expansion Intelligence overview');
+  }
+});
+
+app.post('/api/v1/expansion-intel/sites', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const created = createProposedOutlet({ ...req.body, actorName, actorRole });
+    logAudit(actorName, actorRole, 'EXPANSION_SITE_CREATED', 'expansion_proposed_outlets', created.code, { name: created.name });
+    res.status(201).json(created);
+  } catch (err) {
+    sendExpansionError(res, err, 'Failed to create proposed expansion site');
+  }
+});
+
+app.patch('/api/v1/expansion-intel/sites/:id', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const updated = updateProposedOutlet(Number(req.params.id), { ...req.body, actorName, actorRole });
+    logAudit(actorName, actorRole, 'EXPANSION_SITE_UPDATED', 'expansion_proposed_outlets', updated.code, { fields: Object.keys(req.body ?? {}) });
+    res.json(updated);
+  } catch (err) {
+    sendExpansionError(res, err, 'Failed to update proposed expansion site');
+  }
+});
+
+app.post('/api/v1/expansion-intel/sites/:id/capex', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const capex = upsertCapexItem(Number(req.params.id), req.body);
+    logAudit(actorName, actorRole, 'EXPANSION_CAPEX_UPSERT', 'expansion_capex_items', String(req.params.id), { category: req.body?.category });
+    res.status(201).json(capex);
+  } catch (err) {
+    sendExpansionError(res, err, 'Failed to save CAPEX line item');
+  }
+});
+
+app.delete('/api/v1/expansion-intel/capex/:itemId', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const capex = deleteCapexItem(Number(req.params.itemId));
+    logAudit(actorName, actorRole, 'EXPANSION_CAPEX_DELETE', 'expansion_capex_items', String(req.params.itemId), {});
+    res.json(capex);
+  } catch (err) {
+    sendExpansionError(res, err, 'Failed to delete CAPEX line item');
+  }
+});
+
+app.post('/api/v1/expansion-intel/sites/:id/simulate', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE', 'OUTLET_MANAGER']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const siteId = Number(req.params.id);
+    const site = db.prepare(`SELECT * FROM expansion_proposed_outlets WHERE id = ?`).get(siteId) as ProposedOutletRow | undefined;
+    if (!site) throw new ExpansionHttpError(404, 'EXP_SITE_NOT_FOUND', 'Proposed outlet not found.');
+
+    const scenario = ((req.body?.scenario as string) || 'CUSTOM') as ScenarioType;
+    const customShocks = (req.body?.customShocks ?? {}) as ExpansionCustomShock;
+    const saveVersion = Boolean(req.body?.saveVersion);
+
+    if (saveVersion) {
+      const saved = saveSiteSimulationVersion({
+        siteId,
+        scenario,
+        versionLabel: req.body?.versionLabel,
+        customShocks,
+        actorName,
+      });
+      logAudit(actorName, actorRole, 'EXPANSION_VERSION_SAVED', 'expansion_model_versions', String(saved.version.id), { scenario, siteCode: site.code });
+      return res.status(201).json(saved);
+    }
+
+    const evaluation = evaluateProposedOutletFeasibility({ site, scenario, customShocks });
+    return res.json({ evaluation });
+  } catch (err) {
+    sendExpansionError(res, err, 'Expansion scenario simulation failed');
+  }
+});
+
+app.post('/api/v1/expansion-intel/sites/:id/cannibalization', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const result = upsertCannibalizationAssumption(Number(req.params.id), { ...req.body, actorName });
+    logAudit(actorName, actorRole, 'EXPANSION_CANNIB_UPDATED', 'expansion_cannibalization_assumptions', String(req.params.id), { impactedOutletId: req.body?.impacted_outlet_id });
+    res.json(result);
+  } catch (err) {
+    sendExpansionError(res, err, 'Failed to save cannibalization assumption');
+  }
+});
+
+app.post('/api/v1/expansion-intel/sites/:id/approval', (req, res) => {
+  const { actorName, actorRole } = getActor(req);
+  try {
+    const resApproval = transitionExpansionApproval({
+      siteId: Number(req.params.id),
+      targetStatus: req.body?.targetStatus as ApprovalStatus,
+      decisionNotes: String(req.body?.decisionNotes ?? ''),
+      supportingEvidenceRef: String(req.body?.supportingEvidenceRef ?? ''),
+      actorName,
+      actorRole,
+    });
+    logAudit(actorName, actorRole, 'EXPANSION_APPROVAL_TRANSITION', 'expansion_proposed_outlets', resApproval.site.code, {
+      toStatus: resApproval.site.approval_status,
+      frozenVersionId: resApproval.frozenVersionId,
+    });
+    res.json(resApproval);
+  } catch (err) {
+    if (err instanceof ExpansionHttpError && err.status === 403) {
+      recordFraudAccessEvent({
+        event_type: 'UNAUTHORIZED_403',
+        actor_name: actorName,
+        actor_role: actorRole,
+        endpoint_or_target: req.originalUrl || req.path,
+        reason: err.message,
+      });
+    }
+    sendExpansionError(res, err, 'Failed to transition expansion approval status');
+  }
+});
+
+app.post('/api/v1/expansion-intel/sites/:id/publish-to-portfolio', requireRole(['OWNER', 'MANAGEMENT']), (req, res) => {
+  try {
+    const { actorName, actorRole } = getActor(req);
+    const out = publishApprovedSiteToPortfolio(Number(req.params.id), actorName, actorRole);
+    logAudit(actorName, actorRole, 'EXPANSION_PUBLISHED_TO_OUTLETS', 'outlets', String((out.outlet as { code?: string })?.code ?? req.params.id), {});
+    res.status(201).json(out);
+  } catch (err) {
+    sendExpansionError(res, err, 'Failed to publish approved site to live portfolio');
+  }
+});
+
+app.patch('/api/v1/expansion-intel/versions/:id', requireRole(['OWNER', 'MANAGEMENT', 'FINANCE']), (req, res) => {
+  try {
+    const updated = updateFrozenModelVersion(Number(req.params.id), req.body);
+    res.json(updated);
+  } catch (err) {
+    sendExpansionError(res, err, 'Failed to update expansion model version');
   }
 });
 

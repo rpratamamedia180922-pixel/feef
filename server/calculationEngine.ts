@@ -223,11 +223,39 @@ function getAssumptionMap(): Record<string, number> {
   return map;
 }
 
+export interface VirtualOutletInput {
+  id: number;
+  code: string;
+  name: string;
+  city: string;
+  opening_month: number;
+  status: string;
+  seating_capacity: number;
+  kitchen_capacity_hourly: number;
+  operating_days_month: number;
+  ramp_up_months: number;
+  mature_daily_tx: number;
+  base_aov_idr: number;
+  monthly_rent_idr: number;
+  monthly_utilities_idr: number;
+  monthly_marketing_idr: number;
+  monthly_maintenance_idr?: number;
+  table_turnover?: number;
+  initial_capex_idr: number;
+  is_central_kitchen_linked: number;
+  working_capital_idr?: number;
+  monthly_labor_idr?: number;
+  useful_life_months?: number;
+}
+
 export function runFinancialModelEngine(options?: {
   version?: CalcVersion;
   scenario?: ScenarioType;
   customMultipliers?: Partial<ScenarioMultipliers>;
   outletId?: number | null;
+  virtualAdditionalOutlets?: VirtualOutletInput[];
+  virtualOutletsOnly?: VirtualOutletInput[];
+  outletRevenueHaircuts?: Record<number, number>;
 }): ModelEngineOutput {
   const org = db.prepare('SELECT * FROM organizations LIMIT 1').get() as {
     forecast_months: number;
@@ -270,7 +298,7 @@ export function runFinancialModelEngine(options?: {
   const outletFilterId = options?.outletId ?? null;
 
   const assumptions = getAssumptionMap();
-  const allOutlets = db.prepare('SELECT * FROM outlets ORDER BY opening_month ASC, id ASC').all() as Array<{
+  const dbOutlets = db.prepare('SELECT * FROM outlets ORDER BY opening_month ASC, id ASC').all() as Array<{
     id: number;
     code: string;
     name: string;
@@ -291,6 +319,11 @@ export function runFinancialModelEngine(options?: {
     initial_capex_idr: number;
     is_central_kitchen_linked: number;
   }>;
+
+  const isVirtualStandalone = Array.isArray(options?.virtualOutletsOnly) && options.virtualOutletsOnly.length > 0;
+  const allOutlets: VirtualOutletInput[] = isVirtualStandalone
+    ? [...(options?.virtualOutletsOnly ?? [])]
+    : [...dbOutlets, ...(options?.virtualAdditionalOutlets ?? [])];
 
   const outlets = outletFilterId ? allOutlets.filter((o) => o.id === outletFilterId) : allOutlets;
 
@@ -315,12 +348,14 @@ export function runFinancialModelEngine(options?: {
     employer_load_pct: number;
   }>;
 
-  const loans = db.prepare('SELECT * FROM loans WHERE status = ?').all('ACTIVE') as Array<{
-    principal_idr: number;
-    annual_interest_rate_pct: number;
-    tenor_months: number;
-    start_month: number;
-  }>;
+  const loans = isVirtualStandalone
+    ? []
+    : (db.prepare('SELECT * FROM loans WHERE status = ?').all('ACTIVE') as Array<{
+        principal_idr: number;
+        annual_interest_rate_pct: number;
+        tenor_months: number;
+        start_month: number;
+      }>);
 
   const ckConfig = db.prepare('SELECT * FROM central_kitchen_config WHERE id = 1').get() as {
     active: number;
@@ -329,9 +364,11 @@ export function runFinancialModelEngine(options?: {
     food_cost_savings_pct: number;
   };
 
-  const incrementalAssets = db
-    .prepare(`SELECT outlet_id, acquisition_cost_idr, useful_life_months, opening_month FROM fixed_assets WHERE status = 'ACTIVE' AND is_model_incremental = 1`)
-    .all() as Array<{ outlet_id: number; acquisition_cost_idr: number; useful_life_months: number; opening_month: number }>;
+  const incrementalAssets = isVirtualStandalone
+    ? []
+    : (db
+        .prepare(`SELECT outlet_id, acquisition_cost_idr, useful_life_months, opening_month FROM fixed_assets WHERE status = 'ACTIVE' AND is_model_incremental = 1`)
+        .all() as Array<{ outlet_id: number; acquisition_cost_idr: number; useful_life_months: number; opening_month: number }>);
 
   const isEmptyState = allOutlets.length === 0 && Object.keys(assumptions).length === 0;
   const hasAssumptions = Object.keys(assumptions).length > 0;
@@ -367,11 +404,13 @@ export function runFinancialModelEngine(options?: {
   const rentEscalation = hasAssumptions ? (assumptions.rent_escalation_annual ?? 5.0) / 100 : 0;
   const corpOpexBase = isEmptyState
     ? 0
-    : outletFilterId
-      ? (assumptions.corporate_opex_monthly ?? 48000000) / Math.max(1, allOutlets.length)
-      : (assumptions.corporate_opex_monthly ?? 48000000);
+    : isVirtualStandalone
+      ? (assumptions.corporate_opex_monthly ?? 48000000) / Math.max(1, dbOutlets.length + 1)
+      : outletFilterId
+        ? (assumptions.corporate_opex_monthly ?? 48000000) / Math.max(1, allOutlets.length)
+        : (assumptions.corporate_opex_monthly ?? 48000000);
   const corpOpexGrowth = hasAssumptions ? (assumptions.corporate_opex_growth_annual ?? 6.0) / 100 : 0;
-  const initialEquity = isEmptyState
+  const initialEquity = isEmptyState || isVirtualStandalone
     ? 0
     : outletFilterId
       ? (assumptions.initial_cash_equity ?? 2400000000) / Math.max(1, allOutlets.length)
@@ -423,7 +462,7 @@ export function runFinancialModelEngine(options?: {
     let mMarketing = 0;
     let mCapex = 0;
 
-    if (m === 1 && version === 'IMPROVED' && ckConfig?.active && !outletFilterId) {
+    if (m === 1 && version === 'IMPROVED' && ckConfig?.active && !outletFilterId && !isVirtualStandalone) {
       mCapex += ckConfig.capex_idr * mult.capexMult;
     }
 
@@ -448,7 +487,8 @@ export function runFinancialModelEngine(options?: {
           ? 1.0
           : rampFloorRatio + ((1 - rampFloorRatio) * (monthsOpen - 1)) / Math.max(1, o.ramp_up_months - 1);
 
-      const rawDailyTx = o.mature_daily_tx * rampFactor * mult.txMult;
+      const haircutMult = Math.max(0.25, 1 - (options?.outletRevenueHaircuts?.[o.id] ?? 0));
+      const rawDailyTx = o.mature_daily_tx * rampFactor * mult.txMult * haircutMult;
       const maxDailyCap = o.kitchen_capacity_hourly * opHoursPerDay;
       const effDailyTx = version === 'IMPROVED' ? Math.min(rawDailyTx, maxDailyCap) : rawDailyTx;
       const outletTx = Math.round(effDailyTx * o.operating_days_month);
@@ -457,7 +497,7 @@ export function runFinancialModelEngine(options?: {
       mTx += outletTx;
       mGrossRev += outletTx * outletAov;
 
-      const basePayroll = outletPayrollMap.get(o.id) ?? 39500000;
+      const basePayroll = o.monthly_labor_idr ?? outletPayrollMap.get(o.id) ?? 39500000;
       mLabor += basePayroll * wageFactor * mult.laborMult;
       mRent += o.monthly_rent_idr * rentFactor * mult.rentMult;
       mUtilities += o.monthly_utilities_idr * (0.7 + 0.3 * rampFactor);
@@ -466,7 +506,7 @@ export function runFinancialModelEngine(options?: {
       if (m === o.opening_month) {
         const cap = o.initial_capex_idr * mult.capexMult;
         mCapex += cap;
-        capexBatches.push({ startMonth: m, amount: cap, life: usefulLifeMonths });
+        capexBatches.push({ startMonth: m, amount: cap, life: Math.max(12, o.useful_life_months ?? usefulLifeMonths) });
       }
     }
 
@@ -485,7 +525,7 @@ export function runFinancialModelEngine(options?: {
     const mGrossProfit = mNetRev - mTotalCogs;
 
     const mCorpOpex = corpOpexBase * corpFactor;
-    const mCkOpex = version === 'IMPROVED' && ckConfig?.active && !outletFilterId ? ckConfig.monthly_opex_idr : 0;
+    const mCkOpex = version === 'IMPROVED' && ckConfig?.active && !outletFilterId && !isVirtualStandalone ? ckConfig.monthly_opex_idr : 0;
     const mTotalOpex = mLabor + mRent + mUtilities + mMarketing + mCorpOpex + mCkOpex;
 
     const mEbitda = mGrossProfit - mTotalOpex;
@@ -1638,6 +1678,14 @@ export function buildManagementIntelligence(params: {
     db.prepare(`SELECT COUNT(*) as c FROM food_cost_period_closes WHERE status = 'GL_POSTED' AND (ABS(total_variance_idr) > 0 AND gl_journal_entry_id IS NULL)`).get() as { c: number }
   ).c;
 
+  const expCapexMismatch = (
+    db.prepare(`SELECT COUNT(*) as c FROM expansion_capex_items WHERE ABS(total_cost_idr - ROUND(qty * unit_cost_idr)) > 1`).get() as { c: number }
+  ).c;
+  const expUnfrozenApproved = (
+    db.prepare(`SELECT COUNT(*) as c FROM expansion_proposed_outlets e WHERE e.approval_status = 'APPROVED' AND (e.approved_model_version_id IS NULL OR NOT EXISTS (SELECT 1 FROM expansion_model_versions v WHERE v.id = e.approved_model_version_id AND v.frozen_at_approval = 1))`).get() as { c: number }
+  ).c;
+  const expProposedCount = (db.prepare(`SELECT COUNT(*) as c FROM expansion_proposed_outlets`).get() as { c: number }).c;
+
   const reconciliations = [
     { id: 'REC-01', check: 'POS Sales -> General Journal Link', status: orphanPos === 0 ? 'PASS' : 'FAIL', detail: `${orphanPos} unposted POS sales` },
     { id: 'REC-02', check: 'POS Consumption -> Non-Negative Stock Ledger', status: stockNeg === 0 ? 'PASS' : 'FAIL', detail: `${stockNeg} negative inventory SKUs` },
@@ -1665,6 +1713,7 @@ export function buildManagementIntelligence(params: {
     { id: 'REC-24', check: 'FEEF Recipe Version Non-Overlapping & Variance GL Parity', status: rvMultiApproved === 0 && unpostedFcCloses === 0 ? 'PASS' : 'FAIL', detail: `${fcHealth.recipe_versions_tracked} versioned BOM snapshots · ${rvMultiApproved} conflicts` },
     { id: 'REC-25', check: 'FEEF Menu Engineering POS Net Revenue & Recipe Margin Parity', status: meHealth.posReconciled && meHealth.totalSkusAnalyzed > 0 ? 'PASS' : 'FAIL', detail: `${meHealth.totalSkusAnalyzed} SKUs classified · POS diff IDR ${meHealth.posReconciliationDiffIdr}` },
     { id: 'REC-26', check: 'FEEF Fraud Alert Integrity, Deduplication & Investigation Closure Guard', status: frdHealth.status === 'HEALTHY' ? 'PASS' : 'FAIL', detail: `${frdHealth.metrics.activeRules} rules active · ${frdHealth.metrics.duplicateDedupKeys} duplicate keys · ${frdHealth.metrics.closedWithoutResolutionNotes} unrecorded closures` },
+    { id: 'REC-27', check: 'FEEF Expansion CapEx Sum, Frozen Approval Snapshot & Portfolio Guard', status: expCapexMismatch === 0 && expUnfrozenApproved === 0 ? 'PASS' : 'FAIL', detail: `${expProposedCount} proposed sites · ${expCapexMismatch} CAPEX math diffs · ${expUnfrozenApproved} unfrozen approvals` },
   ];
 
   return {

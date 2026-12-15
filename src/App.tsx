@@ -165,6 +165,13 @@ export default function App() {
   const [activeRole, setActiveRole] = useState<UserRole>('OWNER');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -309,6 +316,25 @@ export default function App() {
 
       {/* Main Content Shell */}
       <div className="flex-1 min-w-0 flex flex-col">
+        {mapsQuotaExceeded && (
+          <div
+            role="status"
+            className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm"
+          >
+            <span>
+              Google Maps Platform quota reached. If you are the app owner, visit{' '}
+              <a
+                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold text-amber-950 hover:text-amber-800"
+              >
+                maps developer site
+              </a>{' '}
+              for instructions to update your account.
+            </span>
+          </div>
+        )}
         {/* Top Bar Contract (3 clean zones, compact 56px height) */}
         <header className="h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -697,7 +723,13 @@ export default function App() {
                 />
               )}
               {activeNav === 'expansion' && (
-                <ExpansionManagementView data={modelData} outlets={ctx.outlets} darkMode={darkMode} onChanged={fetchAll} />
+                <ExpansionManagementView
+                  data={modelData}
+                  outlets={ctx.outlets}
+                  activeRole={activeRole}
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                />
               )}
               {activeNav === 'risk' && <ScenarioRiskLabView darkMode={darkMode} onChanged={fetchAll} />}
               {activeNav === 'fraud_risk' && (

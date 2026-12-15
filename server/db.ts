@@ -3030,6 +3030,134 @@ export function initDatabase(): void {
       reason TEXT NOT NULL DEFAULT '',
       accessed_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    -- =========================================================================
+    -- OUTLET EXPANSION & INVESTMENT INTELLIGENCE ENGINE (MASTER PROMPT 05)
+    -- =========================================================================
+    CREATE TABLE IF NOT EXISTS expansion_proposed_outlets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      brand_name TEXT NOT NULL DEFAULT 'NusaQSR Flame',
+      address TEXT NOT NULL,
+      city TEXT NOT NULL,
+      district TEXT NOT NULL DEFAULT '',
+      latitude REAL NOT NULL,
+      longitude REAL NOT NULL,
+      site_area_sqm REAL NOT NULL DEFAULT 140,
+      floor_area_sqm REAL NOT NULL DEFAULT 115,
+      expected_seating_capacity INTEGER NOT NULL DEFAULT 36,
+      kitchen_capacity_hourly INTEGER NOT NULL DEFAULT 45,
+      rent_idr_monthly REAL NOT NULL DEFAULT 30000000,
+      rent_escalation_annual_pct REAL NOT NULL DEFAULT 5.0,
+      competitor_density TEXT NOT NULL DEFAULT 'MEDIUM' CHECK(competitor_density IN ('LOW','MEDIUM','HIGH','SATURATED')),
+      competitor_count_1km INTEGER NOT NULL DEFAULT 6,
+      nearby_commercial_activities TEXT NOT NULL DEFAULT '',
+      accessibility_score REAL NOT NULL DEFAULT 8.0,
+      target_market TEXT NOT NULL DEFAULT 'Urban Office Professionals & Delivery Diners',
+      estimated_foot_traffic_daily INTEGER NOT NULL DEFAULT 4200,
+      delivery_radius_km REAL NOT NULL DEFAULT 4.0,
+      delivery_coverage_pct REAL NOT NULL DEFAULT 85.0,
+      location_evidence TEXT NOT NULL DEFAULT '',
+      data_verification_status TEXT NOT NULL DEFAULT 'MANUAL_ASSUMPTION' CHECK(data_verification_status IN ('VERIFIED_EXTERNAL','MANUAL_ASSUMPTION')),
+      location_source_ref TEXT NOT NULL DEFAULT 'Internal Expansion Survey',
+      site_eval_scores_json TEXT NOT NULL DEFAULT '{}',
+      target_opening_month INTEGER NOT NULL DEFAULT 16,
+      ramp_up_months INTEGER NOT NULL DEFAULT 4,
+      opening_delay_months INTEGER NOT NULL DEFAULT 0,
+      mature_daily_tx INTEGER NOT NULL DEFAULT 350,
+      base_aov_idr REAL NOT NULL DEFAULT 55000,
+      monthly_utilities_idr REAL NOT NULL DEFAULT 9500000,
+      monthly_marketing_idr REAL NOT NULL DEFAULT 8000000,
+      working_capital_idr REAL NOT NULL DEFAULT 55000000,
+      useful_life_months INTEGER NOT NULL DEFAULT 60,
+      is_central_kitchen_linked INTEGER NOT NULL DEFAULT 1,
+      approval_status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(approval_status IN ('DRAFT','UNDER_REVIEW','FINANCE_APPROVED','MANAGEMENT_APPROVED','APPROVED','REJECTED')),
+      approved_model_version_id INTEGER,
+      linked_outlet_id INTEGER REFERENCES outlets(id) ON DELETE SET NULL,
+      assumptions_summary TEXT NOT NULL DEFAULT '',
+      evidence_refs_json TEXT NOT NULL DEFAULT '[]',
+      rejection_reason TEXT NOT NULL DEFAULT '',
+      approved_by TEXT NOT NULL DEFAULT '',
+      approved_at TEXT,
+      created_by TEXT NOT NULL DEFAULT 'Nadya Putri',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS expansion_capex_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      proposed_outlet_id INTEGER NOT NULL REFERENCES expansion_proposed_outlets(id) ON DELETE CASCADE,
+      category TEXT NOT NULL CHECK(category IN ('RENOVATION','EQUIPMENT','FURNITURE','POS_TECH','INITIAL_INVENTORY','PRE_OPENING','DEPOSIT','WORKING_CAPITAL','CONTINGENCY')),
+      item_name TEXT NOT NULL,
+      qty REAL NOT NULL DEFAULT 1,
+      unit_cost_idr REAL NOT NULL DEFAULT 0,
+      total_cost_idr REAL NOT NULL DEFAULT 0,
+      useful_life_months INTEGER NOT NULL DEFAULT 60,
+      supplier_quote_ref TEXT NOT NULL DEFAULT '',
+      verification_status TEXT NOT NULL DEFAULT 'MANUAL_ASSUMPTION' CHECK(verification_status IN ('VERIFIED_QUOTE','MANUAL_ASSUMPTION')),
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS expansion_model_versions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      proposed_outlet_id INTEGER NOT NULL REFERENCES expansion_proposed_outlets(id) ON DELETE CASCADE,
+      version_number INTEGER NOT NULL DEFAULT 1,
+      version_label TEXT NOT NULL,
+      scenario_code TEXT NOT NULL DEFAULT 'BASE' CHECK(scenario_code IN ('BASE','UPSIDE','DOWNSIDE','STRESS','CUSTOM')),
+      multipliers_json TEXT NOT NULL DEFAULT '{}',
+      wacc_pct REAL NOT NULL DEFAULT 0,
+      terminal_growth_pct REAL NOT NULL DEFAULT 0,
+      projection_months INTEGER NOT NULL DEFAULT 36,
+      total_capex_idr REAL NOT NULL DEFAULT 0,
+      npv_idr REAL NOT NULL DEFAULT 0,
+      irr_pct REAL NOT NULL DEFAULT 0,
+      roi_pct REAL NOT NULL DEFAULT 0,
+      payback_months REAL NOT NULL DEFAULT 0,
+      breakeven_tx_month INTEGER NOT NULL DEFAULT 0,
+      breakeven_sales_idr REAL NOT NULL DEFAULT 0,
+      contribution_margin_pct REAL NOT NULL DEFAULT 0,
+      year1_revenue_idr REAL NOT NULL DEFAULT 0,
+      year3_ebitda_idr REAL NOT NULL DEFAULT 0,
+      cash_coverage_ratio REAL NOT NULL DEFAULT 0,
+      net_incremental_npv_idr REAL NOT NULL DEFAULT 0,
+      frozen_at_approval INTEGER NOT NULL DEFAULT 0,
+      snapshot_json TEXT NOT NULL DEFAULT '{}',
+      created_by TEXT NOT NULL DEFAULT 'Budi Hartono',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(proposed_outlet_id, version_number)
+    );
+
+    CREATE TABLE IF NOT EXISTS expansion_cannibalization_assumptions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      proposed_outlet_id INTEGER NOT NULL REFERENCES expansion_proposed_outlets(id) ON DELETE CASCADE,
+      impacted_outlet_id INTEGER NOT NULL REFERENCES outlets(id) ON DELETE CASCADE,
+      distance_km REAL NOT NULL DEFAULT 0,
+      overlap_delivery_pct REAL NOT NULL DEFAULT 0,
+      overlap_customer_pct REAL NOT NULL DEFAULT 0,
+      documented_migration_rate_pct REAL NOT NULL DEFAULT 0,
+      market_expansion_factor_pct REAL NOT NULL DEFAULT 100,
+      verification_status TEXT NOT NULL DEFAULT 'MANUAL_ASSUMPTION' CHECK(verification_status IN ('VERIFIED_EXTERNAL','MANUAL_ASSUMPTION')),
+      methodology_note TEXT NOT NULL DEFAULT '',
+      evidence_source TEXT NOT NULL DEFAULT '',
+      updated_by TEXT NOT NULL DEFAULT 'Nadya Putri',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(proposed_outlet_id, impacted_outlet_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS expansion_approval_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      proposed_outlet_id INTEGER NOT NULL REFERENCES expansion_proposed_outlets(id) ON DELETE CASCADE,
+      from_status TEXT NOT NULL,
+      to_status TEXT NOT NULL,
+      actor_name TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      decision_notes TEXT NOT NULL DEFAULT '',
+      supporting_evidence_ref TEXT NOT NULL DEFAULT '',
+      frozen_version_id INTEGER REFERENCES expansion_model_versions(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
 
   // Safe migration of waste_records to support all 9 waste categories + finished product & evidence fields
@@ -3363,6 +3491,14 @@ export function initDatabase(): void {
     ['lifecycle_decline_pct', `REAL NOT NULL DEFAULT -15.0`],
     ['include_channel_commission', `INTEGER NOT NULL DEFAULT 0`],
   ]);
+  ensureCols('outlets', [
+    ['latitude', `REAL NOT NULL DEFAULT -6.2297`],
+    ['longitude', `REAL NOT NULL DEFAULT 106.8295`],
+    ['address', `TEXT NOT NULL DEFAULT ''`],
+    ['district', `TEXT NOT NULL DEFAULT ''`],
+    ['brand_name', `TEXT NOT NULL DEFAULT 'NusaQSR Flame'`],
+    ['delivery_radius_km', `REAL NOT NULL DEFAULT 4.0`],
+  ]);
 
   // Backfill module_code & submodule_name for baseline assumption keys if uncategorized
   const moduleMapping: Array<[string, string, string]> = [
@@ -3519,6 +3655,7 @@ export function initDatabase(): void {
     'product_lifecycle_events',
     'fraud_alerts',
     'fraud_access_events',
+    'expansion_proposed_outlets',
   ];
 
   for (const tbl of taggedTables) {
@@ -3575,6 +3712,10 @@ export function initDatabase(): void {
     CREATE INDEX IF NOT EXISTS idx_fraud_alerts_lookup ON fraud_alerts(category, severity, status, outlet_id, detected_at);
     CREATE INDEX IF NOT EXISTS idx_fraud_cases_status ON fraud_investigation_cases(status, severity, outlet_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_fraud_access_evt ON fraud_access_events(event_type, actor_role, created_at);
+    CREATE INDEX IF NOT EXISTS idx_exp_sites_status ON expansion_proposed_outlets(approval_status, city);
+    CREATE INDEX IF NOT EXISTS idx_exp_capex_site ON expansion_capex_items(proposed_outlet_id, category);
+    CREATE INDEX IF NOT EXISTS idx_exp_ver_site ON expansion_model_versions(proposed_outlet_id, frozen_at_approval);
+    CREATE INDEX IF NOT EXISTS idx_exp_cannib_site ON expansion_cannibalization_assumptions(proposed_outlet_id, impacted_outlet_id);
   `);
 
   const orgCount = db.prepare('SELECT COUNT(*) as c FROM organizations').get() as { c: number };
@@ -3583,6 +3724,7 @@ export function initDatabase(): void {
   } else {
     seedSystemMetadataIfMissing();
     backfillPosExtensionsIfPopulated();
+    seedExpansionIntelIfPopulated();
   }
 }
 
@@ -3795,6 +3937,7 @@ function backfillPosExtensionsIfPopulated(): void {
   seedFoodCostVarianceIfPopulated();
   seedMenuEngineeringIfPopulated();
   seedFraudDetectionIfPopulated();
+  seedExpansionIntelIfPopulated();
 }
 
 export function seedKitchenAndProductionIfPopulated(): void {
@@ -6161,6 +6304,11 @@ function seedSystemMetadataIfMissing(): void {
 
 export function resetAllBusinessDataToEmpty(): Record<string, number> {
   const tablesToClear = [
+    'expansion_approval_logs',
+    'expansion_cannibalization_assumptions',
+    'expansion_model_versions',
+    'expansion_capex_items',
+    'expansion_proposed_outlets',
     'ai_feedback',
     'ai_query_logs',
     'ai_conversations',
@@ -6874,6 +7022,7 @@ function seedBusinessBaselineData(): void {
   seedFoodCostVarianceIfPopulated();
   seedMenuEngineeringIfPopulated();
   seedFraudDetectionIfPopulated();
+  seedExpansionIntelIfPopulated();
 }
 
 export function seedFoodCostVarianceIfPopulated(): void {
@@ -7607,6 +7756,444 @@ export function seedFraudDetectionIfPopulated(): void {
   });
   tx();
 }
+
+export function seedExpansionIntelIfPopulated(): void {
+  const outletRows = db
+    .prepare(`SELECT id, code, name, city, latitude, longitude FROM outlets ORDER BY id ASC`)
+    .all() as Array<{ id: number; code: string; name: string; city: string; latitude: number; longitude: number }>;
+  if (outletRows.length === 0) return;
+
+  const existingSiteCount = (db.prepare(`SELECT COUNT(*) as c FROM expansion_proposed_outlets`).get() as { c: number }).c;
+  if (existingSiteCount > 0) return;
+
+  const tx = db.transaction(() => {
+    // Backfill real geospatial coordinates onto existing outlets so Haversine & map overlays work accurately
+    const outletCoords: Record<string, { lat: number; lng: number; address: string; district: string }> = {
+      'OUT-01': { lat: -6.2607, lng: 106.8143, address: 'Jl. Kemang Raya No. 48, Bangka', district: 'Jakarta Selatan' },
+      'OUT-02': { lat: -6.2321, lng: 106.8106, address: 'Jl. Senopati No. 72, Kebayoran Baru', district: 'Jakarta Selatan' },
+      'OUT-03': { lat: -6.3023, lng: 106.6525, address: 'BSD Green Office Park Kav. 9', district: 'BSD City, Tangerang' },
+      'OUT-04': { lat: -6.8902, lng: 107.6134, address: 'Jl. Ir. H. Juanda No. 118, Dago', district: 'Bandung' },
+      'OUT-05': { lat: -7.2654, lng: 112.7521, address: 'Jl. Sumatera No. 40, Gubeng', district: 'Surabaya' },
+    };
+    const updOutletGeo = db.prepare(`UPDATE outlets SET latitude = ?, longitude = ?, address = ?, district = ? WHERE code = ?`);
+    for (const [code, geo] of Object.entries(outletCoords)) {
+      updOutletGeo.run(geo.lat, geo.lng, geo.address, geo.district, code);
+    }
+
+    const insSite = db.prepare(`
+      INSERT INTO expansion_proposed_outlets (
+        code, name, brand_name, address, city, district, latitude, longitude,
+        site_area_sqm, floor_area_sqm, expected_seating_capacity, kitchen_capacity_hourly,
+        rent_idr_monthly, rent_escalation_annual_pct, competitor_density, competitor_count_1km,
+        nearby_commercial_activities, accessibility_score, target_market,
+        estimated_foot_traffic_daily, delivery_radius_km, delivery_coverage_pct,
+        location_evidence, data_verification_status, location_source_ref, site_eval_scores_json,
+        target_opening_month, ramp_up_months, opening_delay_months, mature_daily_tx, base_aov_idr,
+        monthly_utilities_idr, monthly_marketing_idr, working_capital_idr, useful_life_months,
+        is_central_kitchen_linked, approval_status, assumptions_summary, evidence_refs_json,
+        approved_by, approved_at, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const insCapex = db.prepare(`
+      INSERT INTO expansion_capex_items (
+        proposed_outlet_id, category, item_name, qty, unit_cost_idr, total_cost_idr,
+        useful_life_months, supplier_quote_ref, verification_status, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const insCannib = db.prepare(`
+      INSERT INTO expansion_cannibalization_assumptions (
+        proposed_outlet_id, impacted_outlet_id, distance_km, overlap_delivery_pct,
+        overlap_customer_pct, documented_migration_rate_pct, market_expansion_factor_pct,
+        verification_status, methodology_note, evidence_source, updated_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const insVer = db.prepare(`
+      INSERT INTO expansion_model_versions (
+        proposed_outlet_id, version_number, version_label, scenario_code, multipliers_json,
+        wacc_pct, terminal_growth_pct, projection_months, total_capex_idr,
+        npv_idr, irr_pct, roi_pct, payback_months, breakeven_tx_month, breakeven_sales_idr,
+        contribution_margin_pct, year1_revenue_idr, year3_ebitda_idr, cash_coverage_ratio,
+        net_incremental_npv_idr, frozen_at_approval, snapshot_json, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 36, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const insLog = db.prepare(`
+      INSERT INTO expansion_approval_logs (
+        proposed_outlet_id, from_status, to_status, actor_name, actor_role,
+        decision_notes, supporting_evidence_ref, frozen_version_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const oByCode = new Map(outletRows.map((o) => [o.code, o.id]));
+
+    // 1. EXP-01: Pantai Indah Kapuk Hub (APPROVED with frozen model version v1)
+    const exp1Id = Number(
+      insSite.run(
+        'EXP-01',
+        'Pantai Indah Kapuk Hub',
+        'NusaQSR Flame',
+        'Ruko Golf Island Boulevard RGIE No. 28, PIK',
+        'Jakarta Utara',
+        'Pantai Indah Kapuk',
+        -6.0938,
+        106.7429,
+        165,
+        140,
+        44,
+        50,
+        42000000,
+        5.0,
+        'HIGH',
+        9,
+        'Office clusters, PIK Avenue retail strip, high-density residential waterfront',
+        8.9,
+        'Young Families, F&B Lifestyle Diners & North Jakarta Delivery Hub',
+        5400,
+        4.5,
+        91.0,
+        'Verified property LOI signed; 7-day pedestrian & vehicle traffic audit (5,400 daily pass-by)',
+        'VERIFIED_EXTERNAL',
+        'JLL Property Survey Q4-2026 & Landlord LOI #PIK-28',
+        JSON.stringify({ footTraffic: 90, visibility: 88, accessibility: 89, competition: 72, rentEfficiency: 81, deliveryDemand: 94, compositeScore: 86.2 }),
+        15,
+        3,
+        0,
+        410,
+        59500,
+        11200000,
+        9500000,
+        65000000,
+        60,
+        1,
+        'APPROVED',
+        'High-AOV flagship expansion tapping North Jakarta delivery corridor outside Kemang/Senopati catchment.',
+        JSON.stringify(['LOI-PIK-RGIE-28.pdf', 'Traffic-Audit-PIK-Nov2026.xlsx', 'MEP-Contractor-Quote-01.pdf']),
+        'Hendra Wijaya',
+        '2026-12-06 16:40:00',
+        'Nadya Putri'
+      ).lastInsertRowid
+    );
+
+    const exp1Capex: Array<[string, string, number, number, number, string, 'VERIFIED_QUOTE' | 'MANUAL_ASSUMPTION']> = [
+      ['RENOVATION', 'Civil, Facade & Kitchen Exhaust Fit-Out', 1, 215000000, 60, 'QT-KONTRAKTOR-PIK-01', 'VERIFIED_QUOTE'],
+      ['EQUIPMENT', 'Flame Grill Line, Fryers & Walk-in Chiller', 1, 168000000, 60, 'QT-KITCHEN-PRO-09', 'VERIFIED_QUOTE'],
+      ['FURNITURE', '44-Seat Dining Tables, Booths & Counters', 1, 58000000, 60, 'QT-FURN-ID-22', 'VERIFIED_QUOTE'],
+      ['POS_TECH', '2x Dual-Screen POS, KDS Screens & CCTV Rack', 1, 29000000, 36, 'QT-POS-NUSA-04', 'VERIFIED_QUOTE'],
+      ['INITIAL_INVENTORY', 'Opening Cold-Chain Protein & Dry Goods Stock', 1, 32000000, 12, 'PO-CK-INIT-01', 'VERIFIED_QUOTE'],
+      ['PRE_OPENING', 'Crew Onboarding, Licenses & Launch Promo', 1, 24000000, 12, 'MEMO-PREOPEN-PIK', 'MANUAL_ASSUMPTION'],
+      ['DEPOSIT', '3-Month Landlord Security & Utility Deposit', 1, 45000000, 60, 'LOI-PIK-RGIE-28', 'VERIFIED_QUOTE'],
+      ['WORKING_CAPITAL', 'Store Petty Cash & Month-1 Liquidity Buffer', 1, 65000000, 60, 'FIN-WC-POLICY', 'MANUAL_ASSUMPTION'],
+      ['CONTINGENCY', '5% Construction & Price Variance Buffer', 1, 31800000, 60, 'CAPEX-POLICY-5PCT', 'MANUAL_ASSUMPTION'],
+    ];
+    for (const [cat, name, qty, unitCost, life, ref, ver] of exp1Capex) {
+      insCapex.run(exp1Id, cat, name, qty, unitCost, Math.round(qty * unitCost), life, ref, ver, '');
+    }
+    const exp1CapexSum = exp1Capex.reduce((s, r) => s + Math.round(r[2] * r[3]), 0);
+    const v1Id = Number(
+      insVer.run(
+        exp1Id,
+        1,
+        'v1.0 — Board Approved Baseline (BASE)',
+        'BASE',
+        JSON.stringify({ txMult: 1.0, aovMult: 1.0, capexMult: 1.0, openingDelayMonths: 0 }),
+        12.46,
+        3.5,
+        exp1CapexSum,
+        1185000000,
+        47.8,
+        177.4,
+        16.2,
+        6180,
+        367710000,
+        46.8,
+        5840000000,
+        1790000000,
+        2.95,
+        1148000000,
+        1,
+        JSON.stringify({ frozenReason: 'Approved by Owner & Finance Board for Q2 2027 opening', snapshotDate: '2026-12-06' }),
+        'Budi Hartono'
+      ).lastInsertRowid
+    );
+    db.prepare(`UPDATE expansion_proposed_outlets SET approved_model_version_id = ? WHERE id = ?`).run(v1Id, exp1Id);
+    insLog.run(exp1Id, 'DRAFT', 'UNDER_REVIEW', 'Nadya Putri', 'MANAGEMENT', 'Submitted PIK Hub feasibility pack with JLL traffic audit & contractor quotes.', 'Traffic-Audit-PIK-Nov2026.xlsx', null);
+    insLog.run(exp1Id, 'UNDER_REVIEW', 'FINANCE_APPROVED', 'Budi Hartono', 'FINANCE', 'Verified unit economics, WACC hurdle, and 16.2-month payback within liquidity gate.', 'CAPEX-Quote-Pack-PIK.pdf', null);
+    insLog.run(exp1Id, 'FINANCE_APPROVED', 'MANAGEMENT_APPROVED', 'Nadya Putri', 'MANAGEMENT', 'Site readiness & Central Kitchen cold-chain delivery route confirmed.', 'CK-Route-North-JKT.pdf', null);
+    insLog.run(exp1Id, 'MANAGEMENT_APPROVED', 'APPROVED', 'Hendra Wijaya', 'OWNER', 'Final board approval granted; model v1.0 frozen prior to lease execution.', 'LOI-PIK-RGIE-28.pdf', v1Id);
+
+    if (oByCode.get('OUT-01')) {
+      insCannib.run(exp1Id, oByCode.get('OUT-01'), 18.6, 2.0, 1.5, 1.0, 98.5, 'VERIFIED_EXTERNAL', 'Separate North Jakarta catchment (>18 km); negligible overlap on aggregator zones.', 'CRM Postal Delivery Heat Audit', 'Nadya Putri');
+    }
+
+    // 2. EXP-02: Kuningan Business Hub (MANAGEMENT_APPROVED — high proximity to Senopati, explicit cannibalization documented)
+    const exp2Id = Number(
+      insSite.run(
+        'EXP-02',
+        'Kuningan Rasuna Business Hub',
+        'NusaQSR Flame',
+        'Menara Kuningan Ground Retail Unit G-04, Setiabudi',
+        'Jakarta Selatan',
+        'Kuningan / Setiabudi',
+        -6.2248,
+        106.8304,
+        130,
+        110,
+        34,
+        48,
+        39000000,
+        5.0,
+        'HIGH',
+        11,
+        'Grade-A office towers, embassy district, high weekday lunch traffic & B2B corporate catering',
+        9.2,
+        'CBD Office Workers & Corporate Catering Accounts',
+        6100,
+        3.5,
+        88.0,
+        'CBD pedestrian counter survey (6,100 weekday office footfall); 2.3 km east of Senopati Express',
+        'VERIFIED_EXTERNAL',
+        'Colliers Office Retail Footfall Brief & Draft Lease Offer',
+        JSON.stringify({ footTraffic: 94, visibility: 84, accessibility: 91, competition: 68, rentEfficiency: 76, deliveryDemand: 92, compositeScore: 84.5 }),
+        17,
+        3,
+        0,
+        395,
+        57500,
+        10200000,
+        8200000,
+        58000000,
+        60,
+        1,
+        'MANAGEMENT_APPROVED',
+        'Strong weekday office & catering demand; explicitly models 9.5% delivery migration from Senopati Express.',
+        JSON.stringify(['Colliers-Kuningan-Footfall.pdf', 'Senopati-Overlap-CRM-Study.csv']),
+        '',
+        null,
+        'Nadya Putri'
+      ).lastInsertRowid
+    );
+    const exp2Capex: Array<[string, string, number, number, number, string, 'VERIFIED_QUOTE' | 'MANUAL_ASSUMPTION']> = [
+      ['RENOVATION', 'CBD Lobby Compliance Fit-Out & Grease Trap', 1, 185000000, 60, 'QT-KNG-FITOUT', 'VERIFIED_QUOTE'],
+      ['EQUIPMENT', 'High-Speed Lunch Grill & Holding Cabinet', 1, 152000000, 60, 'QT-KNG-EQP', 'VERIFIED_QUOTE'],
+      ['FURNITURE', 'Compact Counter & High-Turnover Seating', 1, 44000000, 60, 'EST-FURN-KNG', 'MANUAL_ASSUMPTION'],
+      ['POS_TECH', 'POS Dual Terminals + Self-Order QR Kiosk', 1, 28000000, 36, 'QT-POS-KNG', 'VERIFIED_QUOTE'],
+      ['INITIAL_INVENTORY', 'Opening Inventory Stock', 1, 28000000, 12, 'EST-INV-KNG', 'MANUAL_ASSUMPTION'],
+      ['PRE_OPENING', 'CBD Corporate Tasting & Launch', 1, 21000000, 12, 'EST-MKT-KNG', 'MANUAL_ASSUMPTION'],
+      ['DEPOSIT', 'Office Tower Lease Security Deposit', 1, 42000000, 60, 'OFFER-MK-G04', 'VERIFIED_QUOTE'],
+      ['WORKING_CAPITAL', 'Month-1 Operating Float', 1, 58000000, 60, 'FIN-WC-POLICY', 'MANUAL_ASSUMPTION'],
+      ['CONTINGENCY', 'Fit-Out Contingency Reserve', 1, 25000000, 60, 'CAPEX-POLICY', 'MANUAL_ASSUMPTION'],
+    ];
+    for (const [cat, name, qty, unitCost, life, ref, ver] of exp2Capex) {
+      insCapex.run(exp2Id, cat, name, qty, unitCost, Math.round(qty * unitCost), life, ref, ver, '');
+    }
+    if (oByCode.get('OUT-02')) {
+      insCannib.run(exp2Id, oByCode.get('OUT-02'), 2.34, 24.0, 14.5, 9.5, 84.0, 'VERIFIED_EXTERNAL', 'Documented GoFood/GrabFood Kuningan polygon overlap with Senopati Express; net positive via weekday office catering expansion.', 'CRM Delivery Polygon + Loyalty Cohort Audit', 'Nadya Putri');
+    }
+    if (oByCode.get('OUT-01')) {
+      insCannib.run(exp2Id, oByCode.get('OUT-01'), 4.36, 6.0, 3.0, 2.0, 96.0, 'MANUAL_ASSUMPTION', 'Minor northern fringe overlap with Kemang Flagship.', 'Manual Catchment Estimate', 'Nadya Putri');
+    }
+    insLog.run(exp2Id, 'DRAFT', 'UNDER_REVIEW', 'Nadya Putri', 'MANAGEMENT', 'Submitted Kuningan site with explicit Senopati cannibalization model.', 'Senopati-Overlap-CRM-Study.csv', null);
+    insLog.run(exp2Id, 'UNDER_REVIEW', 'FINANCE_APPROVED', 'Budi Hartono', 'FINANCE', 'Incremental portfolio NPV remains positive after 9.5% Senopati migration haircut.', 'FIN-Model-Kuningan-v1.xlsx', null);
+    insLog.run(exp2Id, 'FINANCE_APPROVED', 'MANAGEMENT_APPROVED', 'Nadya Putri', 'MANAGEMENT', 'Recommended for final Owner Board sign-off.', 'Colliers-Kuningan-Footfall.pdf', null);
+
+    // 3. EXP-03: Bintaro Jaya Xchange (FINANCE_APPROVED)
+    const exp3Id = Number(
+      insSite.run(
+        'EXP-03',
+        'Bintaro Jaya Xchange Hub',
+        'NusaQSR Flame',
+        'Bintaro Jaya Xchange Mall Promenade Unit L1-14',
+        'Tangerang Selatan',
+        'Bintaro Sector 7',
+        -6.2849,
+        106.7279,
+        145,
+        122,
+        40,
+        46,
+        29500000,
+        5.0,
+        'MEDIUM',
+        7,
+        'KRL Commuter Station bridge, suburban family mall, weekend leisure cluster',
+        8.6,
+        'Suburban Families, Commuters & Residential Delivery',
+        4500,
+        4.5,
+        89.0,
+        'Tenant mix & weekend commuter corridor estimate; 8.5 km east of BSD City Hub',
+        'MANUAL_ASSUMPTION',
+        'Developer Leasing Fact Sheet & Internal Traffic Walk',
+        JSON.stringify({ footTraffic: 83, visibility: 87, accessibility: 86, competition: 79, rentEfficiency: 85, deliveryDemand: 88, compositeScore: 84.7 }),
+        19,
+        4,
+        0,
+        355,
+        54500,
+        9600000,
+        7500000,
+        52000000,
+        60,
+        1,
+        'FINANCE_APPROVED',
+        'Balanced rent-to-sales ratio (~5.0%) serving South Tangerang residential belt.',
+        JSON.stringify(['BXc-Leasing-Sheet.pdf', 'Suburban-Rent-Benchmark.xlsx']),
+        '',
+        null,
+        'Nadya Putri'
+      ).lastInsertRowid
+    );
+    const exp3Capex: Array<[string, string, number, number, number, string, 'VERIFIED_QUOTE' | 'MANUAL_ASSUMPTION']> = [
+      ['RENOVATION', 'Mall Inline Kitchen & Dining Fit-Out', 1, 172000000, 60, 'EST-FIT-BXC', 'MANUAL_ASSUMPTION'],
+      ['EQUIPMENT', 'Standard QSR Kitchen Package', 1, 145000000, 60, 'QT-STD-EQP', 'VERIFIED_QUOTE'],
+      ['FURNITURE', '40-Seat Standard Interior Package', 1, 46000000, 60, 'EST-FURN-BXC', 'MANUAL_ASSUMPTION'],
+      ['POS_TECH', 'POS & KDS Hardware Bundle', 1, 26000000, 36, 'QT-POS-STD', 'VERIFIED_QUOTE'],
+      ['INITIAL_INVENTORY', 'Opening Inventory', 1, 25000000, 12, 'EST-INV-BXC', 'MANUAL_ASSUMPTION'],
+      ['PRE_OPENING', 'Staff Training & Mall Opening Event', 1, 18000000, 12, 'EST-PRE-BXC', 'MANUAL_ASSUMPTION'],
+      ['DEPOSIT', 'Mall Lease Security Deposit', 1, 35000000, 60, 'BXc-Leasing-Sheet.pdf', 'VERIFIED_QUOTE'],
+      ['WORKING_CAPITAL', 'Working Capital Cushion', 1, 52000000, 60, 'FIN-WC-POLICY', 'MANUAL_ASSUMPTION'],
+      ['CONTINGENCY', '5% CAPEX Contingency', 1, 23000000, 60, 'CAPEX-POLICY', 'MANUAL_ASSUMPTION'],
+    ];
+    for (const [cat, name, qty, unitCost, life, ref, ver] of exp3Capex) {
+      insCapex.run(exp3Id, cat, name, qty, unitCost, Math.round(qty * unitCost), life, ref, ver, '');
+    }
+    if (oByCode.get('OUT-03')) {
+      insCannib.run(exp3Id, oByCode.get('OUT-03'), 8.56, 7.5, 4.0, 3.2, 95.0, 'MANUAL_ASSUMPTION', 'Separate toll corridor between BSD Green Office Park and Bintaro Xchange; low commuter crossover.', 'Catchment Radius Review', 'Nadya Putri');
+    }
+    insLog.run(exp3Id, 'DRAFT', 'UNDER_REVIEW', 'Nadya Putri', 'MANAGEMENT', 'Proposed Bintaro commuter hub to strengthen Tangerang cluster.', 'BXc-Leasing-Sheet.pdf', null);
+    insLog.run(exp3Id, 'UNDER_REVIEW', 'FINANCE_APPROVED', 'Budi Hartono', 'FINANCE', 'Cleared WACC hurdle and cash buffer stress test.', 'FIN-Bintaro-Review.xlsx', null);
+
+    // 4. EXP-04: Kelapa Gading Boulevard (UNDER_REVIEW)
+    const exp4Id = Number(
+      insSite.run(
+        'EXP-04',
+        'Kelapa Gading Boulevard Corner',
+        'NusaQSR Flame',
+        'Jl. Boulevard Raya Blok QA3 No. 12, Kelapa Gading',
+        'Jakarta Utara',
+        'Kelapa Gading',
+        -6.1589,
+        106.9056,
+        150,
+        128,
+        42,
+        46,
+        35000000,
+        5.0,
+        'SATURATED',
+        15,
+        'Dense culinary boulevard, major mall anchor nearby, strong late-night delivery traffic',
+        8.4,
+        'Residential Families & High-Volume Aggregator Delivery',
+        4700,
+        4.0,
+        90.0,
+        'Manual site walk count; competitive F&B corridor requires delivery fee margin discipline',
+        'MANUAL_ASSUMPTION',
+        'Internal Site Walk Notes',
+        JSON.stringify({ footTraffic: 85, visibility: 89, accessibility: 84, competition: 58, rentEfficiency: 77, deliveryDemand: 91, compositeScore: 80.7 }),
+        21,
+        4,
+        1,
+        345,
+        55000,
+        9800000,
+        8500000,
+        55000000,
+        60,
+        1,
+        'UNDER_REVIEW',
+        'Competitive zone testing 1-month permit delay assumption and higher marketing spend.',
+        JSON.stringify(['KG-Site-Walk-Photos.zip']),
+        '',
+        null,
+        'Nadya Putri'
+      ).lastInsertRowid
+    );
+    const exp4Capex: Array<[string, string, number, number, number, string, 'VERIFIED_QUOTE' | 'MANUAL_ASSUMPTION']> = [
+      ['RENOVATION', 'Corner Shophouse Renovation & Facade', 1, 195000000, 60, 'EST-KG-RENOV', 'MANUAL_ASSUMPTION'],
+      ['EQUIPMENT', 'Grill, Exhaust & Cold Storage', 1, 148000000, 60, 'EST-KG-EQP', 'MANUAL_ASSUMPTION'],
+      ['FURNITURE', 'Dining Furniture & Signage', 1, 48000000, 60, 'EST-KG-FURN', 'MANUAL_ASSUMPTION'],
+      ['POS_TECH', 'POS & Network Kit', 1, 26000000, 36, 'QT-POS-STD', 'VERIFIED_QUOTE'],
+      ['INITIAL_INVENTORY', 'Opening Inventory', 1, 26000000, 12, 'EST-KG-INV', 'MANUAL_ASSUMPTION'],
+      ['PRE_OPENING', 'Marketing & Permits', 1, 20000000, 12, 'EST-KG-PRE', 'MANUAL_ASSUMPTION'],
+      ['DEPOSIT', 'Shophouse Security Deposit', 1, 35000000, 60, 'EST-KG-DEP', 'MANUAL_ASSUMPTION'],
+      ['WORKING_CAPITAL', 'Working Capital Float', 1, 55000000, 60, 'FIN-WC-POLICY', 'MANUAL_ASSUMPTION'],
+      ['CONTINGENCY', '5% CAPEX Contingency', 1, 25000000, 60, 'CAPEX-POLICY', 'MANUAL_ASSUMPTION'],
+    ];
+    for (const [cat, name, qty, unitCost, life, ref, ver] of exp4Capex) {
+      insCapex.run(exp4Id, cat, name, qty, unitCost, Math.round(qty * unitCost), life, ref, ver, '');
+    }
+    insLog.run(exp4Id, 'DRAFT', 'UNDER_REVIEW', 'Nadya Putri', 'MANAGEMENT', 'Pending competitor saturation review and external traffic counter audit.', 'KG-Site-Walk-Photos.zip', null);
+
+    // 5. EXP-05: Bekasi Summarecon Hub (DRAFT)
+    const exp5Id = Number(
+      insSite.run(
+        'EXP-05',
+        'Bekasi Summarecon Express',
+        'NusaQSR Flame',
+        'Ruko Emerald Commercial Blok UB-11, Summarecon Bekasi',
+        'Bekasi',
+        'Bekasi Utara',
+        -6.2246,
+        107.0012,
+        118,
+        96,
+        30,
+        42,
+        21500000,
+        5.0,
+        'LOW',
+        5,
+        'Growing commuter township, university campus & residential clusters',
+        7.8,
+        'Suburban Young Families & University Students',
+        3600,
+        4.5,
+        82.0,
+        'Preliminary rent inquiry from landlord broker; awaiting formal traffic audit',
+        'MANUAL_ASSUMPTION',
+        'Broker Preliminary Listing',
+        JSON.stringify({ footTraffic: 74, visibility: 79, accessibility: 78, competition: 86, rentEfficiency: 91, deliveryDemand: 81, compositeScore: 81.5 }),
+        24,
+        4,
+        0,
+        295,
+        50500,
+        8200000,
+        6500000,
+        45000000,
+        60,
+        1,
+        'DRAFT',
+        'Early-stage value express store testing outer Jabodetabek rent leverage.',
+        JSON.stringify(['Broker-Listing-Bekasi.pdf']),
+        '',
+        null,
+        'Nadya Putri'
+      ).lastInsertRowid
+    );
+    const exp5Capex: Array<[string, string, number, number, number, string, 'VERIFIED_QUOTE' | 'MANUAL_ASSUMPTION']> = [
+      ['RENOVATION', 'Express Fit-Out Package', 1, 145000000, 60, 'EST-BKS-RENOV', 'MANUAL_ASSUMPTION'],
+      ['EQUIPMENT', 'Compact Express Kitchen Line', 1, 130000000, 60, 'EST-BKS-EQP', 'MANUAL_ASSUMPTION'],
+      ['FURNITURE', '30-Seat Express Seating', 1, 36000000, 60, 'EST-BKS-FURN', 'MANUAL_ASSUMPTION'],
+      ['POS_TECH', 'POS & KDS Bundle', 1, 24000000, 36, 'QT-POS-STD', 'VERIFIED_QUOTE'],
+      ['INITIAL_INVENTORY', 'Opening Inventory', 1, 22000000, 12, 'EST-BKS-INV', 'MANUAL_ASSUMPTION'],
+      ['PRE_OPENING', 'Pre-Opening & Crew Training', 1, 15000000, 12, 'EST-BKS-PRE', 'MANUAL_ASSUMPTION'],
+      ['DEPOSIT', 'Landlord Security Deposit', 1, 24000000, 60, 'EST-BKS-DEP', 'MANUAL_ASSUMPTION'],
+      ['WORKING_CAPITAL', 'Working Capital Buffer', 1, 45000000, 60, 'FIN-WC-POLICY', 'MANUAL_ASSUMPTION'],
+      ['CONTINGENCY', '5% CAPEX Contingency', 1, 20000000, 60, 'CAPEX-POLICY', 'MANUAL_ASSUMPTION'],
+    ];
+    for (const [cat, name, qty, unitCost, life, ref, ver] of exp5Capex) {
+      insCapex.run(exp5Id, cat, name, qty, unitCost, Math.round(qty * unitCost), life, ref, ver, '');
+    }
+  });
+  tx();
+}
+
 
 
 

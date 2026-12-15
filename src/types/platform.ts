@@ -4651,6 +4651,427 @@ export interface FraudAcceptanceSuiteResponse {
   results: Array<{ id: string; name: string; passed: boolean; detail: string }>;
 }
 
+// ============================================================================
+// MASTER PROMPT 05 — OUTLET EXPANSION & INVESTMENT INTELLIGENCE ENGINE
+// ============================================================================
+export type ExpansionApprovalStatus =
+  | 'DRAFT'
+  | 'UNDER_REVIEW'
+  | 'FINANCE_APPROVED'
+  | 'MANAGEMENT_APPROVED'
+  | 'APPROVED'
+  | 'REJECTED';
+
+export type ExpansionCapexCategory =
+  | 'RENOVATION'
+  | 'EQUIPMENT'
+  | 'FURNITURE'
+  | 'POS_TECH'
+  | 'INITIAL_INVENTORY'
+  | 'PRE_OPENING'
+  | 'DEPOSIT'
+  | 'WORKING_CAPITAL'
+  | 'CONTINGENCY';
+
+export interface ExpansionCustomShock {
+  txMult?: number;
+  aovMult?: number;
+  foodCostDeltaPct?: number;
+  laborMult?: number;
+  rentMult?: number;
+  capexMult?: number;
+  waccDeltaPct?: number;
+  openingDelayMonths?: number;
+  competitorImpactPct?: number;
+}
+
+export interface ProposedOutletRow {
+  id: number;
+  code: string;
+  name: string;
+  brand_name: string;
+  address: string;
+  city: string;
+  district: string;
+  latitude: number;
+  longitude: number;
+  site_area_sqm: number;
+  floor_area_sqm: number;
+  expected_seating_capacity: number;
+  kitchen_capacity_hourly: number;
+  rent_idr_monthly: number;
+  rent_escalation_annual_pct: number;
+  competitor_density: 'LOW' | 'MEDIUM' | 'HIGH' | 'SATURATED';
+  competitor_count_1km: number;
+  nearby_commercial_activities: string;
+  accessibility_score: number;
+  target_market: string;
+  estimated_foot_traffic_daily: number;
+  delivery_radius_km: number;
+  delivery_coverage_pct: number;
+  location_evidence: string;
+  data_verification_status: 'VERIFIED_EXTERNAL' | 'MANUAL_ASSUMPTION';
+  location_source_ref: string;
+  site_eval_scores_json: string;
+  evalScores: Record<string, number>;
+  evidenceRefs: string[];
+  target_opening_month: number;
+  ramp_up_months: number;
+  opening_delay_months: number;
+  mature_daily_tx: number;
+  base_aov_idr: number;
+  monthly_utilities_idr: number;
+  monthly_marketing_idr: number;
+  working_capital_idr: number;
+  useful_life_months: number;
+  is_central_kitchen_linked: number;
+  approval_status: ExpansionApprovalStatus;
+  approved_model_version_id: number | null;
+  linked_outlet_id: number | null;
+  assumptions_summary: string;
+  evidence_refs_json: string;
+  rejection_reason: string;
+  approved_by: string;
+  approved_at: string | null;
+  created_by: string;
+  is_synthetic: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CapexItemRow {
+  id: number;
+  proposed_outlet_id: number;
+  category: ExpansionCapexCategory;
+  item_name: string;
+  qty: number;
+  unit_cost_idr: number;
+  total_cost_idr: number;
+  useful_life_months: number;
+  supplier_quote_ref: string;
+  verification_status: 'VERIFIED_QUOTE' | 'MANUAL_ASSUMPTION';
+  notes: string;
+  created_at: string;
+}
+
+export interface CapexWaterfallRow {
+  category: ExpansionCapexCategory;
+  label: string;
+  amountIdr: number;
+  sharePct: number;
+}
+
+export interface CapexSummary {
+  items: CapexItemRow[];
+  totalCapexIdr: number;
+  fixedCapexIdr: number;
+  workingCapitalAndLaunchIdr: number;
+  verifiedTotalIdr: number;
+  manualTotalIdr: number;
+  verifiedSharePct: number;
+  byCategory: Record<ExpansionCapexCategory, number>;
+  waterfall: CapexWaterfallRow[];
+}
+
+export interface CannibalizationBreakdownRow {
+  impactedOutletId: number;
+  outletCode: string;
+  outletName: string;
+  city: string;
+  distanceKm: number;
+  crmLoyaltyMembers: number;
+  overlapDeliveryPct: number;
+  overlapCustomerPct: number;
+  documentedMigrationRatePct: number;
+  marketExpansionFactorPct: number;
+  estMigratedMonthlyIdr: number;
+  verificationStatus: 'VERIFIED_EXTERNAL' | 'MANUAL_ASSUMPTION';
+  methodologyNote: string;
+  evidenceSource: string;
+  proximityAdvisory: 'PROXIMITY_REVIEW_REQUIRED' | 'DOCUMENTED' | 'NO_OVERLAP';
+}
+
+export interface SiteFeasibilityMonthlyRow {
+  monthIndex: number;
+  periodLabel: string;
+  isPreOpeningDelay: boolean;
+  transactions: number;
+  netRevenue: number;
+  foodCost: number;
+  packagingCost: number;
+  channelFees: number;
+  totalCogs: number;
+  grossProfit: number;
+  laborCost: number;
+  rentCost: number;
+  utilitiesCost: number;
+  marketingCost: number;
+  totalOpex: number;
+  ebitda: number;
+  ebitdaMarginPct: number;
+  depreciation: number;
+  ebit: number;
+  incomeTax: number;
+  netIncome: number;
+  cfo: number;
+  capex: number;
+  fcff: number;
+  cumulativeFcff: number;
+  closingCash: number;
+}
+
+export interface SiteFeasibilityEvaluation {
+  siteId: number;
+  siteCode: string;
+  siteName: string;
+  scenario: ScenarioType;
+  multipliers: {
+    txMult: number;
+    aovMult: number;
+    foodCostDeltaPct: number;
+    laborMult: number;
+    rentMult: number;
+    capexMult: number;
+    waccDeltaPct: number;
+  };
+  openingDelayMonths: number;
+  capexSummary: CapexSummary;
+  discountingMethodology: {
+    basis: string;
+    waccPct: number;
+    costOfEquityPct: number;
+    afterTaxCostOfDebtPct: number;
+    terminalGrowthPct: number;
+    timingConvention: string;
+    irrCrossCheck: {
+      irrAnnualPct: number;
+      npvAtIrrIdr: number;
+      converged: boolean;
+    };
+  };
+  metrics: {
+    totalCapexIdr: number;
+    year1RevenueIdr: number;
+    year2RevenueIdr: number;
+    year3RevenueIdr: number;
+    total36MRevenueIdr: number;
+    total36MEbitdaIdr: number;
+    avgEbitdaMarginPct: number;
+    year3EbitdaIdr: number;
+    total36MNetIncomeIdr: number;
+    pvExplicitFcffIdr: number;
+    terminalValueIdr: number;
+    pvTerminalValueIdr: number;
+    enterpriseValueIdr: number;
+    npvIdr: number;
+    irrPct: number;
+    roiPct: number;
+    paybackMonths: number;
+    paybackAchievedWithin36M: boolean;
+    contributionMarginPct: number;
+    contributionPerTxIdr: number;
+    breakEvenTxMonth: number;
+    breakEvenSalesIdr: number;
+    matureMonthlyRevenueIdr: number;
+    marginOfSafetyPct: number;
+    cashCoverageRatio: number;
+    feasibilityVerdict: 'HIGHLY_FEASIBLE' | 'FEASIBLE' | 'MARGINAL' | 'NOT_FEASIBLE';
+  };
+  monthlySeries: SiteFeasibilityMonthlyRow[];
+  cannibalization: {
+    nearestOutletKm: number;
+    grossIncremental36MRevenueIdr: number;
+    migratedExisting36MRevenueIdr: number;
+    netIncremental36MRevenueIdr: number;
+    netIncremental36MEbitdaIdr: number;
+    netIncrementalNpvIdr: number;
+    portfolioMinCashWithSiteIdr: number;
+    portfolioBaselineMinCashIdr: number;
+    perOutletBreakdown: CannibalizationBreakdownRow[];
+  };
+}
+
+export interface PipelineRankingRow {
+  id: number;
+  code: string;
+  name: string;
+  city: string;
+  district: string;
+  approvalStatus: ExpansionApprovalStatus;
+  verificationStatus: 'VERIFIED_EXTERNAL' | 'MANUAL_ASSUMPTION';
+  linkedOutletId: number | null;
+  targetOpeningMonth: number;
+  openingDelayMonths: number;
+  compositeSiteScore: number;
+  totalCapexIdr: number;
+  npvIdr: number;
+  netIncrementalNpvIdr: number;
+  irrPct: number;
+  roiPct: number;
+  paybackMonths: number;
+  year1RevenueIdr: number;
+  avgEbitdaMarginPct: number;
+  nearestOutletKm: number;
+  feasibilityVerdict: 'HIGHLY_FEASIBLE' | 'FEASIBLE' | 'MARGINAL' | 'NOT_FEASIBLE';
+}
+
+export interface SiteSensitivityAnalysis {
+  baseNpvIdr: number;
+  txScales: number[];
+  capexOverruns: number[];
+  txVsCapexMatrix: Array<
+    Array<{
+      txMult: number;
+      capexMult: number;
+      capexOverrunPct: number;
+      npvIdr: number;
+      irrPct: number;
+      paybackMonths: number;
+      verdict: string;
+    }>
+  >;
+  foodDeltas: number[];
+  rentScales: number[];
+  foodVsRentMatrix: Array<
+    Array<{
+      foodCostDeltaPct: number;
+      rentMult: number;
+      npvIdr: number;
+      irrPct: number;
+      ebitdaMarginPct: number;
+      verdict: string;
+    }>
+  >;
+  tornado: Array<{
+    driver: string;
+    lowLabel: string;
+    highLabel: string;
+    lowNpvIdr: number;
+    highNpvIdr: number;
+    lowDeltaNpvIdr: number;
+    highDeltaNpvIdr: number;
+    swingNpvIdr: number;
+  }>;
+}
+
+export interface ExpansionModelVersionRow {
+  id: number;
+  proposed_outlet_id: number;
+  version_number: number;
+  version_label: string;
+  scenario_code: ScenarioType;
+  multipliers_json: string;
+  wacc_pct: number;
+  terminal_growth_pct: number;
+  projection_months: number;
+  total_capex_idr: number;
+  npv_idr: number;
+  irr_pct: number;
+  roi_pct: number;
+  payback_months: number;
+  breakeven_tx_month: number;
+  breakeven_sales_idr: number;
+  contribution_margin_pct: number;
+  year1_revenue_idr: number;
+  year3_ebitda_idr: number;
+  cash_coverage_ratio: number;
+  net_incremental_npv_idr: number;
+  frozen_at_approval: number;
+  snapshot_json: string;
+  created_by: string;
+  created_at: string;
+}
+
+export interface ExpansionApprovalLogRow {
+  id: number;
+  proposed_outlet_id: number;
+  from_status: string;
+  to_status: string;
+  actor_name: string;
+  actor_role: string;
+  decision_notes: string;
+  supporting_evidence_ref: string;
+  frozen_version_id: number | null;
+  created_at: string;
+}
+
+export interface PortfolioComparisonTier {
+  label: string;
+  outlets: number;
+  revenue36M: number;
+  ebitda36M: number;
+  npv: number;
+  irrPct: number;
+  minCash: number;
+  endingCashM36: number;
+}
+
+export interface ExpansionIntelOverviewResponse {
+  scenario: ScenarioType;
+  summaryKpis: {
+    totalProposedSites: number;
+    approvedCount: number;
+    inReviewCount: number;
+    draftCount: number;
+    totalPipelineCapexIdr: number;
+    totalPipelineNpvIdr: number;
+    avgPipelineIrrPct: number;
+    existingOutletsCount: number;
+    baselineMinCashIdr: number;
+    approvedPlanMinCashIdr: number;
+  };
+  sites: ProposedOutletRow[];
+  existingOutlets: Array<{
+    id: number;
+    code: string;
+    name: string;
+    city: string;
+    district: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    status: string;
+    opening_month: number;
+    seating_capacity: number;
+    kitchen_capacity_hourly: number;
+    mature_daily_tx: number;
+    base_aov_idr: number;
+    monthly_rent_idr: number;
+    initial_capex_idr: number;
+    delivery_radius_km: number;
+  }>;
+  pipelineRankings: PipelineRankingRow[];
+  selectedSiteEvaluation: SiteFeasibilityEvaluation | null;
+  selectedSiteScenarioComparison: Array<{
+    scenario: ScenarioType;
+    totalCapexIdr: number;
+    revenue36MIdr: number;
+    ebitda36MIdr: number;
+    ebitdaMarginPct: number;
+    npvIdr: number;
+    irrPct: number;
+    roiPct: number;
+    paybackMonths: number;
+    verdict: string;
+  }>;
+  selectedSiteSensitivity: SiteSensitivityAnalysis | null;
+  selectedSiteVersions: ExpansionModelVersionRow[];
+  selectedSiteApprovalLogs: ExpansionApprovalLogRow[];
+  portfolioComparison: {
+    baseline: PortfolioComparisonTier;
+    withApprovedPipeline: PortfolioComparisonTier;
+    withFullPipeline: PortfolioComparisonTier;
+  };
+}
+
+export interface ExpansionAcceptanceSuiteResponse {
+  suite: string;
+  passed: number;
+  total: number;
+  results: Array<{ id: string; name: string; status: 'PASS' | 'FAIL'; detail: string }>;
+}
+
+
 
 
 
