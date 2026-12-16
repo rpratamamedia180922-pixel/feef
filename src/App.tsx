@@ -14,6 +14,8 @@ import type {
 import { CommandPalette, type CommandPaletteNavItem } from './components/CommandPalette';
 import { FormulaTraceModal } from './components/FormulaTraceModal';
 import { FeedbackBanner } from './components/ui';
+import { canReadModule, type ModuleReadPermission } from './lib/moduleAccess';
+import { DESKTOP_NAV_MIN_WIDTH, isMobileNavigationViewport } from './lib/responsiveLayout';
 import { ExecutiveOverviewView } from './views/ExecutiveOverviewView';
 import { AssumptionsHubView } from './views/AssumptionsHubView';
 import { IndustrySimulationCenterView } from './views/IndustrySimulationCenterView';
@@ -143,6 +145,11 @@ interface NotificationRow {
   created_at: string;
 }
 
+interface RbacRoleOption {
+  role_code: UserRole;
+  role_name: string;
+}
+
 interface NavGroup {
   hubCode: string;
   title: string;
@@ -151,127 +158,138 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    hubCode: 'HUB_01',
-    title: 'HUB 01 · Business Command Center',
+    hubCode: 'overview',
+    title: 'Overview',
     items: [
-      { id: 'executive', label: '01.1 · Executive Dashboard', icon: LayoutDashboard },
-      { id: 'strategy', label: '01.2 · Strategic Management', icon: Compass },
-      { id: 'feasibility', label: '01.3 · Business Feasibility', icon: BarChart3 },
-      { id: 'commercial', label: '01.4 · Commercial Performance', icon: ShoppingBag },
-      { id: 'risk', label: '01.5 · Scenario & Risk Lab', icon: Activity },
-      { id: 'bi', label: '01.6 · Corporate Governance & BI', icon: Building2 },
-      { id: 'assumptions', label: '00 · Assumptions Input Hub', icon: SlidersHorizontal },
-      { id: 'industry_sim', label: '00A · Industry Template & Sim', icon: Layers },
-      { id: 'logicflow', label: '00B · Business Logic & Flow', icon: Workflow },
+      { id: 'executive', label: 'Business overview', icon: LayoutDashboard },
+      { id: 'p1_command', label: 'Store operations', icon: Activity },
+      { id: 'p2_command', label: 'Enterprise intelligence', icon: BrainCircuit },
+      { id: 'module_health', label: 'System health', icon: ShieldCheck },
     ],
   },
   {
-    hubCode: 'HUB_P1',
-    title: 'OPERATIONAL EXCELLENCE (P1)',
+    hubCode: 'sales',
+    title: 'Sales & guest experience',
     items: [
-      { id: 'p1_command', label: 'P1.1 · OpEx Command Center', icon: LayoutDashboard },
-      { id: 'p1_production', label: 'P1.2 · Production & Capacity', icon: Clock },
-      { id: 'p1_workforce', label: 'P1.3 · Workforce Productivity', icon: Users },
-      { id: 'p1_waste', label: 'P1.4 · Food Waste & Yield', icon: Trash2 },
-      { id: 'p1_food_cost', label: 'P1.5 · Food Cost Variance', icon: Flame },
-      { id: 'p1_budget_expense', label: 'P1.6 · Budget & Expense Ctrl', icon: Wallet },
-      { id: 'p1_benchmarking', label: 'P1.7 · Multi-Outlet Benchmark', icon: Award },
-      { id: 'p1_forecasting', label: 'P1.8 · AI Demand Forecasting', icon: BrainCircuit },
-      { id: 'p1_health', label: 'P1.9 · P1 Health & E2E Tests', icon: ShieldCheck },
+      { id: 'commercial', label: 'Sales performance', icon: ShoppingBag },
+      { id: 'pos', label: 'Point of sale', icon: CreditCard },
+      { id: 'pos_orders', label: 'Orders', icon: Receipt },
+      { id: 'pos_payments', label: 'Payments & settlement', icon: Wallet },
+      { id: 'sales_channels', label: 'Sales channels', icon: ArrowRightLeft },
+      { id: 'tx_control', label: 'Voids & discounts', icon: ShieldAlert },
+      { id: 'promotions', label: 'Promotions', icon: Award },
+      { id: 'crm', label: 'Customer relationships', icon: HeartHandshake },
     ],
   },
   {
-    hubCode: 'HUB_P2',
-    title: 'ENTERPRISE INTELLIGENCE (P2)',
+    hubCode: 'menu',
+    title: 'Menu & pricing',
     items: [
-      { id: 'p2_command', label: 'P2.0 · Intelligence Command', icon: LayoutDashboard },
-      { id: 'p2_customer', label: 'P2.1 · Customer Churn & CLV', icon: HeartHandshake },
-      { id: 'p2_pricing', label: 'P2.2 · Dynamic Pricing Engine', icon: TrendingUp },
-      { id: 'p2_location', label: 'P2.3 · Location & Expansion', icon: Compass },
-      { id: 'p2_fraud', label: 'P2.4 · Fraud & Anomaly Risk', icon: ShieldAlert },
-      { id: 'p2_maintenance', label: 'P2.5 · Predictive Maintenance', icon: Wrench },
-      { id: 'p2_sustainability', label: 'P2.6 · Sustainability & ESG', icon: Activity },
-      { id: 'p2_market', label: 'P2.7 · Market Intelligence', icon: BarChart3 },
-      { id: 'p2_simulation', label: 'P2.8 · Scenario & Optimizer', icon: SlidersHorizontal },
-      { id: 'p2_copilot', label: 'P2.9 · AI Operations Copilot', icon: BrainCircuit },
-      { id: 'p2_governance', label: 'P2.10 · AI Governance & Tests', icon: ShieldCheck },
+      { id: 'product_menu', label: 'Product & menu catalog', icon: UtensilsCrossed },
+      { id: 'menu_engineering', label: 'Menu engineering', icon: BarChart3 },
+      { id: 'p2_pricing', label: 'Pricing intelligence', icon: TrendingUp },
+      { id: 'p2_customer', label: 'Customer intelligence', icon: HeartHandshake },
+      { id: 'customer_intel', label: 'Customer segments', icon: Users },
     ],
   },
   {
-    hubCode: 'HUB_02',
-    title: 'HUB 02 · Commercial, POS & CX',
+    hubCode: 'kitchen',
+    title: 'Kitchen & food quality',
     items: [
-      { id: 'pos', label: '02.1 · POS & Cashier Terminal', icon: CreditCard },
-      { id: 'pos_orders', label: '02.2 · Order Management', icon: Receipt },
-      { id: 'product_menu', label: '02.3 · Product & Menu Catalog', icon: UtensilsCrossed },
-      { id: 'pos_payments', label: '02.4 · Payment & Settlement', icon: Wallet },
-      { id: 'promotions', label: '02.5 · Promotion & Campaign', icon: Award },
-      { id: 'crm', label: '02.6 · Customer 360 & Loyalty', icon: HeartHandshake },
-      { id: 'sales_channels', label: '02.7 · Sales Channel Sync', icon: ArrowRightLeft },
-      { id: 'tx_control', label: '02.8 · Void & Discount Control', icon: ShieldAlert },
+      { id: 'operations', label: 'Store operations', icon: Building2 },
+      { id: 'kds', label: 'Kitchen display', icon: Flame },
+      { id: 'production_plan', label: 'Production planning', icon: Clock },
+      { id: 'p1_production', label: 'Production & capacity', icon: Clock },
+      { id: 'food_qa', label: 'Food safety & quality', icon: ShieldCheck },
+      { id: 'recipe_bom', label: 'Recipes & ingredients', icon: ChefHat },
+      { id: 'recipe_intel', label: 'Recipe variance', icon: Calculator },
+      { id: 'p1_waste', label: 'Waste & yield', icon: Trash2 },
+      { id: 'waste_yield', label: 'Waste controls', icon: Trash2 },
     ],
   },
   {
-    hubCode: 'HUB_03',
-    title: 'HUB 03 · Operations & Supply Chain',
+    hubCode: 'supply',
+    title: 'Inventory & procurement',
     items: [
-      { id: 'operations', label: '03.1 · Outlet Management', icon: Building2 },
-      { id: 'workforce', label: '03.2 · Workforce & Payroll', icon: Users },
-      { id: 'kds', label: '03.3 · Kitchen Display (KDS)', icon: Flame },
-      { id: 'production_plan', label: '03.4 · Production Planning', icon: Clock },
-      { id: 'recipe_bom', label: '03.5 · Recipe & BOM Master', icon: ChefHat },
-      { id: 'inventory', label: '03.6 · Inventory Control', icon: Package },
-      { id: 'warehouse', label: '03.7 · Warehouse & Multi-Loc', icon: Warehouse },
-      { id: 'procurement', label: '03.8 · Procurement & P2P', icon: Truck },
-      { id: 'food_qa', label: '03.9 · Food Safety & QA', icon: ShieldCheck },
-      { id: 'distribution', label: '03.10 · Distribution & Transfer', icon: ArrowRightLeft },
-      { id: 'maintenance', label: '03.11 · Equipment Maintenance', icon: Wrench },
-      { id: 'waste_yield', label: '03.12 · Waste & Yield Control', icon: Trash2 },
-      { id: 'expansion_ops', label: '03.13 · Expansion Launch Ops', icon: Rocket },
+      { id: 'inventory', label: 'Inventory control', icon: Package },
+      { id: 'warehouse', label: 'Warehouse', icon: Warehouse },
+      { id: 'distribution', label: 'Stock transfers', icon: ArrowRightLeft },
+      { id: 'procurement', label: 'Procurement', icon: Truck },
+      { id: 'procure_intel', label: 'Procurement insights', icon: Truck },
+      { id: 'maintenance', label: 'Equipment maintenance', icon: Wrench },
+      { id: 'p2_maintenance', label: 'Maintenance intelligence', icon: Wrench },
     ],
   },
   {
-    hubCode: 'HUB_04',
-    title: 'HUB 04 · Finance & Accounting',
+    hubCode: 'people',
+    title: 'People & payroll',
     items: [
-      { id: 'costengine', label: '04.1 · Cost & Margin Engine', icon: Calculator },
-      { id: 'budget', label: '04.2 · Budget Control', icon: SlidersHorizontal },
-      { id: 'expenses', label: '04.3 · Operational Expenses', icon: Receipt },
-      { id: 'accounting', label: '04.4 · General Ledger & COA', icon: BookOpen },
-      { id: 'finance', label: '04.4B · Finance Control Tower', icon: Landmark },
-      { id: 'statements', label: '04.5 · Financial Statements', icon: FileSpreadsheet },
-      { id: 'treasury', label: '04.6 · Treasury & Bank Recon', icon: Wallet },
-      { id: 'capital', label: '04.7 · CapEx, Assets & Debt', icon: Building2 },
-      { id: 'tax', label: '04.8 · Tax Management', icon: Scale },
-      { id: 'valuation', label: '04.9 · Investment & DCF', icon: TrendingUp },
+      { id: 'workforce', label: 'Workforce & payroll', icon: Users },
+      { id: 'p1_workforce', label: 'Workforce productivity', icon: Users },
+      { id: 'workforce_intel', label: 'Labor insights', icon: TrendingUp },
     ],
   },
   {
-    hubCode: 'HUB_05',
-    title: 'HUB 05 · AI & Business Intelligence',
+    hubCode: 'finance',
+    title: 'Finance & accounting',
     items: [
-      { id: 'bi_forecast', label: '05.1 · AI Demand Forecasting', icon: TrendingUp },
-      { id: 'food_cost', label: '05.2 · Food Cost Variance AI', icon: Flame },
-      { id: 'menu_engineering', label: '05.3 · Menu Engineering Matrix', icon: UtensilsCrossed },
-      { id: 'fraud_risk', label: '05.4 · Fraud & Anomaly Engine', icon: ShieldAlert },
-      { id: 'expansion', label: '05.5 · Expansion Intelligence', icon: GitBranch },
-      { id: 'procure_intel', label: '05.6 · Procurement Intelligence', icon: Truck },
-      { id: 'recipe_intel', label: '05.7 · Recipe Variance Intel', icon: ChefHat },
-      { id: 'customer_intel', label: '05.8 · Customer RFM & Churn', icon: HeartHandshake },
-      { id: 'workforce_intel', label: '05.9 · Workforce Productivity', icon: Users },
-      { id: 'bi_control', label: '05.10 · Executive BI Tower', icon: BrainCircuit },
-      { id: 'ai_copilot', label: '05.11 · AI Operations Copilot', icon: BrainCircuit },
+      { id: 'costengine', label: 'Cost & margin', icon: Calculator },
+      { id: 'budget', label: 'Budget control', icon: SlidersHorizontal },
+      { id: 'p1_budget_expense', label: 'Budget & expenses', icon: Wallet },
+      { id: 'expenses', label: 'Operating expenses', icon: Receipt },
+      { id: 'accounting', label: 'General ledger', icon: BookOpen },
+      { id: 'finance', label: 'Finance overview', icon: Landmark },
+      { id: 'statements', label: 'Financial statements', icon: FileSpreadsheet },
+      { id: 'treasury', label: 'Treasury & reconciliation', icon: Wallet },
+      { id: 'capital', label: 'Capital & assets', icon: Building2 },
+      { id: 'tax', label: 'Tax management', icon: Scale },
+      { id: 'valuation', label: 'Investment valuation', icon: TrendingUp },
     ],
   },
   {
-    hubCode: 'SHARED',
-    title: 'Shared Platform Services',
+    hubCode: 'planning',
+    title: 'Planning & expansion',
     items: [
-      { id: 'module_health', label: 'S.1 · Module Health Center', icon: Activity },
-      { id: 'approvals', label: 'S.2 · Unified Approval Center', icon: ClipboardCheck },
-      { id: 'admin', label: 'S.3 · RBAC, Audit & Backups', icon: ShieldCheck },
-      { id: 'synthetic', label: 'S.4 · Synthetic Data Lab', icon: Database },
-      { id: 'reports', label: 'S.5 · Reports & Export Center', icon: FileSpreadsheet },
+      { id: 'strategy', label: 'Strategy & assumptions', icon: Compass },
+      { id: 'assumptions', label: 'Model assumptions', icon: SlidersHorizontal },
+      { id: 'feasibility', label: 'Market feasibility', icon: BarChart3 },
+      { id: 'expansion', label: 'Expansion portfolio', icon: GitBranch },
+      { id: 'expansion_ops', label: 'New-store launch', icon: Rocket },
+      { id: 'p2_location', label: 'Location intelligence', icon: Compass },
+      { id: 'industry_sim', label: 'Industry simulation', icon: Layers },
+    ],
+  },
+  {
+    hubCode: 'insights',
+    title: 'Insights & risk',
+    items: [
+      { id: 'risk', label: 'Scenario & risk', icon: Activity },
+      { id: 'bi', label: 'Business intelligence', icon: BarChart3 },
+      { id: 'bi_control', label: 'Executive analytics', icon: BrainCircuit },
+      { id: 'bi_forecast', label: 'Demand forecasting', icon: TrendingUp },
+      { id: 'p1_benchmarking', label: 'Outlet benchmarking', icon: Award },
+      { id: 'p1_forecasting', label: 'Operations forecasting', icon: BrainCircuit },
+      { id: 'food_cost', label: 'Food cost intelligence', icon: Flame },
+      { id: 'fraud_risk', label: 'Fraud & anomaly risk', icon: ShieldAlert },
+      { id: 'p2_fraud', label: 'Fraud intelligence', icon: ShieldAlert },
+      { id: 'p2_market', label: 'Market intelligence', icon: BarChart3 },
+      { id: 'p2_sustainability', label: 'Sustainability', icon: Activity },
+      { id: 'p2_simulation', label: 'Scenario optimization', icon: SlidersHorizontal },
+      { id: 'p2_copilot', label: 'Operations copilot', icon: BrainCircuit },
+      { id: 'ai_copilot', label: 'Business copilot', icon: BrainCircuit },
+    ],
+  },
+  {
+    hubCode: 'governance',
+    title: 'Governance & reporting',
+    items: [
+      { id: 'logicflow', label: 'Business workflows', icon: Workflow },
+      { id: 'p1_health', label: 'Operational controls', icon: ShieldCheck },
+      { id: 'p2_governance', label: 'AI governance', icon: ShieldCheck },
+      { id: 'approvals', label: 'Approval center', icon: ClipboardCheck },
+      { id: 'admin', label: 'Access & system settings', icon: ShieldCheck },
+      { id: 'synthetic', label: 'Data workspace', icon: Database },
+      { id: 'reports', label: 'Reports & exports', icon: FileSpreadsheet },
     ],
   },
 ];
@@ -310,13 +328,22 @@ const RECENTS_KEY = 'feef_recent_modules_v1';
 
 export default function App() {
   const [activeNav, setActiveNav] = useState<NavModuleId>('executive');
+  const [roleLandingPreference, setRoleLandingPreference] = useState<NavModuleId | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== 'undefined' && isMobileNavigationViewport(window.innerWidth),
+  );
   const [commandOpen, setCommandOpen] = useState(false);
   const [traceOpen, setTraceOpen] = useState(false);
   const [traceInitialKey, setTraceInitialKey] = useState<string | undefined>(undefined);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [collapsedHubs, setCollapsedHubs] = useState<Record<string, boolean>>({});
+  const [collapsedHubs, setCollapsedHubs] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(NAV_GROUPS.map((group) => [group.hubCode, group.hubCode !== 'overview'])),
+  );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const [favorites, setFavorites] = useState<NavModuleId[]>(() => {
     try {
@@ -342,6 +369,11 @@ export default function App() {
   const [scenario, setScenario] = useState<ScenarioType>('BASE');
   const [outletId, setOutletId] = useState<number | null>(null);
   const [activeRole, setActiveRole] = useState<UserRole>('OWNER');
+  const [rbacRoles, setRbacRoles] = useState<RbacRoleOption[]>([]);
+  const [rolePermissions, setRolePermissions] = useState<ModuleReadPermission[]>([]);
+  const [rbacLoading, setRbacLoading] = useState(true);
+  const [rbacError, setRbacError] = useState<string | null>(null);
+  const [permissionNotice, setPermissionNotice] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<NotificationRow[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(0);
@@ -350,19 +382,40 @@ export default function App() {
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
 
-  const navigateTo = useCallback((id: NavModuleId) => {
-    setActiveNav(id);
-    setMobileMenuOpen(false);
-    setRecents((prev) => {
-      const next = [id, ...prev.filter((item) => item !== id)].slice(0, 6);
-      try {
-        window.localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage quota errors
+  const visibleNavGroups = useMemo(
+    () =>
+      NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => canReadModule(activeRole, item.id, rolePermissions)),
+      })).filter((group) => group.items.length > 0),
+    [activeRole, rolePermissions],
+  );
+  const accessibleModuleIds = useMemo(
+    () => new Set(visibleNavGroups.flatMap((group) => group.items.map((item) => item.id))),
+    [visibleNavGroups],
+  );
+
+  const navigateTo = useCallback(
+    (id: NavModuleId) => {
+      if (!accessibleModuleIds.has(id)) {
+        setPermissionNotice(`The ${activeRole.replaceAll('_', ' ')} preview does not include ${id.replaceAll('_', ' ')}.`);
+        return;
       }
-      return next;
-    });
-  }, []);
+      setPermissionNotice(null);
+      setActiveNav(id);
+      setMobileMenuOpen(false);
+      setRecents((prev) => {
+        const next = [id, ...prev.filter((item) => item !== id)].slice(0, 6);
+        try {
+          window.localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    [accessibleModuleIds, activeRole],
+  );
 
   const toggleFavorite = (id: NavModuleId) => {
     setFavorites((prev) => {
@@ -375,6 +428,34 @@ export default function App() {
       return next;
     });
   };
+
+  const refreshRbac = useCallback(async () => {
+    setRbacLoading(true);
+    try {
+      const response = await apiFetch<{
+        roles: RbacRoleOption[];
+        permissions: ModuleReadPermission[];
+      }>('/api/v1/platform/rbac');
+      setRbacRoles(response.roles);
+      setRolePermissions(response.permissions);
+      setRbacError(null);
+    } catch (e) {
+      setRbacError(e instanceof Error ? e.message : 'Role permissions could not be loaded.');
+    } finally {
+      setRbacLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (roleLandingPreference && accessibleModuleIds.has(roleLandingPreference)) {
+      if (activeNav !== roleLandingPreference) setActiveNav(roleLandingPreference);
+      setRoleLandingPreference(null);
+      return;
+    }
+    if (accessibleModuleIds.has(activeNav)) return;
+    const firstAvailable = accessibleModuleIds.values().next().value as NavModuleId | undefined;
+    if (firstAvailable) setActiveNav(firstAvailable);
+  }, [accessibleModuleIds, activeNav, roleLandingPreference]);
 
   useEffect(() => {
     const onQuotaExceeded = () => setMapsQuotaExceeded(true);
@@ -437,6 +518,10 @@ export default function App() {
     fetchAll();
   }, [fetchAll]);
 
+  useEffect(() => {
+    void refreshRbac();
+  }, [refreshRbac]);
+
   // Real-time platform WebSocket listener (/ws/platform)
   useEffect(() => {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -464,10 +549,82 @@ export default function App() {
 
   const handleRoleChange = (role: UserRole) => {
     setActiveRole(role);
+    setPermissionNotice(null);
+    if (role === 'CASHIER') {
+      const cashierLanding = canReadModule(role, 'pos', rolePermissions)
+        ? 'pos'
+        : canReadModule(role, 'operations', rolePermissions)
+          ? 'operations'
+          : null;
+      setRoleLandingPreference(cashierLanding);
+      if (cashierLanding) setActiveNav(cashierLanding);
+    } else {
+      setRoleLandingPreference(null);
+    }
     const matchedUser = ctx?.users.find((u) => u.role === role);
     setApiActor(matchedUser?.name ?? `${role} Actor`, role);
     loadNotificationsAndApprovals();
   };
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(`(min-width: ${DESKTOP_NAV_MIN_WIDTH}px)`);
+    const updateViewport = () => setIsMobileViewport(isMobileNavigationViewport(window.innerWidth));
+    updateViewport();
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen || !isMobileViewport) return;
+
+    const drawer = mobileDrawerRef.current;
+    const opener = mobileMenuTriggerRef.current;
+    if (!drawer) return;
+
+    const focusableSelector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const focusableElements = () =>
+      Array.from(drawer.querySelectorAll<HTMLElement>(focusableSelector)).filter((element) => {
+        const style = window.getComputedStyle(element);
+        return element.getClientRects().length > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+      });
+    focusableElements()[0]?.focus();
+
+    const handleDrawerKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setMobileMenuOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const elements = focusableElements();
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      if (!first || !last) {
+        event.preventDefault();
+        drawer.focus();
+      } else if (!drawer.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        event.stopPropagation();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        event.stopPropagation();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleDrawerKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', handleDrawerKeyDown, true);
+      if (window.matchMedia('(max-width: 1023px)').matches && opener?.isConnected) opener.focus();
+    };
+  }, [isMobileViewport, mobileMenuOpen]);
 
   const handleMarkNotificationsRead = async (ids?: number[]) => {
     try {
@@ -483,14 +640,14 @@ export default function App() {
 
   const flatNavItems = useMemo<CommandPaletteNavItem[]>(
     () =>
-      NAV_GROUPS.flatMap((group) =>
+      visibleNavGroups.flatMap((group) =>
         group.items.map((item) => ({
           id: item.id,
           label: item.label,
           group: group.title,
         }))
       ),
-    []
+    [visibleNavGroups]
   );
 
   const navMap = useMemo(() => {
@@ -499,11 +656,18 @@ export default function App() {
     return map;
   }, [flatNavItems]);
 
-  const activeNavMeta = navMap.get(activeNav) ?? flatNavItems[0];
+  const activeNavMeta = navMap.get(activeNav) ?? flatNavItems[0] ?? {
+    id: 'executive' as NavModuleId,
+    label: 'Business overview',
+    group: 'Overview',
+  };
+  const availableRoles = rbacRoles.length > 0
+    ? rbacRoles
+    : ALL_ROLES.map(({ code, label }) => ({ role_code: code, role_name: label }));
   const isFavorited = favorites.includes(activeNav);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-x-hidden">
+    <div className={`feef-app min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex overflow-x-hidden ${sidebarCollapsed ? 'feef-app--nav-collapsed' : ''}`}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-blue-700 focus:text-white focus:rounded-md focus:text-xs focus:font-medium"
@@ -520,40 +684,53 @@ export default function App() {
         />
       )}
 
-      {/* Sidebar Navigation (276px Desktop + Mobile Drawer) */}
       <aside
-        aria-label="Primary Sidebar"
-        className={`fixed inset-y-0 left-0 z-40 w-[276px] shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform duration-150 lg:static lg:translate-x-0 ${
+        ref={mobileDrawerRef}
+        aria-label="Primary navigation"
+        aria-hidden={isMobileViewport && !mobileMenuOpen}
+        inert={isMobileViewport && !mobileMenuOpen}
+        className={`feef-sidebar fixed inset-y-0 left-0 z-40 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform duration-150 lg:static lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
+        tabIndex={-1}
       >
-        <div className="h-14 px-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
-          <div className="min-w-0">
-            <div className="font-display text-[15px] font-bold tracking-tight text-slate-900 dark:text-white truncate">
-              FEEF · NusaQSR
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {ctx
-                ? `5 Hubs · ${ctx.wsSummary.totalFormulas.toLocaleString()} Formulas`
-                : 'Enterprise QSR Platform'}
+        <div className="feef-sidebar-brand h-14 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="feef-brand-mark" aria-hidden="true">F</div>
+            <div className="min-w-0">
+              <div className="font-display text-[15px] font-bold tracking-tight text-slate-900 dark:text-white truncate">
+                FEEF
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                Restaurant operations
+              </div>
             </div>
           </div>
           <button
             type="button"
+            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            className="feef-icon-button hidden lg:inline-flex"
+            aria-label={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'}
+            title={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'}
+          >
+            <ChevronRight className={`w-4 h-4 transition-transform ${sidebarCollapsed ? '' : 'rotate-180'}`} />
+          </button>
+          <button
+            type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="feef-icon-button lg:hidden"
             aria-label="Close navigation menu"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <nav aria-label="Platform modules" className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
-          {NAV_GROUPS.map((group) => {
+        <nav aria-label="Restaurant business areas" className="feef-navigation flex-1 overflow-y-auto px-3 py-3 space-y-3">
+          {visibleNavGroups.map((group) => {
             const hasActive = group.items.some((i) => i.id === activeNav);
-            const isCollapsed = Boolean(collapsedHubs[group.hubCode]) && !hasActive;
+            const isCollapsed = !sidebarCollapsed && Boolean(collapsedHubs[group.hubCode]) && !hasActive;
             return (
-              <div key={group.hubCode} className="border-b border-slate-100 dark:border-slate-800/70 pb-2.5 last:border-b-0">
+              <div key={group.hubCode} className="feef-nav-group border-b border-slate-100 dark:border-slate-800/70 pb-2.5 last:border-b-0">
                 <button
                   type="button"
                   onClick={() =>
@@ -562,9 +739,9 @@ export default function App() {
                       [group.hubCode]: !prev[group.hubCode],
                     }))
                   }
-                  className="w-full px-2.5 py-1 mb-1 flex items-center justify-between text-left text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                  className="feef-nav-group-toggle w-full px-2.5 py-1 mb-1 flex items-center justify-between text-left text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                 >
-                  <span className="truncate">{group.title}</span>
+                  <span className="truncate">{sidebarCollapsed ? group.title.charAt(0) : group.title}</span>
                   {isCollapsed ? (
                     <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                   ) : (
@@ -582,19 +759,18 @@ export default function App() {
                           type="button"
                           aria-current={active ? 'page' : undefined}
                           onClick={() => navigateTo(item.id)}
-                          className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                            active
-                              ? 'bg-blue-700 text-white'
-                              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
+                          title={sidebarCollapsed ? item.label : undefined}
+                          className={`feef-nav-link w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                            active ? 'bg-blue-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
                           <span className="flex items-center gap-2 min-w-0">
                             <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span className="truncate">{item.label}</span>
+                            {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                           </span>
-                          {item.id === 'approvals' && pendingApprovalsCount > 0 && (
+                          {!sidebarCollapsed && item.id === 'approvals' && pendingApprovalsCount > 0 && (
                             <span
-                              className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded ${
+                              className={`feef-nav-count text-[10px] font-mono tabular-nums px-1.5 py-0.5 ${
                                 active
                                   ? 'bg-white/20 text-white'
                                   : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
@@ -612,6 +788,27 @@ export default function App() {
             );
           })}
         </nav>
+        <div className="feef-sidebar-footer border-t border-slate-200 dark:border-slate-800 px-3 py-3">
+          {sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(false)}
+              className="feef-icon-button mx-auto"
+              aria-label="Expand navigation"
+              title="Expand navigation"
+            >
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+          {!sidebarCollapsed && (
+            <>
+              <div className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Role preview</div>
+              <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 mt-1 truncate">
+                {activeRole.replaceAll('_', ' ')}
+              </div>
+            </>
+          )}
+        </div>
       </aside>
 
       {/* Main Content Shell */}
@@ -637,9 +834,10 @@ export default function App() {
         )}
 
         {/* Top Bar Contract */}
-        <header className="h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-3 shrink-0 relative">
+        <header className="feef-topbar h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-3 shrink-0 relative">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
+              ref={mobileMenuTriggerRef}
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
@@ -648,11 +846,11 @@ export default function App() {
               <Menu className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-              <span className="font-medium text-slate-700 dark:text-slate-300 hidden md:inline truncate">
+              <span className="font-medium text-slate-500 dark:text-slate-400 hidden md:inline truncate">
                 {activeNavMeta.group}
               </span>
-              <span className="mx-1 hidden md:inline" aria-hidden="true">
-                /
+              <span className="mx-1 hidden md:inline text-slate-300 dark:text-slate-600" aria-hidden="true">
+                ›
               </span>
               <span className="text-slate-900 dark:text-white font-semibold truncate">{activeNavMeta.label}</span>
               <button
@@ -675,35 +873,35 @@ export default function App() {
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
-              aria-label="Open quick command palette (Ctrl+K)"
-              className="min-h-[36px] px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+              className="feef-search-trigger min-h-[36px] px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-2 whitespace-nowrap shrink-0"
             >
               <Search className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+              <span className="sr-only sm:hidden">Quick Jump</span>
               <span className="hidden sm:inline">Quick Jump</span>
               <kbd className="hidden md:inline-block font-mono text-[10px] text-slate-400 border border-slate-300 dark:border-slate-700 rounded px-1">
-                ⌘K
+                Ctrl K
               </kbd>
             </button>
 
-            <button
+            {accessibleModuleIds.has('logicflow') && <button
               type="button"
               onClick={() => {
                 setTraceInitialKey(undefined);
                 setTraceOpen(true);
               }}
-              aria-label="Inspect Formula Traceability"
+              aria-label="Formula Trace"
               className="min-h-[36px] px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Calculator className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
               <span className="hidden md:inline">Formula Trace</span>
-            </button>
+            </button>}
 
             {/* Real-Time Notification Bell */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setNotifOpen((o) => !o)}
-                aria-label="Open Platform Notifications"
+                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount > 9 ? '9+' : unreadCount} unread` : ''}`}
                 className="relative min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
               >
                 <Bell className="w-4 h-4" />
@@ -781,24 +979,24 @@ export default function App() {
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+              className="feef-icon-button min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            <button
+            {accessibleModuleIds.has('module_health') && <button
               type="button"
               onClick={() => navigateTo('module_health')}
-              className="min-h-[36px] px-3 py-1.5 text-xs font-medium bg-slate-900 dark:bg-blue-700 text-white rounded-md hover:bg-slate-800 dark:hover:bg-blue-800 whitespace-nowrap shrink-0"
+              className="feef-primary-button min-h-[36px] px-3 py-1.5 text-xs font-medium bg-slate-900 dark:bg-blue-700 text-white rounded-md hover:bg-slate-800 dark:hover:bg-blue-800 whitespace-nowrap shrink-0"
             >
-              Module Health
-            </button>
+              System health
+            </button>}
           </div>
         </header>
 
         {/* Workspace Context Toolbar */}
-        <div className="bg-white/80 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="feef-contextbar bg-white/80 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             {/* Calculation Version Segmented Switch */}
             <div
@@ -833,9 +1031,9 @@ export default function App() {
             </div>
 
             {/* Scenario Selector */}
-            <div className="flex items-center gap-1.5">
+            <div className="feef-context-control flex items-center gap-1.5">
               <label htmlFor="ctx-scenario" className="text-slate-500 dark:text-slate-400 font-medium">
-                Scenario:
+                Scenario
               </label>
               <select
                 id="ctx-scenario"
@@ -852,9 +1050,9 @@ export default function App() {
             </div>
 
             {/* Outlet Scope Selector */}
-            <div className="flex items-center gap-1.5">
+            <div className="feef-context-control flex items-center gap-1.5">
               <label htmlFor="ctx-outlet" className="text-slate-500 dark:text-slate-400 font-medium">
-                Outlet Scope:
+                Outlet
               </label>
               <select
                 id="ctx-outlet"
@@ -874,7 +1072,7 @@ export default function App() {
             {ctx?.org && (
               <div className="hidden xl:flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
                 <span>
-                  Horizon: {ctx.org.forecast_months}M ({ctx.org.forecast_start_date.slice(0, 7)})
+                  Forecast: {ctx.org.forecast_months} months · {ctx.org.forecast_start_date.slice(0, 7)}
                 </span>
                 {ctx.org.model_locked === 1 && (
                   <span className="text-amber-700 dark:text-amber-400 font-semibold">[LOCKED]</span>
@@ -883,29 +1081,36 @@ export default function App() {
             )}
           </div>
 
-          {/* Active 16-Role RBAC Switcher */}
-          <div className="flex items-center gap-1.5">
+          <div className="feef-context-control flex items-center gap-1.5">
             <label htmlFor="ctx-role" className="text-slate-500 dark:text-slate-400 font-medium">
-              Active Role:
+              Preview role
             </label>
             <select
               id="ctx-role"
               value={activeRole}
+              disabled={rbacLoading}
+              aria-describedby="role-simulation-note"
               onChange={(e) => handleRoleChange(e.target.value as UserRole)}
               className="min-h-[30px] px-2 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
-              {ALL_ROLES.map((r) => (
-                <option key={r.code} value={r.code}>
-                  {r.label}
+              {availableRoles.map((role) => (
+                <option key={role.role_code} value={role.role_code}>
+                  {role.role_name || role.role_code.replaceAll('_', ' ')}
                 </option>
               ))}
             </select>
           </div>
         </div>
 
+        <div id="role-simulation-note" className="feef-simulation-notice px-4 lg:px-6 py-2 text-xs" role="note">
+          <strong>UI-only access preview</strong>
+          <span> This role selector filters screens for demonstration; it does not authenticate users or secure the local API.</span>
+          {rbacError && <span className="feef-rbac-warning"> Permission matrix unavailable: {rbacError}</span>}
+        </div>
+
         {/* Favorites & Recent Quick-Access Bar */}
-        <div className="bg-slate-100/70 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 py-1.5 flex items-center gap-4 overflow-x-auto text-[11px]">
-          <div className="flex items-center gap-1.5 shrink-0">
+        <div className="feef-favorites-bar bg-slate-100/70 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800 px-3 lg:px-6 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <Star className="w-3 h-3 text-amber-500" />
             <span className="font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Pinned:</span>
             {favorites.map((id) => {
@@ -916,7 +1121,7 @@ export default function App() {
                   key={`fav-${id}`}
                   type="button"
                   onClick={() => navigateTo(id)}
-                  className={`px-2 py-0.5 rounded border whitespace-nowrap transition-colors ${
+                  className={`px-2 py-0.5 rounded border text-left transition-colors ${
                     activeNav === id
                       ? 'bg-blue-700 text-white border-blue-700'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-blue-400'
@@ -928,7 +1133,7 @@ export default function App() {
             })}
           </div>
           {recents.length > 1 && (
-            <div className="hidden md:flex items-center gap-1.5 shrink-0 pl-3 border-l border-slate-200 dark:border-slate-800">
+            <div className="hidden md:flex min-w-0 flex-wrap items-center gap-1.5 md:pl-3 md:border-l border-slate-200 dark:border-slate-800">
               <Clock className="w-3 h-3 text-slate-400" />
               <span className="font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Recent:</span>
               {recents
@@ -942,7 +1147,7 @@ export default function App() {
                       key={`rec-${id}`}
                       type="button"
                       onClick={() => navigateTo(id)}
-                      className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-400 whitespace-nowrap"
+                      className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-400 text-left"
                     >
                       {meta.label}
                     </button>
@@ -953,7 +1158,16 @@ export default function App() {
         </div>
 
         {/* Main Viewport */}
-        <main id="main-content" tabIndex={-1} className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto focus:outline-none">
+        <main id="main-content" tabIndex={-1} className="feef-main-content flex-1 p-4 lg:p-6 max-w-[1680px] w-full mx-auto focus:outline-none">
+          {permissionNotice && (
+            <FeedbackBanner
+              tone="warning"
+              className="mb-4"
+              title="Module not available in this role preview"
+              message={permissionNotice}
+              onDismiss={() => setPermissionNotice(null)}
+            />
+          )}
           {ctx?.syntheticSummary?.hasSyntheticData && (
             <FeedbackBanner
               tone="warning"
@@ -1008,7 +1222,7 @@ export default function App() {
           )}
 
           {loading || !modelData || !ctx ? (
-            <div className="space-y-4" aria-busy="true" aria-label="Loading workspace data">
+            <div role="status" aria-live="polite" aria-busy="true" aria-label="Loading workspace data" className="space-y-4">
               <div className="h-8 w-72 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {[1, 2, 3, 4].map((i) => (
@@ -1017,6 +1231,19 @@ export default function App() {
               </div>
               <div className="h-72 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse" />
             </div>
+          ) : !accessibleModuleIds.has(activeNav) ? (
+            <section className="feef-permission-state" aria-labelledby="access-state-title" role="status">
+              <ShieldCheck className="w-6 h-6 text-slate-500 dark:text-slate-400 mb-3" aria-hidden="true" />
+              <h1 id="access-state-title" className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+                No modules assigned to this preview
+              </h1>
+              <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">
+                Choose another preview role or ask the workspace owner to grant module access in Settings.
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">
+                This is UI-only role simulation, not an authenticated access control.
+              </p>
+            </section>
           ) : (
             <>
               {/* HUB 01 · Business Command Center */}
@@ -1030,6 +1257,7 @@ export default function App() {
                     setTraceInitialKey(key);
                     setTraceOpen(true);
                   }}
+                  availableModules={accessibleModuleIds}
                 />
               )}
               {activeNav === 'assumptions' && (
@@ -1489,7 +1717,13 @@ export default function App() {
                 <ModuleHealthControlCenterView darkMode={darkMode} onNavigate={navigateTo} />
               )}
               {activeNav === 'approvals' && <ApprovalCenterView onChanged={fetchAll} />}
-              {activeNav === 'admin' && <AdministrationView darkMode={darkMode} onChanged={fetchAll} />}
+              {activeNav === 'admin' && (
+                <AdministrationView
+                  darkMode={darkMode}
+                  onChanged={fetchAll}
+                  onPermissionMatrixChanged={refreshRbac}
+                />
+              )}
               {activeNav === 'synthetic' && (
                 <SyntheticDataCenterView
                   syntheticSummary={ctx.syntheticSummary}

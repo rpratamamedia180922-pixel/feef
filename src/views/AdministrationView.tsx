@@ -83,7 +83,15 @@ interface BackupSnapshotRow {
   created_at: string;
 }
 
-export function AdministrationView({ onChanged, darkMode = false }: { onChanged?: () => void; darkMode?: boolean }) {
+export function AdministrationView({
+  onChanged,
+  onPermissionMatrixChanged,
+  darkMode = false,
+}: {
+  onChanged?: () => void;
+  onPermissionMatrixChanged?: () => void;
+  darkMode?: boolean;
+}) {
   const [subTab, setSubTab] = useState<'worksheets' | 'formulas' | 'rbac' | 'backups' | 'audit'>('worksheets');
   const [sheets, setSheets] = useState<WorksheetRow[]>([]);
   const [formulas, setFormulas] = useState<FormulaRow[]>([]);
@@ -145,6 +153,7 @@ export function AdministrationView({ onChanged, darkMode = false }: { onChanged?
       });
       setValMsg(`Updated ${perm.module_id} (${field}) for ${perm.role_code}.`);
       await load();
+      onPermissionMatrixChanged?.();
     } catch (e) {
       setErrMsg(e instanceof Error ? e.message : 'Failed to update RBAC permission');
     }

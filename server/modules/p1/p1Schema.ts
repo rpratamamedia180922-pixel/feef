@@ -788,7 +788,7 @@ function seedP1Rbac() {
           canApprove = 0;
           canAdmin = 0;
         } else if (code === 'CASHIER') {
-          canRead = ['p1_command', 'p1_waste', 'p1_workforce', 'p1_health'].includes(m.module_id) ? 1 : 0;
+          canRead = ['p1_waste', 'p1_workforce', 'p1_health'].includes(m.module_id) ? 1 : 0;
           canCreate = 0;
           canUpdate = 0;
           canApprove = 0;

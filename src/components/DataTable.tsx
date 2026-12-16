@@ -77,7 +77,7 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 overflow-hidden">
+    <div className="feef-data-table border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 overflow-hidden">
       {(searchFilter || toolbarRight) && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800">
           {searchFilter ? (

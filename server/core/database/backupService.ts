@@ -3,7 +3,8 @@ import path from 'path';
 import { db } from '../../db.ts';
 import { emitPlatformEvent } from '../events/platformRealtime.ts';
 
-const BACKUP_DIR = path.resolve(process.cwd(), 'backups');
+const DATA_DIR = path.resolve(process.env.FEEF_DATA_DIR || process.cwd());
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 
 function ensureBackupDir() {
   if (!fs.existsSync(BACKUP_DIR)) {
@@ -49,7 +50,7 @@ export function createVerifiedDatabaseBackup(actorName: string, actorRole: strin
   db.prepare(`
     INSERT INTO db_backup_snapshots (snapshot_code, file_path, size_bytes, integrity_status, table_count, verified_restore, created_by, notes)
     VALUES (?, ?, ?, ?, ?, 1, ?, ?)
-  `).run(snapshotCode, path.relative(process.cwd(), targetFile), stats.size, check.integrityStatus, check.tableCount, actorName, notes);
+  `).run(snapshotCode, path.relative(DATA_DIR, targetFile), stats.size, check.integrityStatus, check.tableCount, actorName, notes);
 
   emitPlatformEvent({
     eventType: 'DB_BACKUP_VERIFIED',
@@ -68,7 +69,7 @@ export function createVerifiedDatabaseBackup(actorName: string, actorRole: strin
 
   return {
     snapshotCode,
-    filePath: path.relative(process.cwd(), targetFile),
+    filePath: path.relative(DATA_DIR, targetFile),
     sizeBytes: stats.size,
     integrity: check,
   };
@@ -87,7 +88,7 @@ export function verifyBackupSnapshotRestore(snapshotId: number, actorName: strin
     | undefined;
   if (!snap) throw new Error('Backup snapshot not found.');
 
-  const abs = path.resolve(process.cwd(), snap.file_path);
+  const abs = path.resolve(DATA_DIR, snap.file_path);
   const exists = fs.existsSync(abs);
   const size = exists ? fs.statSync(abs).size : 0;
   const verified = exists && size > 0 ? 1 : 0;

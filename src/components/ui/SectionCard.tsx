@@ -21,7 +21,7 @@ export function SectionCard({
 
   return (
     <section
-      className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden ${
+      className={`feef-section-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden ${
         noPadding ? '' : 'p-4 sm:p-5'
       } ${className}`}
     >

@@ -1,14 +1,25 @@
 {
-  "name": "react-example",
+  "name": "feef-desktop",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rpratamamedia180922-pixel/feef.git"
+  },
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "tsx server.ts",
     "start": "tsx server.ts",
     "build": "vite build",
+    "build:backend": "esbuild server.ts --bundle --packages=external --platform=node --format=esm --target=node22 --define:process.env.NODE_ENV='\"production\"' --outfile=.desktop-build/server.mjs",
+    "build:desktop": "npm run build && npm run build:backend",
+    "desktop:dev": "npm run build:desktop && electron .",
+    "build:win": "npm run build:desktop && electron-builder --win nsis --publish never",
+    "test:access": "tsx --test tests/moduleAccess.test.ts tests/responsiveLayout.test.ts tests/statefulButton.test.ts tests/advancedPosLoading.test.ts",
+    "test:database-safety": "tsx --test tests/databaseSafety.test.ts",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "node -e \"for (const path of ['dist', '.desktop-build', 'release']) require('node:fs').rmSync(path, { recursive: true, force: true })\"",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
@@ -36,10 +47,48 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
+    "electron": "^37.3.1",
+    "electron-builder": "^26.0.12",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
     "@types/express": "^4.17.21"
+  },
+  "build": {
+    "appId": "com.feef.desktop",
+    "productName": "FEEF Desktop",
+    "directories": {
+      "output": "release"
+    },
+    "npmRebuild": false,
+    "files": [
+      "electron/main.cjs",
+      "dist/**/*",
+      ".desktop-build/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "allowScripts": {
+    "electron": true
   }
 }

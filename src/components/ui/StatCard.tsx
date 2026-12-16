@@ -38,7 +38,7 @@ export function StatCard({
 }: StatCardProps) {
   return (
     <div
-      className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 transition-colors ${className}`}
+      className={`feef-stat-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 transition-colors ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">

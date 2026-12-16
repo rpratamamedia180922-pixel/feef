@@ -3,7 +3,6 @@ import http from 'http';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
-import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import * as XLSX from 'xlsx';
 import { db, initDatabase, resetAllBusinessDataToEmpty, restoreBaselineSeedData } from './server/db.ts';
@@ -6257,19 +6256,24 @@ app.use('/api/v1/p2', createP2Router());
 app.use('/api/v1/industry-sim', createIndustrySimRouter());
 
 async function startServer() {
-  const PORT = 3000;
+  const port = Number(process.env.PORT || 3000);
+  const host = process.env.HOST || '127.0.0.1';
   const httpServer = http.createServer(app);
-  attachKdsWebSocketServer(httpServer);
-  attachPlatformWebSocketServer(httpServer);
+  const webSocketServers = [
+    attachKdsWebSocketServer(httpServer),
+    attachPlatformWebSocketServer(httpServer),
+  ];
+  let shutdownStarted = false;
 
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
+    const distPath = path.resolve(process.env.APP_ROOT || process.cwd(), 'dist');
     if (fs.existsSync(distPath)) {
       app.use(express.static(distPath));
       app.get('*', (_req, res) => {
@@ -6278,9 +6282,32 @@ async function startServer() {
     }
   }
 
-  httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`NusaQSR Intelligence server running at http://0.0.0.0:${PORT} (KDS WS at /ws/kds · Platform WS at /ws/platform)`);
+  httpServer.listen(port, host, () => {
+    const address = httpServer.address();
+    if (!address || typeof address === 'string') {
+      throw new Error('The local application service failed to bind a TCP port.');
+    }
+    console.log(`NusaQSR Intelligence server running at http://${host}:${address.port}`);
+    if (process.send) process.send({ type: 'server-ready', port: address.port });
   });
+
+  const shutdown = () => {
+    if (shutdownStarted) return;
+    shutdownStarted = true;
+    for (const webSocketServer of webSocketServers) {
+      for (const client of webSocketServer.clients) client.terminate();
+      webSocketServer.close();
+    }
+    httpServer.close(() => {
+      db.close();
+      process.exit(0);
+    });
+  };
+  process.on('message', (message: { type?: string }) => {
+    if (message?.type === 'shutdown') shutdown();
+  });
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
 
 startServer();

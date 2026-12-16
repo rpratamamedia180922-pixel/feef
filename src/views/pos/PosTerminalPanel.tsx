@@ -3,6 +3,7 @@ import { apiFetch } from '../../lib/api';
 import { formatIDR } from '../../lib/formatters';
 import { resolvePosProductImage } from '../../lib/posImages';
 import { FeedbackBanner, StatusIndicator } from '../../components/ui';
+import { StatefulButton } from '../../components/ui/StatefulButton';
 import type {
   OfflineQueuedOrderPayload,
   PosCatalogResponse,
@@ -283,7 +284,13 @@ export function PosTerminalPanel({
         resetCartForNewOrder();
       }
       if (product.available_servings <= 0) {
-        setNotice({ tone: 'warning', title: 'Out of Stock', message: `${product.name} has 0 BOM ingredient servings available.` });
+        setNotice({
+          tone: 'warning',
+          title: 'Out of stock',
+          message: activeRole === 'CASHIER'
+            ? `${product.name} is currently unavailable.`
+            : `${product.name} has 0 BOM ingredient servings available.`,
+        });
         return;
       }
       const defVar = product.variants[0] ?? null;
@@ -318,7 +325,7 @@ export function PosTerminalPanel({
         ];
       });
     },
-    [activeOrder, resetCartForNewOrder]
+    [activeOrder, activeRole, resetCartForNewOrder]
   );
 
   const openCustomizeModalForProduct = (product: PosProduct, existingLine?: CartLine) => {
@@ -646,7 +653,9 @@ export function PosTerminalPanel({
           tone: 'success',
           title: payRes.order.payment_status === 'PAID' ? 'Payment Verified & Settled' : 'Partial Payment Recorded',
           message: `Order #${payRes.order.order_number} · Status: ${payRes.order.order_status} (${payRes.order.payment_status})${
-            payRes.order.journal_entry_id ? ` · Posted GL & BOM Inventory` : ''
+            payRes.order.journal_entry_id
+              ? activeRole === 'CASHIER' ? ' · Stock levels updated' : ' · Posted GL & BOM Inventory'
+              : ''
           }`,
         });
       }
@@ -695,7 +704,9 @@ export function PosTerminalPanel({
       setNotice({
         tone: 'warning',
         title: `${refundType} Refund Recorded`,
-        message: `Order #${updated.order_number} status: ${updated.payment_status}. GL reversal journal posted.`,
+        message: activeRole === 'CASHIER'
+          ? `Order #${updated.order_number} status: ${updated.payment_status}. Refund recorded.`
+          : `Order #${updated.order_number} status: ${updated.payment_status}. GL reversal journal posted.`,
       });
       await onOrderUpdated();
     } catch (err) {
@@ -805,7 +816,9 @@ export function PosTerminalPanel({
             }`}
           >
             {offlineMode ? <WifiOff className="w-3.5 h-3.5" /> : <Wifi className="w-3.5 h-3.5" />}
-            <span>{offlineMode ? 'Offline Mode (Local Queue)' : 'Online · Live GL & BOM'}</span>
+            <span>{offlineMode
+              ? 'Offline Mode (Local Queue)'
+              : activeRole === 'CASHIER' ? 'Online · Ready for orders' : 'Online · Live GL & BOM'}</span>
           </button>
 
           {offlineQueueCount > 0 && (
@@ -851,38 +864,45 @@ export function PosTerminalPanel({
       {/* Main 3-Column POS Workspace */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* LEFT COLUMN: Search, Barcode, Categories, 3-Col Product Grid + Combo Promo */}
-        <section className="xl:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 space-y-3">
+        <section className="xl:col-span-5 min-w-0 space-y-3">
           {/* Search + Barcode Scanner */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={handleBarcodeKeyDown}
-              placeholder="Search menu, SKU, or scan barcode (e.g. 899100100101 + Enter)..."
-              className="w-full min-h-[38px] pl-9 pr-9 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-md bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
-            />
-            <ScanBarcode className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="space-y-1.5">
+            <label htmlFor="pos-menu-search" className="block text-xs font-medium text-slate-700 dark:text-slate-200">
+              Search menu items
+            </label>
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="pos-menu-search"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={handleBarcodeKeyDown}
+                placeholder="Search by name, code, or scan barcode"
+                className="w-full min-h-[38px] pl-9 pr-9 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-md bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+              <ScanBarcode className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
           </div>
 
           {/* Category Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex flex-wrap items-center gap-1.5 pb-1">
             {categories.map((cat) => {
               const active = selectedCategory === cat;
               return (
-                <button
+                <StatefulButton
                   key={cat}
                   type="button"
+                  selected={active}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors ${
+                  className={`px-2.5 py-1.5 text-xs rounded-md whitespace-nowrap shrink-0 transition-colors ${
                     active
-                      ? 'bg-blue-700 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      ? 'bg-blue-700 text-white font-semibold'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   {cat}
-                </button>
+                </StatefulButton>
               );
             })}
           </div>
@@ -971,7 +991,7 @@ export function PosTerminalPanel({
               <div className="min-w-0">
                 <div className="text-sm font-bold tracking-tight">Combo Hemat!</div>
                 <div className="text-xs text-rose-100 truncate">
-                  {comboProduct.name.replace('Combo Hemat! ', '')} · Auto-depletes combo BOM
+                  {comboProduct.name.replace('Combo Hemat! ', '')} · {activeRole === 'CASHIER' ? 'Add to cart to serve' : 'Auto-depletes combo BOM'}
                 </div>
               </div>
               <div className="shrink-0 bg-amber-300 text-slate-950 px-3 py-1.5 rounded-md font-mono text-xs font-bold tabular-nums whitespace-nowrap">
@@ -1050,37 +1070,48 @@ export function PosTerminalPanel({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={tableOrQueue}
-                onChange={(e) => setTableOrQueue(e.target.value)}
-                disabled={Boolean(activeOrder && activeOrder.order_status !== 'HOLD')}
-                placeholder="Table # / Queue #"
-                className="min-h-[32px] px-2.5 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
-              />
-              <div className="flex items-center gap-1">
-                <select
-                  value={customerId ?? ''}
-                  onChange={(e) => setCustomerId(e.target.value ? Number(e.target.value) : null)}
+              <div>
+                <label htmlFor="pos-table-queue" className="block text-xs font-medium text-slate-700 dark:text-slate-200 mb-1">
+                  Table or queue number
+                </label>
+                <input
+                  id="pos-table-queue"
+                  type="text"
+                  value={tableOrQueue}
+                  onChange={(e) => setTableOrQueue(e.target.value)}
                   disabled={Boolean(activeOrder && activeOrder.order_status !== 'HOLD')}
-                  aria-label="Select Customer"
-                  className="flex-1 min-h-[32px] px-2 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
-                >
-                  <option value="">Walk-in Guest</option>
-                  {catalog.customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.tier} · {c.loyalty_points} pts)
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setCustomerModalOpen(true)}
-                  title="Quick Register Customer"
-                  className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                </button>
+                  placeholder="e.g. Table 01"
+                  className="min-h-[32px] w-full px-2.5 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="pos-customer-select" className="block text-xs font-medium text-slate-700 dark:text-slate-200 mb-1">
+                  Customer
+                </label>
+                <div className="flex min-w-0 items-center gap-1">
+                  <select
+                    id="pos-customer-select"
+                    value={customerId ?? ''}
+                    onChange={(e) => setCustomerId(e.target.value ? Number(e.target.value) : null)}
+                    disabled={Boolean(activeOrder && activeOrder.order_status !== 'HOLD')}
+                    className="min-w-0 flex-1 min-h-[32px] px-2 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  >
+                    <option value="">Walk-in Guest</option>
+                    {catalog.customers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.tier} · {c.loyalty_points} pts)
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setCustomerModalOpen(true)}
+                    title="Quick Register Customer"
+                    className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1378,7 +1409,7 @@ export function PosTerminalPanel({
         {/* RIGHT COLUMN: Order Summary, Proceed to Payment CTA, 6-Card Payment Grid & Receipt */}
         <section className="xl:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 space-y-3.5">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2.5">Order Summary</h3>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-2.5">Order Summary</h2>
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                 <span>Subtotal</span>
@@ -1392,14 +1423,12 @@ export function PosTerminalPanel({
               </div>
               {cartSummary.serviceCharge > 0 && (
                 <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                  <span>Service ({catalog.settings.service_charge_pct}%)</span>
+                  <span>Service charge ({catalog.settings.service_charge_pct}%)</span>
                   <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100">{formatIDR(cartSummary.serviceCharge)}</span>
                 </div>
               )}
               <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                <span>
-                  {catalog.settings.tax_code} ({catalog.settings.tax_rate_pct}%)
-                </span>
+                <span>Tax ({catalog.settings.tax_rate_pct}%)</span>
                 <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100">{formatIDR(cartSummary.tax)}</span>
               </div>
               <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-sm font-bold text-slate-900 dark:text-white">
@@ -1493,8 +1522,9 @@ export function PosTerminalPanel({
             {/* Cash Tendered / Split Config / Partial / Gateway QA Outcome */}
             {!splitMode && selectedPayCode === 'CASH' && (
               <div className="pt-1 space-y-1.5">
-                <label className="block text-[11px] text-slate-500 dark:text-slate-400">Cash Tendered (IDR)</label>
+                <label htmlFor="pos-cash-tendered" className="block text-[11px] text-slate-500 dark:text-slate-400">Cash Tendered (IDR)</label>
                 <input
+                  id="pos-cash-tendered"
                   type="number"
                   value={cashTendered}
                   onChange={(e) => setCashTendered(e.target.value)}
@@ -1514,6 +1544,7 @@ export function PosTerminalPanel({
                 {splitLines.map((sl, idx) => (
                   <div key={idx} className="flex items-center gap-1.5">
                     <select
+                      aria-label={`Payment method for split line ${idx + 1}`}
                       value={sl.payment_method_code}
                       onChange={(e) =>
                         setSplitLines((prev) => prev.map((x, i) => (i === idx ? { ...x, payment_method_code: e.target.value } : x)))
@@ -1527,6 +1558,7 @@ export function PosTerminalPanel({
                       ))}
                     </select>
                     <input
+                      aria-label={`Amount for split payment line ${idx + 1}`}
                       type="number"
                       value={sl.amount_idr}
                       onChange={(e) => {
@@ -1568,13 +1600,19 @@ export function PosTerminalPanel({
                     <span>Partial deposit ({channelCode})</span>
                   </label>
                   {allowPartialPay && (
-                    <input
-                      type="number"
-                      value={partialAmountInput}
-                      onChange={(e) => setPartialAmountInput(e.target.value)}
-                      placeholder={`Deposit amount (< ${cartSummary.remainingDue})`}
-                      className="w-full min-h-[30px] px-2 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950"
-                    />
+                    <div className="space-y-1">
+                      <label htmlFor="pos-partial-deposit" className="block text-slate-600 dark:text-slate-300">
+                        Deposit amount (IDR)
+                      </label>
+                      <input
+                        id="pos-partial-deposit"
+                        type="number"
+                        value={partialAmountInput}
+                        onChange={(e) => setPartialAmountInput(e.target.value)}
+                        placeholder={`Less than ${cartSummary.remainingDue}`}
+                        className="w-full min-h-[30px] px-2 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950"
+                      />
+                    </div>
                   )}
                 </div>
               )}
@@ -1583,6 +1621,7 @@ export function PosTerminalPanel({
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <span className="text-slate-500 dark:text-slate-400">Gateway QA Mode:</span>
                   <select
+                    aria-label="Gateway QA mode outcome"
                     value={gatewaySimOutcome}
                     onChange={(e) => setGatewaySimOutcome(e.target.value as 'VERIFIED' | 'FAILED' | 'TIMEOUT')}
                     className="min-h-[26px] px-1.5 py-0.5 text-[11px] font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950"
@@ -1733,8 +1772,9 @@ export function PosTerminalPanel({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Quantity</label>
+                <label htmlFor="pos-item-quantity" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Quantity</label>
                 <input
+                  id="pos-item-quantity"
                   type="number"
                   min={1}
                   value={modalQty}
@@ -1743,8 +1783,9 @@ export function PosTerminalPanel({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Item Discount (IDR)</label>
+                <label htmlFor="pos-item-discount" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Item Discount (IDR)</label>
                 <input
+                  id="pos-item-discount"
                   type="number"
                   min={0}
                   value={modalItemDisc}
@@ -1756,8 +1797,9 @@ export function PosTerminalPanel({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Kitchen Special Instructions</label>
+              <label htmlFor="pos-kitchen-instructions" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Kitchen Special Instructions</label>
               <input
+                id="pos-kitchen-instructions"
                 type="text"
                 value={modalNote}
                 onChange={(e) => setModalNote(e.target.value)}
@@ -1771,20 +1813,30 @@ export function PosTerminalPanel({
                 Price Override (Authorized Roles: {catalog.settings.price_override_roles})
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  value={modalOverridePrice}
-                  onChange={(e) => setModalOverridePrice(e.target.value)}
-                  placeholder="Override Unit Price (IDR)"
-                  className="min-h-[34px] px-2.5 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950"
-                />
-                <input
-                  type="text"
-                  value={modalOverrideReason}
-                  onChange={(e) => setModalOverrideReason(e.target.value)}
-                  placeholder="Override justification"
-                  className="min-h-[34px] px-2.5 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950"
-                />
+                <div>
+                  <label htmlFor="pos-override-price" className="mb-1 block text-[11px] text-slate-600 dark:text-slate-400">
+                    New unit price (IDR)
+                  </label>
+                  <input
+                    id="pos-override-price"
+                    type="number"
+                    value={modalOverridePrice}
+                    onChange={(e) => setModalOverridePrice(e.target.value)}
+                    className="min-h-[34px] w-full px-2.5 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="pos-override-reason" className="mb-1 block text-[11px] text-slate-600 dark:text-slate-400">
+                    Reason for change
+                  </label>
+                  <input
+                    id="pos-override-reason"
+                    type="text"
+                    value={modalOverrideReason}
+                    onChange={(e) => setModalOverrideReason(e.target.value)}
+                    className="min-h-[34px] w-full px-2.5 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950"
+                  />
+                </div>
               </div>
             </div>
 
@@ -1834,8 +1886,9 @@ export function PosTerminalPanel({
               </div>
               {orderDiscountType === 'PROMO_CODE' ? (
                 <div>
-                  <label className="block font-medium text-slate-600 dark:text-slate-400 mb-1">Promo Code</label>
+                  <label htmlFor="pos-promo-code" className="block font-medium text-slate-600 dark:text-slate-400 mb-1">Promo Code</label>
                   <input
+                    id="pos-promo-code"
                     type="text"
                     value={promoCodeInput}
                     onChange={(e) => setPromoCodeInput(e.target.value)}
@@ -1873,8 +1926,10 @@ export function PosTerminalPanel({
       {noteModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-md w-full p-5 space-y-3">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white">Order Instructions & Kitchen Note</h4>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Order Instructions & Kitchen Note</h2>
+            <label htmlFor="pos-order-notes" className="sr-only">Order instructions and kitchen note</label>
             <textarea
+              id="pos-order-notes"
               rows={3}
               value={orderNotes}
               onChange={(e) => setOrderNotes(e.target.value)}
@@ -1895,7 +1950,7 @@ export function PosTerminalPanel({
         <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-lg w-full p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Held Orders Queue ({heldOrders.length})</h4>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Held Orders Queue ({heldOrders.length})</h2>
               <button type="button" onClick={() => setHoldDrawerOpen(false)}><X className="w-4 h-4" /></button>
             </div>
             {heldOrders.length === 0 ? (
@@ -1930,7 +1985,7 @@ export function PosTerminalPanel({
         <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-md w-full p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Process Refund / Cancellation</h4>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Process Refund / Cancellation</h2>
               <button type="button" onClick={() => setRefundModalOpen(false)}><X className="w-4 h-4" /></button>
             </div>
             <div className="text-xs text-slate-500 font-mono">
@@ -1983,7 +2038,9 @@ export function PosTerminalPanel({
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={refundRestock} onChange={(e) => setRefundRestock(e.target.checked)} />
-                <span>Restock unopened/reusable BOM ingredients & reverse COGS</span>
+                <span>{activeRole === 'CASHIER'
+                  ? 'Restock unopened or reusable items'
+                  : 'Restock unopened/reusable BOM ingredients & reverse COGS'}</span>
               </label>
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -1991,7 +2048,7 @@ export function PosTerminalPanel({
                 Cancel
               </button>
               <button type="button" onClick={handleExecuteRefund} disabled={busy} className="px-4 py-1.5 text-xs font-semibold rounded bg-rose-600 text-white hover:bg-rose-700">
-                Confirm Refund & GL Reversal
+                {activeRole === 'CASHIER' ? 'Confirm refund' : 'Confirm Refund & GL Reversal'}
               </button>
             </div>
           </div>
@@ -2003,18 +2060,30 @@ export function PosTerminalPanel({
         <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-md w-full p-5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Register Loyalty Customer</h4>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Register Loyalty Customer</h2>
               <button type="button" onClick={() => setCustomerModalOpen(false)}><X className="w-4 h-4" /></button>
             </div>
-            <input type="text" placeholder="Full Name" value={newCustomerForm.name} onChange={(e) => setNewCustomerForm((p) => ({ ...p, name: e.target.value }))} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
-            <input type="text" placeholder="WhatsApp / Phone (+62...)" value={newCustomerForm.phone} onChange={(e) => setNewCustomerForm((p) => ({ ...p, phone: e.target.value }))} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
-            <input type="email" placeholder="Email Address" value={newCustomerForm.email} onChange={(e) => setNewCustomerForm((p) => ({ ...p, email: e.target.value }))} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
-            <select value={newCustomerForm.tier} onChange={(e) => setNewCustomerForm((p) => ({ ...p, tier: e.target.value }))} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950">
-              <option value="BRONZE">BRONZE</option>
-              <option value="SILVER">SILVER</option>
-              <option value="GOLD">GOLD</option>
-              <option value="CORPORATE">CORPORATE</option>
-            </select>
+            <div>
+              <label htmlFor="pos-customer-name" className="mb-1 block text-[11px] text-slate-600 dark:text-slate-400">Full name</label>
+              <input id="pos-customer-name" type="text" value={newCustomerForm.name} onChange={(e) => setNewCustomerForm((p) => ({ ...p, name: e.target.value }))} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
+            </div>
+            <div>
+              <label htmlFor="pos-customer-phone" className="mb-1 block text-[11px] text-slate-600 dark:text-slate-400">WhatsApp or phone</label>
+              <input id="pos-customer-phone" type="text" placeholder="+62..." value={newCustomerForm.phone} onChange={(e) => setNewCustomerForm((p) => ({ ...p, phone: e.target.value }))} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
+            </div>
+            <div>
+              <label htmlFor="pos-customer-email" className="mb-1 block text-[11px] text-slate-600 dark:text-slate-400">Email address</label>
+              <input id="pos-customer-email" type="email" value={newCustomerForm.email} onChange={(e) => setNewCustomerForm((p) => ({ ...p, email: e.target.value }))} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
+            </div>
+            <div>
+              <label htmlFor="pos-customer-tier" className="mb-1 block text-[11px] text-slate-600 dark:text-slate-400">Loyalty tier</label>
+              <select id="pos-customer-tier" value={newCustomerForm.tier} onChange={(e) => setNewCustomerForm((p) => ({ ...p, tier: e.target.value }))} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950">
+                <option value="BRONZE">BRONZE</option>
+                <option value="SILVER">SILVER</option>
+                <option value="GOLD">GOLD</option>
+                <option value="CORPORATE">CORPORATE</option>
+              </select>
+            </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setCustomerModalOpen(false)} className="px-3 py-1.5 rounded border border-slate-200 dark:border-slate-700">Cancel</button>
               <button type="button" onClick={handleCreateCustomer} className="px-4 py-1.5 rounded bg-blue-700 text-white font-semibold">Save Customer</button>
@@ -2028,7 +2097,7 @@ export function PosTerminalPanel({
         <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-sm w-full p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Thermal Receipt Preview</h4>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Thermal Receipt Preview</h2>
               <button type="button" onClick={() => setReceiptModalOpen(false)}><X className="w-4 h-4" /></button>
             </div>
             <div className="bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-700 p-4 rounded font-mono text-[11px] space-y-2 text-slate-800 dark:text-slate-200">
@@ -2072,7 +2141,7 @@ export function PosTerminalPanel({
         <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-sm w-full p-5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Send Digital Receipt</h4>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Send Digital Receipt</h2>
               <button type="button" onClick={() => setSendReceiptOpen(false)}><X className="w-4 h-4" /></button>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -2095,7 +2164,11 @@ export function PosTerminalPanel({
                 <Mail className="w-3.5 h-3.5" /> Email
               </button>
             </div>
+            <label htmlFor="pos-receipt-recipient" className="block text-[11px] text-slate-600 dark:text-slate-400">
+              {sendChannel === 'WHATSAPP' ? 'WhatsApp number' : 'Email address'}
+            </label>
             <input
+              id="pos-receipt-recipient"
               type="text"
               value={sendRecipient}
               onChange={(e) => setSendRecipient(e.target.value)}

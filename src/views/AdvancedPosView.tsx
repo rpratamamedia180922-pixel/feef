@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import { EmptyState, FeedbackBanner, PageHeader, StatusIndicator } from '../components/ui';
 import { PosTerminalPanel } from './pos/PosTerminalPanel';
+import { PosLoadingState } from './pos/PosLoadingState';
+import { StatefulButton } from '../components/ui/StatefulButton';
 import {
   PosAnalyticsHealthTab,
   PosOfflineSyncTab,
@@ -164,20 +166,20 @@ export function AdvancedPosView({
 
   const TABS: Array<{ id: PosSubTab; label: string; icon: typeof LayoutGrid }> = [
     { id: 'terminal', label: 'POS Terminal', icon: LayoutGrid },
-    { id: 'orders', label: `Orders & KDS (${orders.filter((o) => ['CREATED', 'CONFIRMED', 'PREPARING', 'READY'].includes(o.order_status)).length})`, icon: ChefHat },
+    { id: 'orders', label: `${activeRole === 'CASHIER' ? 'Kitchen orders' : 'Orders & KDS'} (${orders.filter((o) => ['CREATED', 'CONFIRMED', 'PREPARING', 'READY'].includes(o.order_status)).length})`, icon: ChefHat },
     { id: 'payments', label: 'Payments & Refunds', icon: CreditCard },
     { id: 'sessions', label: 'Cashier Sessions', icon: Vault },
     { id: 'sync', label: `Offline Sync (${localOfflineQueue.length})`, icon: WifiOff },
     { id: 'analytics', label: 'Analytics, QA & Settings', icon: BarChart3 },
   ];
+  const visibleTabs = TABS.filter((tab) => activeRole !== 'CASHIER' || tab.id !== 'analytics');
+
+  useEffect(() => {
+    if (activeRole === 'CASHIER' && subTab === 'analytics') setSubTab('terminal');
+  }, [activeRole, subTab]);
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        <div className="h-10 w-64 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-        <div className="h-96 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse" />
-      </div>
-    );
+    return <PosLoadingState />;
   }
 
   if (!catalog || catalog.outlets.length === 0 || catalog.products.length === 0) {
@@ -185,12 +187,16 @@ export function AdvancedPosView({
       <div className="space-y-4">
         <PageHeader
           eyebrow="Module 04B · Operational Point of Sale"
-          title="FEEF Advanced POS & Order Management System"
-          subtitle="Integrated multi-channel QSR cashier terminal, KDS, split payments, BOM inventory depletion, GL journal posting & offline sync."
+          title={activeRole === 'CASHIER' ? 'Point of sale' : 'FEEF Advanced POS & Order Management System'}
+          subtitle={activeRole === 'CASHIER'
+            ? 'Take customer orders, collect payment, and prepare each order for kitchen handoff.'
+            : 'Integrated multi-channel QSR cashier terminal, KDS, split payments, BOM inventory depletion, GL journal posting & offline sync.'}
         />
         <EmptyState
           title="No Outlets or POS Menu Catalog Available"
-          description="Database appears empty or missing active outlets/SKUs. Restore the baseline dataset or seed synthetic data in the Synthetic Data Lab."
+          description={activeRole === 'CASHIER'
+            ? 'There are no active outlets or menu items to sell yet. Ask an owner or administrator to finish setting up the point of sale.'
+            : 'Database appears empty or missing active outlets/SKUs. Restore the baseline dataset or seed synthetic data in the Synthetic Data Lab.'}
           action={
             onNavigateAdminOrSynthetic ? (
               <button
@@ -211,11 +217,18 @@ export function AdvancedPosView({
     <div className="space-y-4">
       <PageHeader
         eyebrow="Module 04B · Operational Point of Sale"
-        title="FEEF Advanced POS & Order Management"
-        subtitle="Unified multi-channel checkout, KDS fulfillment, split/partial payments, controlled refunds, BOM stock deduction & double-entry GL integration."
+        title={activeRole === 'CASHIER' ? 'Point of sale' : 'FEEF Advanced POS & Order Management'}
+        subtitle={activeRole === 'CASHIER'
+          ? 'Take dine-in, takeaway, and delivery orders, collect payment, and send each order to the kitchen.'
+          : 'Unified multi-channel checkout, KDS fulfillment, split/partial payments, controlled refunds, BOM stock deduction & double-entry GL integration.'}
         actions={
           <div className="flex items-center gap-2">
-            {health && <StatusIndicator kind={health.overallStatus === 'HEALTHY' ? 'success' : 'warning'} label={`POS ${health.overallStatus}`} />}
+            {health && <StatusIndicator
+              kind={health.overallStatus === 'HEALTHY' ? 'success' : 'warning'}
+              label={activeRole === 'CASHIER'
+                ? (health.overallStatus === 'HEALTHY' ? 'Checkout ready' : 'Checkout needs attention')
+                : `POS ${health.overallStatus}`}
+            />}
             <button
               type="button"
               onClick={() => loadPosData(false)}
@@ -232,24 +245,25 @@ export function AdvancedPosView({
       {notice && <FeedbackBanner tone="success" title="Offline Sync Complete" message={notice} onDismiss={() => setNotice(null)} />}
 
       {/* Sub-Module Navigation Bar */}
-      <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto">
-        {TABS.map((t) => {
+      <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+        {visibleTabs.map((t) => {
           const Icon = t.icon;
           const active = subTab === t.id;
           return (
-            <button
+            <StatefulButton
               key={t.id}
               type="button"
+              selected={active}
               onClick={() => setSubTab(t.id)}
-              className={`min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[36px] px-3 py-1.5 text-xs rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                 active
-                  ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-400 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-400 font-semibold shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 font-medium hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
               <span>{t.label}</span>
-            </button>
+            </StatefulButton>
           );
         })}
       </div>
@@ -301,7 +315,7 @@ export function AdvancedPosView({
         />
       )}
 
-      {subTab === 'analytics' && (
+      {subTab === 'analytics' && activeRole !== 'CASHIER' && (
         <PosAnalyticsHealthTab
           catalog={catalog}
           analytics={analytics}

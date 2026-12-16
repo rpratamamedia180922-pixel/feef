@@ -22,15 +22,22 @@
     --ease-ui: cubic-bezier(0.16, 1, 0.3, 1);
     --duration-ui: 160ms;
 
+    /* SAP Horizon base tokens adapted to the FEEF brand system. */
+    --sap-brand-color: #0070f2;
+    --sap-background-color: #f5f6f7;
+    --sap-text-color: #131e29;
+
     /* Layer 2: Semantic Tokens (Light Theme) */
-    --bg-canvas: #f8fafc;
+    --bg-canvas: var(--sap-background-color);
     --surface: #ffffff;
     --surface-subtle: #f1f5f9;
     --text-primary: #0f172a;
+    --text-on-accent: #ffffff;
     --text-secondary: #334155;
-    --text-muted: #64748b;
+    --text-muted: #526174;
     --border-hairline: #e2e8f0;
     --border-strong: #cbd5e1;
+    --border-control: #778599;
 
     --accent: #1d4ed8;
     --accent-hover: #1e40af;
@@ -42,9 +49,14 @@
     --status-danger: #dc2626;
 
     /* Layer 3: Component Tokens */
-    --sidebar-width: 260px;
+    --sidebar-width: 272px;
+    --sidebar-collapsed-width: 76px;
     --header-height: 56px;
     --card-padding: 16px;
+    --shell-gutter: clamp(16px, 2.2vw, 32px);
+    --shell-control-height: 38px;
+    --shell-nav-radius: 4px;
+    --surface-radius: 6px;
   }
 
   .dark {
@@ -56,6 +68,7 @@
     --text-muted: #94a3b8;
     --border-hairline: #1e293b;
     --border-strong: #334155;
+    --border-control: #7c8798;
 
     --accent: #2563eb;
     --accent-hover: #3b82f6;
@@ -65,6 +78,299 @@
     --status-success: #4ade80;
     --status-warning: #fbbf24;
     --status-danger: #f87171;
+  }
+
+  /* FEEF enterprise shell: a focused, compact workspace with stable semantic tokens. */
+  .feef-app {
+    min-height: 100vh;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  .feef-sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    transition: width var(--duration-ui) var(--ease-ui), transform var(--duration-ui) var(--ease-ui);
+  }
+
+  .feef-app--nav-collapsed .feef-sidebar {
+    width: var(--sidebar-collapsed-width);
+  }
+
+  .feef-brand-mark {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    flex: 0 0 auto;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--text-on-accent);
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .feef-sidebar-brand {
+    min-height: var(--header-height);
+  }
+
+  .feef-icon-button {
+    display: inline-flex;
+    min-width: var(--shell-control-height);
+    min-height: var(--shell-control-height);
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    transition: background-color var(--duration-ui) var(--ease-ui), color var(--duration-ui) var(--ease-ui);
+  }
+
+  .feef-icon-button:hover {
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+  }
+
+  .feef-navigation {
+    scrollbar-gutter: stable;
+  }
+
+  .feef-nav-group-toggle {
+    min-height: var(--shell-control-height);
+  }
+
+  .feef-nav-link {
+    min-height: var(--shell-control-height);
+    border-radius: var(--shell-nav-radius);
+    text-align: left;
+  }
+
+  .feef-app--nav-collapsed .feef-sidebar-brand {
+    justify-content: center;
+    padding-inline: var(--space-2);
+  }
+
+  .feef-app--nav-collapsed .feef-sidebar-brand > div:first-child > div:not(.feef-brand-mark),
+  .feef-app--nav-collapsed .feef-sidebar-brand > button:first-of-type,
+  .feef-app--nav-collapsed .feef-nav-group-toggle {
+    display: none;
+  }
+
+  .feef-app--nav-collapsed .feef-sidebar-footer {
+    display: flex;
+    justify-content: center;
+    padding-inline: var(--space-2);
+  }
+
+  .feef-app--nav-collapsed .feef-nav-link {
+    justify-content: center;
+    padding-inline: var(--space-2);
+  }
+
+  .feef-app--nav-collapsed .feef-nav-group {
+    border: 0;
+    padding-block: 0;
+  }
+
+  .feef-app--nav-collapsed .feef-nav-group > div {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .feef-topbar {
+    min-height: var(--header-height);
+  }
+
+  .feef-contextbar {
+    gap: var(--space-3);
+  }
+
+  .feef-context-control {
+    min-height: var(--shell-control-height);
+    flex-wrap: wrap;
+  }
+
+  .feef-context-control select {
+    min-height: var(--shell-control-height);
+    border-radius: var(--radius-sm);
+  }
+
+  .feef-simulation-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    border-bottom: 1px solid var(--border-hairline);
+    background: var(--accent-soft);
+    color: var(--text-secondary);
+  }
+
+  .feef-simulation-notice strong {
+    color: var(--accent);
+  }
+
+  .dark .feef-simulation-notice strong {
+    color: #93c5fd;
+  }
+
+  .feef-rbac-warning {
+    color: var(--status-danger);
+  }
+
+  .feef-favorites-bar {
+    min-height: 38px;
+    background: var(--surface-subtle);
+  }
+
+  .feef-state-control {
+    border: 1px solid var(--border-control);
+  }
+
+  .feef-state-control[aria-pressed='true'] {
+    border-width: 2px;
+  }
+
+  .feef-main-content {
+    padding: var(--shell-gutter);
+  }
+
+  .feef-primary-button {
+    min-height: var(--shell-control-height);
+    border-radius: var(--radius-sm);
+  }
+
+  .feef-page-header h1 {
+    color: var(--text-primary);
+  }
+
+  .feef-section-card {
+    border-color: var(--border-hairline);
+    border-radius: var(--surface-radius);
+    box-shadow: none;
+  }
+
+  .feef-section-card .feef-section-card {
+    border: 0;
+    border-top: 1px solid var(--border-hairline);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .feef-section-card .feef-stat-card {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .feef-stat-card {
+    border-color: var(--border-hairline);
+    border-radius: var(--surface-radius);
+    box-shadow: none;
+  }
+
+  .feef-data-table {
+    border-color: var(--border-hairline);
+    border-radius: var(--surface-radius);
+  }
+
+  .feef-task-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--space-3);
+  }
+
+  .feef-task-link {
+    display: flex;
+    min-height: 104px;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--surface-radius);
+    background: var(--surface);
+    color: var(--text-primary);
+    text-align: left;
+    transition: border-color var(--duration-ui) var(--ease-ui), background-color var(--duration-ui) var(--ease-ui);
+  }
+
+  .feef-task-link:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .feef-task-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    background: var(--surface-subtle);
+    color: var(--accent);
+  }
+
+  .feef-permission-state {
+    max-width: 620px;
+    margin: var(--space-6) auto;
+    padding: var(--space-6);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--surface-radius);
+    background: var(--surface);
+  }
+
+  .feef-app .bg-white {
+    background-color: var(--surface);
+  }
+
+  .feef-app .bg-slate-50 {
+    background-color: var(--surface-subtle);
+  }
+
+  .feef-app .bg-slate-100 {
+    background-color: var(--surface-subtle);
+  }
+
+  .feef-app .border-slate-200 {
+    border-color: var(--border-hairline);
+  }
+
+  .feef-app .text-slate-900 {
+    color: var(--text-primary);
+  }
+
+  .dark .feef-app {
+    --sap-background-color: #020617;
+    --sap-text-color: #f1f5f9;
+  }
+
+  .dark .feef-app .dark\:bg-slate-900 {
+    background-color: var(--surface);
+  }
+
+  .dark .feef-app .dark\:bg-slate-950 {
+    background-color: var(--bg-canvas);
+  }
+
+  .dark .feef-app .dark\:border-slate-800 {
+    border-color: var(--border-hairline);
+  }
+
+  .dark .feef-app .dark\:text-slate-100,
+  .dark .feef-app .dark\:text-white {
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 1023px) {
+    .feef-sidebar {
+      width: min(86vw, var(--sidebar-width));
+    }
+
+    .feef-app--nav-collapsed .feef-sidebar {
+      width: min(86vw, var(--sidebar-width));
+    }
   }
 
   html {
@@ -90,6 +396,48 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+}
+
+/* Keep compact controls distinguishable and interactive targets keyboard/touch friendly. */
+.feef-app :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: var(--border-control);
+}
+
+.feef-app :is(input, textarea)::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.feef-app button[class*="border-slate-200"],
+.feef-app button[class*="border-slate-300"] {
+  border-color: var(--border-control);
+}
+
+.feef-app .text-slate-400,
+.feef-app .text-slate-500 {
+  color: #526174;
+}
+
+.dark .feef-app .text-slate-400,
+.dark .feef-app .text-slate-500 {
+  color: #aab6c8;
+}
+
+.dark .feef-app :is(.text-blue-500, .text-blue-600, .text-blue-700) {
+  color: #93c5fd;
+}
+
+.feef-app button,
+.feef-app [role="button"] {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.feef-app input[type="checkbox"],
+.feef-app input[type="radio"] {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
 }
 
 /* Reduced motion support per UI/UX Pro Max §13.3 */

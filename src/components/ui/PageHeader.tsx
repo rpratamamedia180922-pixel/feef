@@ -9,7 +9,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, eyebrow, actions }: PageHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-1">
+    <div className="feef-page-header flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-1">
       <div className="min-w-0">
         {eyebrow && (
           <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-1">

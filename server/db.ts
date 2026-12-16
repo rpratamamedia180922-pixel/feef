@@ -3,36 +3,24 @@ import fs from 'fs';
 import path from 'path';
 import { SOURCE_WORKSHEETS_97, CORE_FORMULA_REGISTRY } from './seedData.ts';
 
-const DB_PATH = path.resolve(process.cwd(), 'ibofip_qsr.db');
+const DATA_DIR = path.resolve(process.env.FEEF_DATA_DIR || process.cwd());
+const DB_PATH = path.join(DATA_DIR, 'ibofip_qsr.db');
+fs.mkdirSync(DATA_DIR, { recursive: true });
 
 function openDatabaseSafe(dbPath: string): Database.Database {
-  const tryOpen = () => {
-    const conn = new Database(dbPath);
+  const conn = new Database(dbPath);
+  try {
     conn.pragma('journal_mode = WAL');
     const check = conn.pragma('quick_check', { simple: true }) as string;
     if (check !== 'ok') {
-      conn.close();
       throw new Error(`SQLite quick_check failed: ${check}`);
     }
     conn.pragma('foreign_keys = ON');
     return conn;
-  };
-
-  try {
-    return tryOpen();
-  } catch (err) {
-    console.warn('[db] Detected corrupted SQLite state, resetting database files for clean recovery:', err instanceof Error ? err.message : err);
-    for (const suffix of ['', '-wal', '-shm', '-journal']) {
-      const target = `${dbPath}${suffix}`;
-      if (fs.existsSync(target)) {
-        try {
-          fs.unlinkSync(target);
-        } catch {
-          // ignore cleanup errors
-        }
-      }
-    }
-    return tryOpen();
+  } catch (error) {
+    conn.close();
+    console.error(`[db] Unable to open SQLite database without risking existing data: ${error instanceof Error ? error.message : error}`);
+    throw error;
   }
 }
 
