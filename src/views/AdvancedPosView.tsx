@@ -187,7 +187,7 @@ export function AdvancedPosView({
       <div className="space-y-4">
         <PageHeader
           eyebrow="Module 04B · Operational Point of Sale"
-          title={activeRole === 'CASHIER' ? 'Point of sale' : 'FEEF Advanced POS & Order Management System'}
+          title={activeRole === 'CASHIER' ? 'Point of sale' : 'RasaOps Advanced POS & Order Management System'}
           subtitle={activeRole === 'CASHIER'
             ? 'Take customer orders, collect payment, and prepare each order for kitchen handoff.'
             : 'Integrated multi-channel QSR cashier terminal, KDS, split payments, BOM inventory depletion, GL journal posting & offline sync.'}
@@ -217,7 +217,7 @@ export function AdvancedPosView({
     <div className="space-y-4">
       <PageHeader
         eyebrow="Module 04B · Operational Point of Sale"
-        title={activeRole === 'CASHIER' ? 'Point of sale' : 'FEEF Advanced POS & Order Management'}
+        title={activeRole === 'CASHIER' ? 'Point of sale' : 'RasaOps Advanced POS & Order Management'}
         subtitle={activeRole === 'CASHIER'
           ? 'Take dine-in, takeaway, and delivery orders, collect payment, and send each order to the kitchen.'
           : 'Unified multi-channel checkout, KDS fulfillment, split/partial payments, controlled refunds, BOM stock deduction & double-entry GL integration.'}

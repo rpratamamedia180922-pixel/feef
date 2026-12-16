@@ -317,7 +317,7 @@ export function KitchenDisplayView({
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="FEEF Real-Time Kitchen Execution & Manufacturing"
+        eyebrow="RasaOps Real-Time Kitchen Execution & Production"
         title="Kitchen Display & Production Management"
         subtitle="WebSocket-synchronized multi-station ticket routing, BOM batch production, HACCP food QC release locks & SLA capacity intelligence"
         actions={

@@ -222,7 +222,7 @@ export function ModuleHealthControlCenterView({
   return (
     <div className="space-y-5">
       <PageHeader
-        title="S.1 · FEEF Module Health & Integration Control Center"
+        title="S.1 · RasaOps Module Health & Integration Control Center"
         subtitle="Real-time automated verification across all 5 Enterprise Hubs, 19 engine suites, SQLite schema/FK integrity, and Cross-Hub Scenarios A–I."
         eyebrow="LIVE TELEMETRY · NO MOCK STATUS"
         actions={

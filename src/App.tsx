@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, setApiActor } from './lib/api';
 import type {
   CalcVersion,
@@ -16,63 +16,63 @@ import { FormulaTraceModal } from './components/FormulaTraceModal';
 import { FeedbackBanner } from './components/ui';
 import { canReadModule, type ModuleReadPermission } from './lib/moduleAccess';
 import { DESKTOP_NAV_MIN_WIDTH, isMobileNavigationViewport } from './lib/responsiveLayout';
-import { ExecutiveOverviewView } from './views/ExecutiveOverviewView';
-import { AssumptionsHubView } from './views/AssumptionsHubView';
-import { IndustrySimulationCenterView } from './views/IndustrySimulationCenterView';
-import { BusinessLogicWorkflowView } from './views/BusinessLogicWorkflowView';
-import { StrategyFoundationView } from './views/StrategyFoundationView';
-import { FeasibilityMarketView } from './views/FeasibilityMarketView';
-import { CommercialSalesView } from './views/CommercialSalesView';
-import { CrmLoyaltyView } from './views/CrmLoyaltyView';
-import { MenuEngineeringView } from './views/MenuEngineeringView';
-import { OperationsPosView } from './views/OperationsPosView';
-import { AdvancedPosView } from './views/AdvancedPosView';
-import { KitchenDisplayView } from './views/KitchenDisplayView';
-import { InventoryProcurementView } from './views/InventoryProcurementView';
-import { ProcurementCenterView } from './views/ProcurementCenterView';
-import { RecipeBomView } from './views/RecipeBomView';
-import { CostMarginEngineView } from './views/CostMarginEngineView';
-import { FoodCostVarianceView } from './views/FoodCostVarianceView';
-import { WorkforceManagementView } from './views/WorkforceManagementView';
-import { AccountingFinanceView } from './views/AccountingFinanceView';
-import { FinanceControlTowerView } from './views/FinanceControlTowerView';
-import { FinancialStatementsView } from './views/FinancialStatementsView';
-import { CapitalManagementView } from './views/CapitalManagementView';
-import { TaxManagementView } from './views/TaxManagementView';
-import { InvestmentValuationView } from './views/InvestmentValuationView';
-import { ExpansionManagementView } from './views/ExpansionManagementView';
-import { ScenarioRiskLabView } from './views/ScenarioRiskLabView';
-import { FraudRiskView } from './views/FraudRiskView';
-import { BusinessIntelligenceView } from './views/BusinessIntelligenceView';
-import { BiControlTowerView } from './views/BiControlTowerView';
-import { ReportsDocumentsView } from './views/ReportsDocumentsView';
-import { SyntheticDataCenterView } from './views/SyntheticDataCenterView';
-import { AdministrationView } from './views/AdministrationView';
-import { MaintenanceView } from './views/MaintenanceView';
-import { ExpenseManagementView } from './views/ExpenseManagementView';
-import { ExpansionOpsView } from './views/ExpansionOpsView';
-import { ApprovalCenterView } from './views/ApprovalCenterView';
-import { ModuleHealthControlCenterView } from './views/ModuleHealthControlCenterView';
-import { P1CommandCenterView } from './views/p1/P1CommandCenterView';
-import { P1ProductionView } from './views/p1/P1ProductionView';
-import { P1WorkforceView } from './views/p1/P1WorkforceView';
-import { P1WasteYieldView } from './views/p1/P1WasteYieldView';
-import { P1FoodCostView } from './views/p1/P1FoodCostView';
-import { P1BudgetExpenseView } from './views/p1/P1BudgetExpenseView';
-import { P1BenchmarkingView } from './views/p1/P1BenchmarkingView';
-import { P1ForecastingView } from './views/p1/P1ForecastingView';
-import { P1ModuleHealthView } from './views/p1/P1ModuleHealthView';
-import { P2CommandCenterView } from './views/p2/P2CommandCenterView';
-import { P2CustomerIntelView } from './views/p2/P2CustomerIntelView';
-import { P2PricingIntelView } from './views/p2/P2PricingIntelView';
-import { P2LocationIntelView } from './views/p2/P2LocationIntelView';
-import { P2FraudIntelView } from './views/p2/P2FraudIntelView';
-import { P2MaintenanceIntelView } from './views/p2/P2MaintenanceIntelView';
-import { P2SustainabilityView } from './views/p2/P2SustainabilityView';
-import { P2MarketIntelView } from './views/p2/P2MarketIntelView';
-import { P2SimulationOptView } from './views/p2/P2SimulationOptView';
-import { P2CopilotView } from './views/p2/P2CopilotView';
-import { P2GovernanceControlView } from './views/p2/P2GovernanceControlView';
+const ExecutiveOverviewView = lazy(() => import('./views/ExecutiveOverviewView').then(({ ExecutiveOverviewView }) => ({ default: ExecutiveOverviewView })));
+const AssumptionsHubView = lazy(() => import('./views/AssumptionsHubView').then(({ AssumptionsHubView }) => ({ default: AssumptionsHubView })));
+const IndustrySimulationCenterView = lazy(() => import('./views/IndustrySimulationCenterView').then(({ IndustrySimulationCenterView }) => ({ default: IndustrySimulationCenterView })));
+const BusinessArchitectureView = lazy(() => import('./views/BusinessArchitectureView').then(({ BusinessArchitectureView }) => ({ default: BusinessArchitectureView })));
+const StrategyFoundationView = lazy(() => import('./views/StrategyFoundationView').then(({ StrategyFoundationView }) => ({ default: StrategyFoundationView })));
+const FeasibilityMarketView = lazy(() => import('./views/FeasibilityMarketView').then(({ FeasibilityMarketView }) => ({ default: FeasibilityMarketView })));
+const CommercialSalesView = lazy(() => import('./views/CommercialSalesView').then(({ CommercialSalesView }) => ({ default: CommercialSalesView })));
+const CrmLoyaltyView = lazy(() => import('./views/CrmLoyaltyView').then(({ CrmLoyaltyView }) => ({ default: CrmLoyaltyView })));
+const MenuEngineeringView = lazy(() => import('./views/MenuEngineeringView').then(({ MenuEngineeringView }) => ({ default: MenuEngineeringView })));
+const OperationsPosView = lazy(() => import('./views/OperationsPosView').then(({ OperationsPosView }) => ({ default: OperationsPosView })));
+const AdvancedPosView = lazy(() => import('./views/AdvancedPosView').then(({ AdvancedPosView }) => ({ default: AdvancedPosView })));
+const KitchenDisplayView = lazy(() => import('./views/KitchenDisplayView').then(({ KitchenDisplayView }) => ({ default: KitchenDisplayView })));
+const InventoryProcurementView = lazy(() => import('./views/InventoryProcurementView').then(({ InventoryProcurementView }) => ({ default: InventoryProcurementView })));
+const ProcurementCenterView = lazy(() => import('./views/ProcurementCenterView').then(({ ProcurementCenterView }) => ({ default: ProcurementCenterView })));
+const RecipeBomView = lazy(() => import('./views/RecipeBomView').then(({ RecipeBomView }) => ({ default: RecipeBomView })));
+const CostMarginEngineView = lazy(() => import('./views/CostMarginEngineView').then(({ CostMarginEngineView }) => ({ default: CostMarginEngineView })));
+const FoodCostVarianceView = lazy(() => import('./views/FoodCostVarianceView').then(({ FoodCostVarianceView }) => ({ default: FoodCostVarianceView })));
+const WorkforceManagementView = lazy(() => import('./views/WorkforceManagementView').then(({ WorkforceManagementView }) => ({ default: WorkforceManagementView })));
+const AccountingFinanceView = lazy(() => import('./views/AccountingFinanceView').then(({ AccountingFinanceView }) => ({ default: AccountingFinanceView })));
+const FinanceControlTowerView = lazy(() => import('./views/FinanceControlTowerView').then(({ FinanceControlTowerView }) => ({ default: FinanceControlTowerView })));
+const FinancialStatementsView = lazy(() => import('./views/FinancialStatementsView').then(({ FinancialStatementsView }) => ({ default: FinancialStatementsView })));
+const CapitalManagementView = lazy(() => import('./views/CapitalManagementView').then(({ CapitalManagementView }) => ({ default: CapitalManagementView })));
+const TaxManagementView = lazy(() => import('./views/TaxManagementView').then(({ TaxManagementView }) => ({ default: TaxManagementView })));
+const InvestmentValuationView = lazy(() => import('./views/InvestmentValuationView').then(({ InvestmentValuationView }) => ({ default: InvestmentValuationView })));
+const ExpansionManagementView = lazy(() => import('./views/ExpansionManagementView').then(({ ExpansionManagementView }) => ({ default: ExpansionManagementView })));
+const ScenarioRiskLabView = lazy(() => import('./views/ScenarioRiskLabView').then(({ ScenarioRiskLabView }) => ({ default: ScenarioRiskLabView })));
+const FraudRiskView = lazy(() => import('./views/FraudRiskView').then(({ FraudRiskView }) => ({ default: FraudRiskView })));
+const BusinessIntelligenceView = lazy(() => import('./views/BusinessIntelligenceView').then(({ BusinessIntelligenceView }) => ({ default: BusinessIntelligenceView })));
+const BiControlTowerView = lazy(() => import('./views/BiControlTowerView').then(({ BiControlTowerView }) => ({ default: BiControlTowerView })));
+const ReportsDocumentsView = lazy(() => import('./views/ReportsDocumentsView').then(({ ReportsDocumentsView }) => ({ default: ReportsDocumentsView })));
+const SyntheticDataCenterView = lazy(() => import('./views/SyntheticDataCenterView').then(({ SyntheticDataCenterView }) => ({ default: SyntheticDataCenterView })));
+const AdministrationView = lazy(() => import('./views/AdministrationView').then(({ AdministrationView }) => ({ default: AdministrationView })));
+const MaintenanceView = lazy(() => import('./views/MaintenanceView').then(({ MaintenanceView }) => ({ default: MaintenanceView })));
+const ExpenseManagementView = lazy(() => import('./views/ExpenseManagementView').then(({ ExpenseManagementView }) => ({ default: ExpenseManagementView })));
+const ExpansionOpsView = lazy(() => import('./views/ExpansionOpsView').then(({ ExpansionOpsView }) => ({ default: ExpansionOpsView })));
+const ApprovalCenterView = lazy(() => import('./views/ApprovalCenterView').then(({ ApprovalCenterView }) => ({ default: ApprovalCenterView })));
+const ModuleHealthControlCenterView = lazy(() => import('./views/ModuleHealthControlCenterView').then(({ ModuleHealthControlCenterView }) => ({ default: ModuleHealthControlCenterView })));
+const P1CommandCenterView = lazy(() => import('./views/p1/P1CommandCenterView').then(({ P1CommandCenterView }) => ({ default: P1CommandCenterView })));
+const P1ProductionView = lazy(() => import('./views/p1/P1ProductionView').then(({ P1ProductionView }) => ({ default: P1ProductionView })));
+const P1WorkforceView = lazy(() => import('./views/p1/P1WorkforceView').then(({ P1WorkforceView }) => ({ default: P1WorkforceView })));
+const P1WasteYieldView = lazy(() => import('./views/p1/P1WasteYieldView').then(({ P1WasteYieldView }) => ({ default: P1WasteYieldView })));
+const P1FoodCostView = lazy(() => import('./views/p1/P1FoodCostView').then(({ P1FoodCostView }) => ({ default: P1FoodCostView })));
+const P1BudgetExpenseView = lazy(() => import('./views/p1/P1BudgetExpenseView').then(({ P1BudgetExpenseView }) => ({ default: P1BudgetExpenseView })));
+const P1BenchmarkingView = lazy(() => import('./views/p1/P1BenchmarkingView').then(({ P1BenchmarkingView }) => ({ default: P1BenchmarkingView })));
+const P1ForecastingView = lazy(() => import('./views/p1/P1ForecastingView').then(({ P1ForecastingView }) => ({ default: P1ForecastingView })));
+const P1ModuleHealthView = lazy(() => import('./views/p1/P1ModuleHealthView').then(({ P1ModuleHealthView }) => ({ default: P1ModuleHealthView })));
+const P2CommandCenterView = lazy(() => import('./views/p2/P2CommandCenterView').then(({ P2CommandCenterView }) => ({ default: P2CommandCenterView })));
+const P2CustomerIntelView = lazy(() => import('./views/p2/P2CustomerIntelView').then(({ P2CustomerIntelView }) => ({ default: P2CustomerIntelView })));
+const P2PricingIntelView = lazy(() => import('./views/p2/P2PricingIntelView').then(({ P2PricingIntelView }) => ({ default: P2PricingIntelView })));
+const P2LocationIntelView = lazy(() => import('./views/p2/P2LocationIntelView').then(({ P2LocationIntelView }) => ({ default: P2LocationIntelView })));
+const P2FraudIntelView = lazy(() => import('./views/p2/P2FraudIntelView').then(({ P2FraudIntelView }) => ({ default: P2FraudIntelView })));
+const P2MaintenanceIntelView = lazy(() => import('./views/p2/P2MaintenanceIntelView').then(({ P2MaintenanceIntelView }) => ({ default: P2MaintenanceIntelView })));
+const P2SustainabilityView = lazy(() => import('./views/p2/P2SustainabilityView').then(({ P2SustainabilityView }) => ({ default: P2SustainabilityView })));
+const P2MarketIntelView = lazy(() => import('./views/p2/P2MarketIntelView').then(({ P2MarketIntelView }) => ({ default: P2MarketIntelView })));
+const P2SimulationOptView = lazy(() => import('./views/p2/P2SimulationOptView').then(({ P2SimulationOptView }) => ({ default: P2SimulationOptView })));
+const P2CopilotView = lazy(() => import('./views/p2/P2CopilotView').then(({ P2CopilotView }) => ({ default: P2CopilotView })));
+const P2GovernanceControlView = lazy(() => import('./views/p2/P2GovernanceControlView').then(({ P2GovernanceControlView }) => ({ default: P2GovernanceControlView })));
 import {
   Activity,
   ArrowRightLeft,
@@ -283,7 +283,7 @@ const NAV_GROUPS: NavGroup[] = [
     hubCode: 'governance',
     title: 'Governance & reporting',
     items: [
-      { id: 'logicflow', label: 'Business workflows', icon: Workflow },
+      { id: 'logicflow', label: 'Business architecture', icon: Workflow },
       { id: 'p1_health', label: 'Operational controls', icon: ShieldCheck },
       { id: 'p2_governance', label: 'AI governance', icon: ShieldCheck },
       { id: 'approvals', label: 'Approval center', icon: ClipboardCheck },
@@ -696,13 +696,13 @@ export default function App() {
       >
         <div className="feef-sidebar-brand h-14 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="feef-brand-mark" aria-hidden="true">F</div>
+            <img className="feef-brand-mark" src="/brand/rasaops-mark.svg" width="32" height="32" alt="" />
             <div className="min-w-0">
               <div className="font-display text-[15px] font-bold tracking-tight text-slate-900 dark:text-white truncate">
-                FEEF
+                RasaOps
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                Restaurant operations
+                Manajemen bisnis restoran
               </div>
             </div>
           </div>
@@ -1070,7 +1070,7 @@ export default function App() {
             </div>
 
             {ctx?.org && (
-              <div className="hidden xl:flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
+              <div className="hidden min-[1400px]:flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
                 <span>
                   Forecast: {ctx.org.forecast_months} months · {ctx.org.forecast_start_date.slice(0, 7)}
                 </span>
@@ -1245,6 +1245,14 @@ export default function App() {
               </p>
             </section>
           ) : (
+            <Suspense
+              fallback={
+                <div role="status" aria-live="polite" aria-busy="true" className="space-y-3">
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Memuat modul…</p>
+                  <div className="h-24 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
+                </div>
+              }
+            >
             <>
               {/* HUB 01 · Business Command Center */}
               {activeNav === 'executive' && (
@@ -1275,10 +1283,12 @@ export default function App() {
                 />
               )}
               {activeNav === 'logicflow' && (
-                <BusinessLogicWorkflowView
+                <BusinessArchitectureView
                   data={modelData}
                   darkMode={darkMode}
                   onNavigate={navigateTo}
+                  availableModules={accessibleModuleIds}
+                  activeRole={activeRole}
                   onInspectTrace={(key) => {
                     setTraceInitialKey(key);
                     setTraceOpen(true);
@@ -1733,6 +1743,7 @@ export default function App() {
               )}
               {activeNav === 'reports' && <ReportsDocumentsView data={modelData} />}
             </>
+            </Suspense>
           )}
         </main>
       </div>

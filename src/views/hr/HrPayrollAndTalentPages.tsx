@@ -418,7 +418,7 @@ export function HrPayrollAndTalentPages({ page, data, health, darkMode, onRefres
         </SectionCard>
 
         <SectionCard
-          title="Module Health Monitor (FEEF_HRIS) & 10 Automated Acceptance Tests"
+          title="Module Health Monitor (RASAOPS_HRIS) & 10 Automated Acceptance Tests"
           subtitle="Savepoint-isolated verification of onboarding, SoD, conflicts, BPJS/PPh 21, GL posting & RBAC"
           headerRight={
             <button type="button" disabled={busy} onClick={handleRunTests} className="min-h-[32px] px-3 py-1 bg-blue-700 hover:bg-blue-800 text-white rounded text-xs font-medium inline-flex items-center gap-1">

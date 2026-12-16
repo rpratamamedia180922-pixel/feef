@@ -429,7 +429,7 @@ export function ProcurementCenterView({
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                     <th className="py-2 text-left">Procurement Capability</th>
                     <th className="py-2 text-left">Audit Classification</th>
-                    <th className="py-2 text-left">Existing FEEF Asset</th>
+                    <th className="py-2 text-left">Existing RasaOps asset</th>
                     <th className="py-2 text-left">Integrated P2P Enhancement</th>
                   </tr>
                 </thead>

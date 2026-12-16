@@ -502,7 +502,7 @@ export function CrmFeedbackAnalyticsPages({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard
-          title="Module Health Monitor (FEEF_CRM)"
+          title="Module Health Monitor (RASAOPS_CRM)"
           subtitle="Live structural verification for deduplication, ledger parity & active RFM definitions"
           headerRight={
             health && (

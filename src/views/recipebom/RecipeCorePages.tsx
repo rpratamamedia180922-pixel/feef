@@ -191,7 +191,7 @@ export function RecipeOverviewPage({
 
       {sampleTemplate && (
         <SectionCard
-          title="Sample Demonstration Recipe Template (Isolated From Actual FEEF Purchasing Costs)"
+          title="Sample Demonstration Recipe Template (Isolated From Actual Purchasing Costs)"
           subtitle="Reference Chicken Burger BOM template demonstrating pcs, slice, gram-to-kg conversion, and packaging set without altering live store PO/COGS actuals."
           headerRight={
             <button
@@ -515,7 +515,7 @@ export function RecipeCatalogPage({
   return (
     <SectionCard
       title="Authoritative Recipe Master Catalog"
-      subtitle="Unified specifications linked directly to FEEF Products, Inventory Ingredients, Central Kitchen Production & POS/KDS."
+      subtitle="Unified specifications linked directly to RasaOps products, inventory ingredients, central kitchen production, and POS/kitchen display."
       headerRight={
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
@@ -1153,7 +1153,7 @@ export function RecipeBuilderPage({
                 {preview.is_sample_template && (
                   <FeedbackBanner
                     tone="warning"
-                    message="Sample Demonstration Template — isolated from actual FEEF purchasing costs."
+                    message="Sample demonstration template — isolated from actual purchasing costs."
                   />
                 )}
                 <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">

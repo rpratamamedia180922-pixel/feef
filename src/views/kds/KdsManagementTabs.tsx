@@ -1065,7 +1065,7 @@ export function KdsAnalyticsHealthTab({
       {/* Module Health Monitor + 10-Case Automated Acceptance Suite */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard
-          title="FEEF Module Health Monitor · Kitchen & Production"
+          title="RasaOps Module Health Monitor · Kitchen & Production"
           subtitle={health ? `Overall: ${health.overallStatus} · Checked ${new Date(health.checkedAt).toLocaleTimeString()}` : 'Checking invariants...'}
           headerRight={
             <button
@@ -1135,7 +1135,7 @@ export function KdsAnalyticsHealthTab({
       </div>
 
       {/* Repository Audit Feature-Gap Matrix & API/User Guide */}
-      <SectionCard title="Repository Feature-Gap Matrix & API Endpoint Reference" subtitle="Integrated with FEEF POS, Recipe BOM, Stock Ledger & BI Reconciliations (REC-09 & REC-10)">
+      <SectionCard title="Repository Feature-Gap Matrix & API Endpoint Reference" subtitle="Integrated with RasaOps POS, recipe BOM, stock ledger, and BI reconciliations (REC-09 & REC-10)">
         <DataTable
           rows={auditMatrix}
           rowKey={(r) => r.area}

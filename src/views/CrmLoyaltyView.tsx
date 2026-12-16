@@ -135,7 +135,7 @@ export function CrmLoyaltyView({
             {health && (
               <StatusIndicator
                 kind={health.status === 'HEALTHY' ? 'success' : 'warning'}
-                label={`FEEF_CRM · ${health.status} (${formatNum(health.metrics.totalCustomers)} members)`}
+                label={`RASAOPS_CRM · ${health.status} (${formatNum(health.metrics.totalCustomers)} members)`}
               />
             )}
             <select

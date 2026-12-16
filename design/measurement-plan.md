@@ -29,3 +29,9 @@ Keyboard-only navigation, visible focus, screen-reader names and state, zoom/ref
 ## Current evidence status
 
 No baseline study, participant observations, quantitative outcome, or accessibility audit has yet been recorded. The target is an evaluation hypothesis, not a claim that the redesign is 20% faster.
+
+## Desktop performance baseline
+
+The pre-optimization production-renderer trace on the Windows development host recorded LCP 2,234 ms, TTFB 14 ms, render delay 2,220 ms, CLS 0.35, and 3,455,364 bytes of JavaScript transfer. These are one instrumented run, not a user study or a stable percentile. The baseline eagerly loaded 57 page views through the app shell.
+
+After route-level lazy loading, repeat the same cold production-renderer trace with the same viewport, data directory, route, cache state, and machine. Record initial JavaScript transfer, LCP, render delay, and CLS; also inspect a representative route chunk to ensure deferred code remains available. Do not claim a performance improvement unless the comparable post-change trace demonstrates it.

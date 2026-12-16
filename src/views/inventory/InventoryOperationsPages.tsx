@@ -1347,7 +1347,7 @@ export function InventoryOperationsPages({
           />
         </SectionCard>
 
-        <SectionCard title="FEEF Repository Audit & Architecture Matrix">
+        <SectionCard title="RasaOps Repository Audit & Architecture Matrix">
           <div className="space-y-2 max-h-[250px] overflow-y-auto pr-1">
             {data.auditMatrix.map((row, idx) => (
               <div key={idx} className="p-2.5 rounded border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
