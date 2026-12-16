@@ -131,7 +131,7 @@ export function ExpansionManagementView({
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Module 12 · FEEF Outlet Expansion & Investment Intelligence Engine"
+        eyebrow="Module 12 · RasaOps Outlet Expansion & Investment Intelligence Engine"
         title="Multi-Outlet Expansion Planning, Location Intelligence & Capital Feasibility"
         subtitle={`Reusing Authoritative Financial Engine (${data.model.version} · ${data.model.scenario}) · Isolated Pipeline Simulations · Google Maps Geospatial Intelligence`}
         actions={

@@ -1366,7 +1366,7 @@ export function IndustrySimulationCenterView({
                   <thead className="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase text-slate-500">
                     <tr>
                       <th className="py-2 pr-3">Code</th>
-                      <th className="py-2 pr-3">FEEF Domain / Module</th>
+                      <th className="py-2 pr-3">RasaOps Domain / Module</th>
                       <th className="py-2 pr-3">Hub</th>
                       <th className="py-2 pr-3 text-right">Synthetic Rows</th>
                       <th className="py-2 pr-3 text-right">Real Rows</th>

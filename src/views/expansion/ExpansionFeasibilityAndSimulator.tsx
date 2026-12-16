@@ -161,7 +161,7 @@ export function ExpansionFeasibilitySubView({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <SectionCard title="36-Month Revenue & Store EBITDA Projection (IDR M)" subtitle="Reuses authoritative FEEF Financial Calculation Engine S-curve maturity & store cost ratios.">
+        <SectionCard title="36-Month Revenue & Store EBITDA Projection (IDR M)" subtitle="Reuses the RasaOps financial calculation engine, outlet maturity curve, and store cost ratios.">
           <EChartBox option={revenueProjectionChart} height={250} darkMode={darkMode} ariaLabel="Chart showing 36-month projected net revenue bars and EBITDA curve" />
         </SectionCard>
 

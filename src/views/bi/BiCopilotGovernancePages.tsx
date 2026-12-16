@@ -437,7 +437,7 @@ export function BiDataQualityAndGovernancePage({ overview, health, onRefresh }: 
         <StatCard
           label="BI Control Health"
           value={health?.status ?? 'LOADING'}
-          subtext="Module FEEF_BI_COPILOT"
+          subtext="Module RASAOPS_BI_COPILOT"
           tone={health?.status === 'HEALTHY' ? 'success' : 'warning'}
         />
         <StatCard label="KPI Governance Metrics" value={String(health?.metrics.metricDefinitionsCount ?? 0)} subtext="Centralized definitions" tone="primary" />
@@ -493,7 +493,7 @@ export function BiDataQualityAndGovernancePage({ overview, health, onRefresh }: 
         )}
       </SectionCard>
 
-      <SectionCard title="Centralized KPI Semantic Dictionary" subtitle="Single governed metric definitions across FEEF modules">
+      <SectionCard title="Centralized KPI Semantic Dictionary" subtitle="Single governed metric definitions across RasaOps modules">
         <DataTable
           rows={overview.dataQuality.metricDefinitions}
           rowKey={(r) => r.id}

@@ -22,7 +22,7 @@
     --ease-ui: cubic-bezier(0.16, 1, 0.3, 1);
     --duration-ui: 160ms;
 
-    /* SAP Horizon base tokens adapted to the FEEF brand system. */
+    /* SAP Horizon base tokens adapted to the RasaOps brand system. */
     --sap-brand-color: #0070f2;
     --sap-background-color: #f5f6f7;
     --sap-text-color: #131e29;
@@ -80,7 +80,7 @@
     --status-danger: #f87171;
   }
 
-  /* FEEF enterprise shell: a focused, compact workspace with stable semantic tokens. */
+  /* RasaOps enterprise shell: a focused, compact workspace with stable semantic tokens. */
   .feef-app {
     min-height: 100vh;
     background: var(--bg-canvas);

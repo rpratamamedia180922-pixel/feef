@@ -321,7 +321,7 @@ export function FinanceControlTowerView({
             </SectionCard>
           </div>
 
-          <SectionCard title="Repository Audit & Gap Analysis Matrix (§B)" subtitle="Integrated enterprise financial architecture extending FEEF COA, GL, DCF, Tax & Subledgers without duplication">
+          <SectionCard title="Repository Audit & Gap Analysis Matrix (§B)" subtitle="Integrated financial architecture extending RasaOps COA, GL, DCF, tax, and subledgers without duplication">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="border-b border-slate-200 dark:border-slate-800 text-slate-500">

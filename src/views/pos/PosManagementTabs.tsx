@@ -1037,7 +1037,7 @@ export function PosAnalyticsHealthTab({
 
       {/* Gap Analysis & Quick User Guide */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <SectionCard title="Repository Audit & Integration Summary" subtitle="Mapped against existing FEEF schema & calculation engines">
+        <SectionCard title="Repository Audit & Integration Summary" subtitle="Mapped against the existing RasaOps schema and calculation engines">
           <div className="space-y-2 text-xs">
             {gapAuditRows.map((g) => (
               <div key={g.area} className="py-1.5 border-b border-slate-100 dark:border-slate-800">

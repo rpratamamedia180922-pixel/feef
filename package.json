@@ -1,7 +1,7 @@
 {
   "name": "feef-desktop",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/rpratamamedia180922-pixel/feef.git"
@@ -18,6 +18,7 @@
     "build:win": "npm run build:desktop && electron-builder --win nsis --publish never",
     "test:access": "tsx --test tests/moduleAccess.test.ts tests/responsiveLayout.test.ts tests/statefulButton.test.ts tests/advancedPosLoading.test.ts",
     "test:database-safety": "tsx --test tests/databaseSafety.test.ts",
+    "test:desktop": "node --test electron/update-source.test.cjs",
     "preview": "vite preview",
     "clean": "node -e \"for (const path of ['dist', '.desktop-build', 'release']) require('node:fs').rmSync(path, { recursive: true, force: true })\"",
     "lint": "tsc --noEmit"
@@ -32,6 +33,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "better-sqlite3": "^13.2.0",
     "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.11",
     "echarts": "^6.1.0",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
@@ -57,13 +59,23 @@
   },
   "build": {
     "appId": "com.feef.desktop",
-    "productName": "FEEF Desktop",
+    "productName": "RasaOps Business Suite",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "rpratamamedia180922-pixel",
+        "repo": "feef",
+        "releaseType": "release"
+      }
+    ],
     "directories": {
       "output": "release"
     },
     "npmRebuild": false,
     "files": [
       "electron/main.cjs",
+      "electron/preload.cjs",
+      "electron/update-source.cjs",
       "dist/**/*",
       ".desktop-build/**/*",
       "package.json"
@@ -72,6 +84,7 @@
       "**/*.node"
     ],
     "win": {
+      "icon": "assets/rasaops.ico",
       "target": [
         {
           "target": "nsis",
@@ -82,10 +95,13 @@
       ]
     },
     "nsis": {
+      "artifactName": "RasaOps-Business-Suite-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "installerIcon": "assets/rasaops.ico",
+      "uninstallerIcon": "assets/rasaops.ico"
     }
   },
   "allowScripts": {

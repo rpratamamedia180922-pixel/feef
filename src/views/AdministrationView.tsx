@@ -3,6 +3,7 @@ import { apiFetch } from '../lib/api';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { EChartBox } from '../components/EChartBox';
 import { WorkflowDiagram } from '../components/diagrams/WorkflowDiagram';
+import { DesktopUpdatesPanel } from '../components/desktop/DesktopUpdatesPanel';
 import { EmptyState, FeedbackBanner, PageHeader, SectionCard, StatusIndicator } from '../components/ui';
 import { formatNum } from '../lib/formatters';
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Lock, RefreshCw, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
@@ -92,7 +93,7 @@ export function AdministrationView({
   onPermissionMatrixChanged?: () => void;
   darkMode?: boolean;
 }) {
-  const [subTab, setSubTab] = useState<'worksheets' | 'formulas' | 'rbac' | 'backups' | 'audit'>('worksheets');
+  const [subTab, setSubTab] = useState<'worksheets' | 'formulas' | 'rbac' | 'backups' | 'audit' | 'updates'>('worksheets');
   const [sheets, setSheets] = useState<WorksheetRow[]>([]);
   const [formulas, setFormulas] = useState<FormulaRow[]>([]);
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
@@ -401,6 +402,7 @@ export function AdministrationView({
           { id: 'rbac', label: `Configurable RBAC (${rbacRoles.length} Roles)` },
           { id: 'backups', label: `Backups & Integrity (${backups.length})` },
           { id: 'audit', label: `Audit Logs (${logs.length})` },
+          { id: 'updates', label: 'Pembaruan aplikasi' },
         ].map((t) => (
           <button
             key={t.id}
@@ -463,6 +465,8 @@ export function AdministrationView({
           },
         ]}
       />
+
+      {subTab === 'updates' && <DesktopUpdatesPanel />}
 
       {subTab === 'worksheets' && (
         <div className="space-y-4">

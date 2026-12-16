@@ -430,7 +430,7 @@ export function InventoryProcurementView({
   if (loading && !overview) {
     return (
       <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-        Loading FEEF Inventory & Multi-Warehouse Control Tower...
+        Loading RasaOps inventory and multi-warehouse controls...
       </div>
     );
   }
@@ -463,7 +463,7 @@ export function InventoryProcurementView({
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="text-[11px] font-mono uppercase tracking-wider text-blue-300">
-              Module 05 · FEEF Advanced Inventory & Multi-Warehouse Control Tower
+              Module 05 · RasaOps Advanced Inventory & Multi-Warehouse Control Tower
             </div>
             <h1 className="text-lg sm:text-xl font-bold text-white mt-0.5">
               Inventory Control Tower
