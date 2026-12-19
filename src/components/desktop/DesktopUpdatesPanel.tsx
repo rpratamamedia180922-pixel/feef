@@ -341,7 +341,7 @@ export function DesktopUpdatesPanel() {
         {isSourceMode && (status.localSha || status.remoteSha) && (
           <div className="mt-3 grid gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-200 sm:grid-cols-2">
             <div><span className="font-semibold">Branch:</span> {status.branch ?? branch}</div>
-            <div><span className="font-semibold">Folder:</span> <span className="break-all">{status.localPath ?? localPath || '-'}</span></div>
+            <div><span className="font-semibold">Folder:</span> <span className="break-all">{(status.localPath ?? localPath) || '-'}</span></div>
             <div><span className="font-semibold">Commit lokal:</span> {status.localSha ?? '-'}</div>
             <div><span className="font-semibold">Commit remote:</span> {status.remoteSha ?? '-'}</div>
             {status.remoteMessage && <div className="sm:col-span-2"><span className="font-semibold">Pesan remote:</span> {status.remoteMessage}</div>}
