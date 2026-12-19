@@ -19,19 +19,19 @@ export function BiExecutivePage({ overview, darkMode, onNavigateTab }: PageProps
   const histPeriods = overview.historicalPeriods;
   const revTrendOption = {
     tooltip: { trigger: 'axis' as const },
-    legend: { data: ['Net Revenue (IDR)', 'EBITDA (IDR)'], top: 0 },
+    legend: { data: ['Net Revenue (Rp)', 'EBITDA (Rp)'], top: 0 },
     grid: { left: 56, right: 24, top: 36, bottom: 28 },
     xAxis: { type: 'category' as const, data: histPeriods.map((h) => h.period_ym) },
     yAxis: { type: 'value' as const },
     series: [
       {
-        name: 'Net Revenue (IDR)',
+        name: 'Net Revenue (Rp)',
         type: 'bar' as const,
         data: histPeriods.map((h) => h.net_revenue_idr),
         itemStyle: { color: '#0f766e', borderRadius: [4, 4, 0, 0] },
       },
       {
-        name: 'EBITDA (IDR)',
+        name: 'EBITDA (Rp)',
         type: 'line' as const,
         smooth: true,
         data: histPeriods.map((h) => h.ebitda_idr),

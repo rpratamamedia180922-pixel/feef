@@ -399,7 +399,7 @@ export function HrPayrollAndTalentPages({ page, data, health, darkMode, onRefres
     xAxis: { type: 'category' as const, data: data.staffingRecommendations.map((r) => r.outletCode), axisLabel: { fontSize: 10 } },
     yAxis: { type: 'value' as const, axisLabel: { fontSize: 10, formatter: (v: number) => `${Math.round(v / 1000)}k` } },
     series: [
-      { name: 'Sales / Labor Hour (IDR)', type: 'bar' as const, itemStyle: { color: '#059669' }, data: data.staffingRecommendations.map((r) => Math.round(r.salesPerLaborHourIdr)) },
+      { name: 'Sales / Labor Hour (Rp)', type: 'bar' as const, itemStyle: { color: '#059669' }, data: data.staffingRecommendations.map((r) => Math.round(r.salesPerLaborHourIdr)) },
     ],
   };
 

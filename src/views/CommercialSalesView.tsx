@@ -271,7 +271,7 @@ export function CommercialSalesView({ darkMode, onChanged }: { darkMode: boolean
         },
         series: [
           {
-            name: 'Revenue Impact (IDR)',
+            name: 'Revenue Impact (Rp)',
             type: 'bar' as const,
             data: [
               { value: Math.round(revIntel.startRevenue), itemStyle: { color: '#64748B' } },
@@ -636,7 +636,7 @@ export function CommercialSalesView({ darkMode, onChanged }: { darkMode: boolean
             </div>
             <div>
               <label htmlFor="sku-price" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Selling Price (IDR)
+                Selling Price (Rp)
               </label>
               <input id="sku-price" type="number" min={1000} value={skuForm.selling_price_idr} onChange={(e) => setSkuForm({ ...skuForm, selling_price_idr: Number(e.target.value) })} className="w-full min-h-[36px] px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950 font-mono" />
             </div>
@@ -679,7 +679,7 @@ export function CommercialSalesView({ darkMode, onChanged }: { darkMode: boolean
             </div>
             <div>
               <label htmlFor="pr-cost" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Monthly Budget (IDR)
+                Monthly Budget (Rp)
               </label>
               <input id="pr-cost" type="number" value={promoForm.promo_cost_monthly_idr} onChange={(e) => setPromoForm({ ...promoForm, promo_cost_monthly_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>

@@ -590,7 +590,7 @@ export function CrmLoyaltyPromoPages({ page, data, onRefresh, onNotice, onError 
                 className="w-full px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
               >
                 <option value="PERCENTAGE">PERCENTAGE (%)</option>
-                <option value="FIXED">FIXED (IDR)</option>
+                <option value="FIXED">FIXED (Rp)</option>
                 <option value="BOGO">BOGO</option>
                 <option value="COMBO">COMBO</option>
                 <option value="BUNDLE">BUNDLE</option>
@@ -606,7 +606,7 @@ export function CrmLoyaltyPromoPages({ page, data, onRefresh, onNotice, onError 
               />
             </div>
             <div>
-              <label className="block font-medium mb-1">Min Spend (IDR)</label>
+              <label className="block font-medium mb-1">Min Spend (Rp)</label>
               <input
                 type="number"
                 value={promoForm.min_purchase_idr}
@@ -945,7 +945,7 @@ export function CrmLoyaltyPromoPages({ page, data, onRefresh, onNotice, onError 
               />
             </div>
             <div>
-              <label className="block font-medium mb-1">Min Basket Spend (IDR)</label>
+              <label className="block font-medium mb-1">Min Basket Spend (Rp)</label>
               <input
                 type="number"
                 value={vchForm.min_purchase_idr}
@@ -972,7 +972,7 @@ export function CrmLoyaltyPromoPages({ page, data, onRefresh, onNotice, onError 
         >
           <form onSubmit={handleSimulateStack} className="grid grid-cols-2 gap-2.5 text-xs">
             <div>
-              <label className="block font-medium mb-1">Basket Subtotal (IDR)</label>
+              <label className="block font-medium mb-1">Basket Subtotal (Rp)</label>
               <input
                 type="number"
                 value={simForm.basket_subtotal_idr}

@@ -547,7 +547,7 @@ export function FraudLiveMonitoringPage({ scope, outletId, onRefresh, onOpenCase
     },
     {
       key: 'total',
-      header: 'Total (IDR)',
+      header: 'Total (Rp)',
       align: 'right',
       sortValue: (r) => r.total_idr,
       render: (r) => <span className="font-mono font-semibold">{formatIDR(r.total_idr)}</span>,
@@ -655,7 +655,7 @@ export function FraudPosAnomalyPage({ overview, darkMode }: FraudPageProps) {
       yAxis: { type: 'value' as const },
       series: [
         {
-          name: 'IDR Exposure',
+          name: 'Nilai (Rp)',
           type: 'bar' as const,
           barMaxWidth: 36,
           data: [
@@ -707,7 +707,7 @@ export function FraudPosAnomalyPage({ overview, darkMode }: FraudPageProps) {
     },
     {
       key: 'disc',
-      header: 'Discount (IDR)',
+      header: 'Discount (Rp)',
       align: 'right',
       sortValue: (r) => r.total_discount_idr,
       render: (r) => <span className="font-mono">{formatIDR(r.total_discount_idr)}</span>,

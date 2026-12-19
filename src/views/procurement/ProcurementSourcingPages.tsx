@@ -1081,7 +1081,7 @@ export function ProcurementSourcingPages({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Shipping (IDR)</label>
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Shipping (Rp)</label>
                       <input
                         type="number"
                         min="0"

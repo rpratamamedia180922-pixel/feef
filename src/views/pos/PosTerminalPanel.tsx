@@ -1522,7 +1522,7 @@ export function PosTerminalPanel({
             {/* Cash Tendered / Split Config / Partial / Gateway QA Outcome */}
             {!splitMode && selectedPayCode === 'CASH' && (
               <div className="pt-1 space-y-1.5">
-                <label htmlFor="pos-cash-tendered" className="block text-[11px] text-slate-500 dark:text-slate-400">Cash Tendered (IDR)</label>
+                <label htmlFor="pos-cash-tendered" className="block text-[11px] text-slate-500 dark:text-slate-400">Cash Tendered (Rp)</label>
                 <input
                   id="pos-cash-tendered"
                   type="number"
@@ -1602,7 +1602,7 @@ export function PosTerminalPanel({
                   {allowPartialPay && (
                     <div className="space-y-1">
                       <label htmlFor="pos-partial-deposit" className="block text-slate-600 dark:text-slate-300">
-                        Deposit amount (IDR)
+                        Deposit amount (Rp)
                       </label>
                       <input
                         id="pos-partial-deposit"
@@ -1783,7 +1783,7 @@ export function PosTerminalPanel({
                 />
               </div>
               <div>
-                <label htmlFor="pos-item-discount" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Item Discount (IDR)</label>
+                <label htmlFor="pos-item-discount" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Item Discount (Rp)</label>
                 <input
                   id="pos-item-discount"
                   type="number"
@@ -1815,7 +1815,7 @@ export function PosTerminalPanel({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label htmlFor="pos-override-price" className="mb-1 block text-[11px] text-slate-600 dark:text-slate-400">
-                    New unit price (IDR)
+                    New unit price (Rp)
                   </label>
                   <input
                     id="pos-override-price"
@@ -1878,10 +1878,10 @@ export function PosTerminalPanel({
                 >
                   <option value="NONE">None</option>
                   <option value="PERCENTAGE">Percentage (%)</option>
-                  <option value="FIXED">Fixed Value (IDR)</option>
+                  <option value="FIXED">Fixed Value (Rp)</option>
                   <option value="PROMO_CODE">Promo Code (WELCOME10 / HEMAT15)</option>
                   <option value="MEMBER">Loyalty Member Discount (%)</option>
-                  <option value="BUNDLE">Bundle Adjustment (IDR)</option>
+                  <option value="BUNDLE">Bundle Adjustment (Rp)</option>
                 </select>
               </div>
               {orderDiscountType === 'PROMO_CODE' ? (
@@ -1899,7 +1899,7 @@ export function PosTerminalPanel({
               ) : orderDiscountType !== 'NONE' ? (
                 <div>
                   <label className="block font-medium text-slate-600 dark:text-slate-400 mb-1">
-                    {orderDiscountType === 'PERCENTAGE' || orderDiscountType === 'MEMBER' ? 'Discount %' : 'Amount (IDR)'}
+                    {orderDiscountType === 'PERCENTAGE' || orderDiscountType === 'MEMBER' ? 'Discount %' : 'Amount (Rp)'}
                   </label>
                   <input
                     type="number"
@@ -2006,7 +2006,7 @@ export function PosTerminalPanel({
               </div>
               {refundType === 'PARTIAL' && (
                 <div>
-                  <label className="block font-medium mb-1">Refund Amount (IDR)</label>
+                  <label className="block font-medium mb-1">Refund Amount (Rp)</label>
                   <input
                     type="number"
                     value={refundAmt}

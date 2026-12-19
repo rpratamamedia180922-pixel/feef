@@ -411,7 +411,7 @@ export function MaintenanceView({
               </select>
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Estimated Parts + Labor (IDR)</label>
+              <label className="block text-slate-500 mb-1">Estimated Parts + Labor (Rp)</label>
               <input
                 type="number"
                 value={woForm.parts_cost_idr}

@@ -213,19 +213,19 @@ export function FinancePlanningPages({ page, data, outlets, darkMode, onChanged,
     const lines = primary?.lines ?? [];
     return {
       tooltip: { trigger: 'axis' as const },
-      legend: { data: ['Budget (IDR M)', 'Actual (IDR M)'], textStyle: { color: darkMode ? '#cbd5e1' : '#334155', fontSize: 11 } },
+      legend: { data: ['Budget (Rp M)', 'Actual (Rp M)'], textStyle: { color: darkMode ? '#cbd5e1' : '#334155', fontSize: 11 } },
       grid: { left: 50, right: 20, top: 36, bottom: 32 },
       xAxis: { type: 'category' as const, data: lines.map((l) => `${l.account_code} ${l.category}`), axisLabel: { fontSize: 10 } },
       yAxis: { type: 'value' as const, axisLabel: { formatter: (v: number) => `${v}M` } },
       series: [
         {
-          name: 'Budget (IDR M)',
+          name: 'Budget (Rp M)',
           type: 'bar' as const,
           data: lines.map((l) => Number(((l.revised_amount_idr || l.budget_amount_idr) / 1e6).toFixed(2))),
           itemStyle: { color: '#2563eb' },
         },
         {
-          name: 'Actual (IDR M)',
+          name: 'Actual (Rp M)',
           type: 'bar' as const,
           data: lines.map((l) => Number((l.actual_idr / 1e6).toFixed(2))),
           itemStyle: { color: '#10b981' },
@@ -273,7 +273,7 @@ export function FinancePlanningPages({ page, data, outlets, darkMode, onChanged,
                 </select>
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Proposed Spend (IDR)</label>
+                <label className="block text-slate-500 mb-1">Proposed Spend (Rp)</label>
                 <input type="number" value={authAmt} onChange={(e) => setAuthAmt(e.target.value)} className="w-full min-h-[34px] px-2.5 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 font-mono" />
               </div>
               <button type="button" onClick={handleCheckAuth} className="w-full min-h-[34px] bg-slate-900 dark:bg-blue-700 text-white rounded font-medium inline-flex items-center justify-center gap-1.5">

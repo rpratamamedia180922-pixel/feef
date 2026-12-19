@@ -131,8 +131,8 @@ export function RecipeCostVariancePage({
       xAxis: { type: 'category' as const, data: recipes.map((r) => r.sku) },
       yAxis: { type: 'value' as const, axisLabel: { formatter: (v: number) => `${Math.round(v / 1000)}k` } },
       series: [
-        { name: 'WACC vs Standard Variance (IDR)', type: 'bar' as const, data: recipes.map((r) => r.wac_variance_idr), itemStyle: { color: '#1D4ED8' } },
-        { name: 'Latest PO vs Standard Variance (IDR)', type: 'bar' as const, data: recipes.map((r) => r.latest_po_variance_idr), itemStyle: { color: '#D97706' } },
+        { name: 'WACC vs Standard Variance (Rp)', type: 'bar' as const, data: recipes.map((r) => r.wac_variance_idr), itemStyle: { color: '#1D4ED8' } },
+        { name: 'Latest PO vs Standard Variance (Rp)', type: 'bar' as const, data: recipes.map((r) => r.latest_po_variance_idr), itemStyle: { color: '#D97706' } },
       ],
     };
   }, [recipes]);
@@ -217,7 +217,7 @@ export function RecipeCostVariancePage({
                 <th className="py-2 px-2">SKU / Pinned Version</th>
                 <th className="py-2 px-2">Ingredient</th>
                 <th className="py-2 px-2 text-right">Theoretical Qty</th>
-                <th className="py-2 pl-2 text-right">Cost (IDR)</th>
+                <th className="py-2 pl-2 text-right">Cost (Rp)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">

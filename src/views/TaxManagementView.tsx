@@ -361,7 +361,7 @@ export function TaxManagementView({ onChanged, darkMode = false }: { onChanged: 
               </select>
             </div>
             <div>
-              <label htmlFor="tp-cap" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">UMKM Turnover Cap (IDR)</label>
+              <label htmlFor="tp-cap" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">UMKM Turnover Cap (Rp)</label>
               <input id="tp-cap" type="number" value={profile.turnover_threshold_idr} onChange={(e) => setProfile({ ...profile, turnover_threshold_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950 font-mono" />
             </div>
             <div className="flex items-end">
@@ -390,7 +390,7 @@ export function TaxManagementView({ onChanged, darkMode = false }: { onChanged: 
                 </select>
               </div>
               <div>
-                <label htmlFor="wh-base" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">DPP / Tax Base (IDR)</label>
+                <label htmlFor="wh-base" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">DPP / Tax Base (Rp)</label>
                 <input id="wh-base" type="number" min={1000} value={whForm.tax_base_idr} onChange={(e) => setWhForm({ ...whForm, tax_base_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
               </div>
             </div>

@@ -371,11 +371,11 @@ export function P2CustomerIntelView({ outletId, activeRole, darkMode, onChanged 
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block font-medium mb-1">Avg Order (IDR)</label>
+                    <label className="block font-medium mb-1">Avg Order (Rp)</label>
                     <input type="number" value={expForm.avg_order_idr} onChange={(e) => setExpForm((f) => ({ ...f, avg_order_idr: e.target.value }))} className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 font-mono" />
                   </div>
                   <div>
-                    <label className="block font-medium mb-1">Campaign Cost (IDR)</label>
+                    <label className="block font-medium mb-1">Campaign Cost (Rp)</label>
                     <input type="number" value={expForm.campaign_cost_idr} onChange={(e) => setExpForm((f) => ({ ...f, campaign_cost_idr: e.target.value }))} className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 font-mono" />
                   </div>
                 </div>

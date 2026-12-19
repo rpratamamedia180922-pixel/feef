@@ -402,7 +402,7 @@ export function FinanceLedgerPages({ page, data, outlets, onChanged, onBanner }:
                 </select>
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Amount (IDR)</label>
+                <label className="block text-slate-500 mb-1">Amount (Rp)</label>
                 <input
                   type="number"
                   value={jeAmount}

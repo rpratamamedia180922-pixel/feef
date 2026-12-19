@@ -230,7 +230,7 @@ export function P2PricingIntelView({ outletId, onChanged }: Props) {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-medium mb-1">Proposed Selling Price (IDR)</label>
+                  <label className="block font-medium mb-1">Proposed Selling Price (Rp)</label>
                   <input type="number" required value={simInput.sim_price_idr} onChange={(e) => setSimInput((s) => ({ ...s, sim_price_idr: e.target.value }))} className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 font-mono" />
                 </div>
                 <div className="grid grid-cols-2 gap-2">

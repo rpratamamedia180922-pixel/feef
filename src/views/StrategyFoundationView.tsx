@@ -648,7 +648,7 @@ export function StrategyFoundationView({
     },
     series: [
       {
-        name: 'Expected Financial Impact (IDR)',
+        name: 'Expected Financial Impact (Rp)',
         type: 'bar' as const,
         data: initiatives.map((i) => ({
           value: Math.round(i.financial_impact_idr),
@@ -1125,7 +1125,7 @@ export function StrategyFoundationView({
                 </div>
                 <div>
                   <label htmlFor="sol-impact" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                    Financial Impact (IDR)
+                    Financial Impact (Rp)
                   </label>
                   <input
                     id="sol-impact"

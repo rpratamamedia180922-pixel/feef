@@ -21,19 +21,27 @@ interface WorkflowDiagramProps {
 }
 
 const TONE_RING: Record<NonNullable<WorkflowStep['tone']>, string> = {
-  primary: 'border-blue-200 dark:border-blue-900/70 bg-blue-50/40 dark:bg-blue-950/20',
-  success: 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/40 dark:bg-emerald-950/20',
-  warning: 'border-amber-200 dark:border-amber-900/70 bg-amber-50/40 dark:bg-amber-950/20',
-  danger: 'border-red-200 dark:border-red-900/70 bg-red-50/40 dark:bg-red-950/20',
-  neutral: 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/50',
+  primary: 'border-[#a9c9ed] dark:border-blue-900/70',
+  success: 'border-[#a9d4b7] dark:border-emerald-900/70',
+  warning: 'border-[#f5c88a] dark:border-amber-900/70',
+  danger: 'border-[#e8b0b0] dark:border-red-900/70',
+  neutral: 'border-slate-200 dark:border-slate-800',
 };
 
 const TONE_NUM: Record<NonNullable<WorkflowStep['tone']>, string> = {
-  primary: 'text-blue-700 dark:text-blue-400',
-  success: 'text-emerald-700 dark:text-emerald-400',
-  warning: 'text-amber-700 dark:text-amber-400',
-  danger: 'text-red-700 dark:text-red-400',
-  neutral: 'text-slate-600 dark:text-slate-400',
+  primary: 'text-[#0854a0] dark:text-blue-400',
+  success: 'text-[#0b5d2e] dark:text-emerald-400',
+  warning: 'text-[#c85a00] dark:text-amber-400',
+  danger: 'text-[#8b0000] dark:text-red-400',
+  neutral: 'text-[#475e75] dark:text-slate-400',
+};
+
+const TONE_BG: Record<NonNullable<WorkflowStep['tone']>, string> = {
+  primary: 'linear-gradient(180deg, #ebf5fe 0%, #d9ebfb 100%)',
+  success: 'linear-gradient(180deg, #edf7f1 0%, #d9eee2 100%)',
+  warning: 'linear-gradient(180deg, #fff8ee 0%, #fde9cf 100%)',
+  danger: 'linear-gradient(180deg, #fff4f4 0%, #fbe3e3 100%)',
+  neutral: 'linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%)',
 };
 
 export function WorkflowDiagram({ title, subtitle, steps, className = '' }: WorkflowDiagramProps) {
@@ -52,7 +60,7 @@ export function WorkflowDiagram({ title, subtitle, steps, className = '' }: Work
             {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
           </div>
           <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
-            {steps.length}-Stage Flow
+            {steps.length} tahap
           </span>
         </div>
       )}
@@ -66,9 +74,8 @@ export function WorkflowDiagram({ title, subtitle, steps, className = '' }: Work
             <React.Fragment key={step.id}>
               <Tag
                 {...(isInteractive ? { type: 'button' as const, onClick: step.onClick } : {})}
-                className={`flex-1 min-w-0 text-left p-3 rounded-md border transition-colors flex flex-col justify-between gap-2 ${
-                  TONE_RING[tone]
-                } ${isInteractive ? 'hover:border-blue-500 dark:hover:border-blue-500 cursor-pointer' : ''}`}
+                className={`flex-1 min-w-0 text-left p-3 rounded-md border transition-all flex flex-col justify-between gap-2 ${TONE_RING[tone]} ${isInteractive ? 'hover:brightness-[0.98] hover:shadow-sm cursor-pointer' : ''}`}
+                style={{ background: TONE_BG[tone] }}
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">

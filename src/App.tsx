@@ -165,7 +165,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'executive', label: 'Business overview', icon: LayoutDashboard },
       { id: 'p1_command', label: 'Store operations', icon: Activity },
-      { id: 'p2_command', label: 'Enterprise intelligence', icon: BrainCircuit },
+      { id: 'p2_command', label: 'Pantauan manajemen', icon: Activity },
       { id: 'module_health', label: 'System health', icon: ShieldCheck },
       { id: 'system_info', label: 'Informasi sistem', icon: Network },
     ],
@@ -267,19 +267,19 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Insights & risk',
     items: [
       { id: 'risk', label: 'Scenario & risk', icon: Activity },
-      { id: 'bi', label: 'Business intelligence', icon: BarChart3 },
-      { id: 'bi_control', label: 'Executive analytics', icon: BrainCircuit },
-      { id: 'bi_forecast', label: 'Demand forecasting', icon: TrendingUp },
-      { id: 'p1_benchmarking', label: 'Outlet benchmarking', icon: Award },
-      { id: 'p1_forecasting', label: 'Operations forecasting', icon: BrainCircuit },
-      { id: 'food_cost', label: 'Food cost intelligence', icon: Flame },
-      { id: 'fraud_risk', label: 'Fraud & anomaly risk', icon: ShieldAlert },
-      { id: 'p2_fraud', label: 'Fraud intelligence', icon: ShieldAlert },
-      { id: 'p2_market', label: 'Market intelligence', icon: BarChart3 },
-      { id: 'p2_sustainability', label: 'Sustainability', icon: Activity },
-      { id: 'p2_simulation', label: 'Scenario optimization', icon: SlidersHorizontal },
-      { id: 'p2_copilot', label: 'Operations copilot', icon: BrainCircuit },
-      { id: 'ai_copilot', label: 'Business copilot', icon: BrainCircuit },
+      { id: 'bi', label: 'Analitik bisnis', icon: BarChart3 },
+      { id: 'bi_control', label: 'Analitik eksekutif', icon: LayoutDashboard },
+      { id: 'bi_forecast', label: 'Peramalan permintaan', icon: TrendingUp },
+      { id: 'p1_benchmarking', label: 'Benchmark outlet', icon: Award },
+      { id: 'p1_forecasting', label: 'Peramalan operasi', icon: TrendingUp },
+      { id: 'food_cost', label: 'Analitik food cost', icon: Flame },
+      { id: 'fraud_risk', label: 'Risiko fraud & anomali', icon: ShieldAlert },
+      { id: 'p2_fraud', label: 'Analisis fraud', icon: ShieldAlert },
+      { id: 'p2_market', label: 'Analisis pasar', icon: BarChart3 },
+      { id: 'p2_sustainability', label: 'Keberlanjutan', icon: Activity },
+      { id: 'p2_simulation', label: 'Optimasi skenario', icon: SlidersHorizontal },
+      { id: 'p2_copilot', label: 'Asisten operasional', icon: BrainCircuit },
+      { id: 'ai_copilot', label: 'Asisten bisnis', icon: BrainCircuit },
     ],
   },
   {
@@ -288,7 +288,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'logicflow', label: 'Business architecture', icon: Workflow },
       { id: 'p1_health', label: 'Operational controls', icon: ShieldCheck },
-      { id: 'p2_governance', label: 'AI governance', icon: ShieldCheck },
+      { id: 'p2_governance', label: 'Tata kelola AI', icon: BookOpen },
       { id: 'approvals', label: 'Approval center', icon: ClipboardCheck },
       { id: 'admin', label: 'Access & system settings', icon: ShieldCheck },
       { id: 'synthetic', label: 'Data workspace', icon: Database },
@@ -924,10 +924,10 @@ export default function App() {
                   <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <div>
                       <div className="text-xs font-semibold text-slate-900 dark:text-white">
-                        Real-Time Event Center
+                        Notifikasi
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {unreadCount} unread notifications
+                        {unreadCount} belum dibaca
                       </div>
                     </div>
                     <button

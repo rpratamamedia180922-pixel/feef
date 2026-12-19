@@ -143,7 +143,7 @@ export function PosOrdersKdsTab({
         />
       ),
     },
-    { key: 'total', header: 'Total (IDR)', align: 'right', sortValue: (r) => r.total_idr, render: (r) => formatIDR(r.total_idr) },
+    { key: 'total', header: 'Total (Rp)', align: 'right', sortValue: (r) => r.total_idr, render: (r) => formatIDR(r.total_idr) },
     {
       key: 'action',
       header: 'KDS Action',
@@ -550,7 +550,7 @@ export function PosSessionsCashTab({
               <input type="text" value={cashierName} onChange={(e) => setCashierName(e.target.value)} className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Opening Cash Float (IDR)</label>
+              <label className="block text-slate-500 mb-1">Opening Cash Float (Rp)</label>
               <input type="number" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} className="w-full min-h-[34px] px-2.5 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <button type="button" onClick={handleOpenShift} className="w-full py-2 rounded bg-blue-700 text-white font-semibold hover:bg-blue-800">
@@ -566,7 +566,7 @@ export function PosSessionsCashTab({
               <option value="CASH_IN">CASH_IN (Petty Top-Up)</option>
               <option value="CASH_OUT">CASH_OUT (Drawer Payout)</option>
             </select>
-            <input type="number" value={moveAmt} onChange={(e) => setMoveAmt(e.target.value)} placeholder="Amount (IDR)" className="w-full min-h-[34px] px-2.5 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
+            <input type="number" value={moveAmt} onChange={(e) => setMoveAmt(e.target.value)} placeholder="Amount (Rp)" className="w-full min-h-[34px] px-2.5 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             <input type="text" value={moveReason} onChange={(e) => setMoveReason(e.target.value)} placeholder="Reason / Voucher #" className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             <button type="button" disabled={!openSession} onClick={handleCashMovement} className="w-full py-2 rounded bg-slate-900 dark:bg-blue-700 text-white font-semibold disabled:opacity-40">
               Record Cash Movement
@@ -870,7 +870,7 @@ export function PosAnalyticsHealthTab({
       yAxis: { type: 'value' as const },
       series: [
         {
-          name: 'Net Sales (IDR)',
+          name: 'Net Sales (Rp)',
           type: 'bar' as const,
           data: (analytics?.byChannel ?? []).map((c) => c.net_sales_idr),
           itemStyle: { color: '#1d4ed8', borderRadius: [4, 4, 0, 0] },
@@ -959,7 +959,7 @@ export function PosAnalyticsHealthTab({
               <input type="number" value={settingsForm.max_cashier_discount_pct} onChange={(e) => setSettingsForm((p) => ({ ...p, max_cashier_discount_pct: Number(e.target.value) }))} className="w-full min-h-[34px] px-2.5 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Cashier Max Refund (IDR)</label>
+              <label className="block text-slate-500 mb-1">Cashier Max Refund (Rp)</label>
               <input type="number" value={settingsForm.max_cashier_refund_idr} onChange={(e) => setSettingsForm((p) => ({ ...p, max_cashier_refund_idr: Number(e.target.value) }))} className="w-full min-h-[34px] px-2.5 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
           </div>

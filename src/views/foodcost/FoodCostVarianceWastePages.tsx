@@ -86,7 +86,7 @@ export function FoodCostWasteAnalysisPage({ overview, darkMode, activeRole, onRe
 
   const paretoOption = {
     tooltip: { trigger: 'axis' as const },
-    legend: { data: ['Waste Cost (IDR)', 'Cumulative %'], top: 0 },
+    legend: { data: ['Waste Cost (Rp)', 'Cumulative %'], top: 0 },
     grid: { left: 60, right: 48, top: 36, bottom: 52 },
     xAxis: {
       type: 'category' as const,
@@ -99,7 +99,7 @@ export function FoodCostWasteAnalysisPage({ overview, darkMode, activeRole, onRe
     ],
     series: [
       {
-        name: 'Waste Cost (IDR)',
+        name: 'Waste Cost (Rp)',
         type: 'bar' as const,
         data: overview.wastePareto.map((w) => w.total_cost_idr),
         itemStyle: { color: '#d97706', borderRadius: [4, 4, 0, 0] },
@@ -141,7 +141,7 @@ export function FoodCostWasteAnalysisPage({ overview, darkMode, activeRole, onRe
     },
     { key: 'cat', header: 'Category', render: (r) => <span className="font-mono text-xs">{r.reason_code}</span> },
     { key: 'qty', header: 'Qty', align: 'right', render: (r) => <span className="font-mono tabular-nums">{formatNum(r.qty_wasted)} {r.unit}</span> },
-    { key: 'cost', header: 'Cost (IDR)', align: 'right', render: (r) => <span className="font-mono tabular-nums font-medium">{formatIDR(r.waste_cost_idr)}</span> },
+    { key: 'cost', header: 'Cost (Rp)', align: 'right', render: (r) => <span className="font-mono tabular-nums font-medium">{formatIDR(r.waste_cost_idr)}</span> },
     {
       key: 'st',
       header: 'Status',
@@ -393,8 +393,8 @@ export function FoodCostOutletComparisonPage({ overview, darkMode }: PageProps) 
     { key: 'sales', header: 'Net Sales', align: 'right', render: (r) => <span className="font-mono tabular-nums">{formatIDR(r.net_sales_idr)}</span> },
     { key: 'theo', header: 'Theo %', align: 'right', render: (r) => <span className="font-mono tabular-nums">{formatPct(r.theoretical_food_cost_pct)}</span> },
     { key: 'act', header: 'Actual %', align: 'right', render: (r) => <span className="font-mono tabular-nums font-medium">{formatPct(r.actual_food_cost_pct)}</span> },
-    { key: 'var', header: 'Variance (IDR)', align: 'right', render: (r) => <span className={`font-mono tabular-nums font-semibold ${r.variance_idr > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{formatIDR(r.variance_idr)}</span> },
-    { key: 'wst', header: 'Waste (IDR)', align: 'right', render: (r) => <span className="font-mono tabular-nums">{formatIDR(r.waste_cost_idr)}</span> },
+    { key: 'var', header: 'Variance (Rp)', align: 'right', render: (r) => <span className={`font-mono tabular-nums font-semibold ${r.variance_idr > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{formatIDR(r.variance_idr)}</span> },
+    { key: 'wst', header: 'Waste (Rp)', align: 'right', render: (r) => <span className="font-mono tabular-nums">{formatIDR(r.waste_cost_idr)}</span> },
     { key: 'st', header: 'Benchmark Status', render: (r) => <StatusIndicator kind={r.status === 'ON_TARGET' ? 'success' : r.status === 'WATCH' ? 'warning' : 'danger'} label={r.status} /> },
   ];
 

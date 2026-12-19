@@ -28,7 +28,7 @@ export function FraudCashVariancePage({ overview, darkMode }: FraudPageProps) {
       yAxis: { type: 'value' as const },
       series: [
         {
-          name: 'Absolute Cash Variance (IDR)',
+          name: 'Absolute Cash Variance (Rp)',
           type: 'bar' as const,
           barMaxWidth: 34,
           data: entries.map((e) => ({
@@ -61,7 +61,7 @@ export function FraudCashVariancePage({ overview, darkMode }: FraudPageProps) {
     },
     {
       key: 'var',
-      header: 'Variance (IDR)',
+      header: 'Variance (Rp)',
       align: 'right',
       sortValue: (r) => Math.abs(r.cash_variance_idr || 0),
       render: (r) => {
@@ -162,7 +162,7 @@ export function FraudInventoryRiskPage({ overview, darkMode }: FraudPageProps) {
       yAxis: { type: 'value' as const },
       series: [
         {
-          name: 'Waste Cost (IDR)',
+          name: 'Waste Cost (Rp)',
           type: 'bar' as const,
           barMaxWidth: 36,
           itemStyle: { color: '#d97706' },
@@ -188,7 +188,7 @@ export function FraudInventoryRiskPage({ overview, darkMode }: FraudPageProps) {
     { key: 'qty', header: 'Qty', align: 'right', render: (r) => <span className="font-mono">{r.qty_wasted} {r.unit}</span> },
     {
       key: 'cost',
-      header: 'Value (IDR)',
+      header: 'Value (Rp)',
       align: 'right',
       sortValue: (r) => r.waste_cost_idr,
       render: (r) => <span className="font-mono font-semibold text-amber-700 dark:text-amber-400">{formatIDR(r.waste_cost_idr)}</span>,
@@ -201,7 +201,7 @@ export function FraudInventoryRiskPage({ overview, darkMode }: FraudPageProps) {
     { key: 'type', header: 'Variance Type', render: (r) => <span className="text-xs">{r.alert_type} ({r.ingredient_name || 'Aggregate'})</span> },
     { key: 'sev', header: 'Severity', render: (r) => <StatusIndicator kind={severityKind(r.severity)} label={r.severity} /> },
     { key: 'pct', header: 'Var %', align: 'right', render: (r) => <span className="font-mono">{formatPct(r.variance_pct)}</span> },
-    { key: 'idr', header: 'Variance (IDR)', align: 'right', render: (r) => <span className="font-mono font-semibold">{formatIDR(r.variance_idr)}</span> },
+    { key: 'idr', header: 'Variance (Rp)', align: 'right', render: (r) => <span className="font-mono font-semibold">{formatIDR(r.variance_idr)}</span> },
   ];
 
   return (
@@ -319,7 +319,7 @@ export function FraudFinancialAnomalyPage({ overview }: FraudPageProps) {
   const invCols: ColumnDef<FraudOverviewResponse['financialAnalysis']['invoiceAnomalies'][number]>[] = [
     { key: 'inv', header: 'Invoice # / Date', render: (r) => <div><div className="font-mono text-xs font-semibold">{r.invoice_number}</div><div className="text-[11px] font-mono text-slate-400">{r.invoice_date}</div></div> },
     { key: 'sup', header: 'Supplier / PO', render: (r) => <span className="text-xs">{r.supplier_name} ({r.po_number})</span> },
-    { key: 'amt', header: 'Billed (IDR)', align: 'right', render: (r) => <span className="font-mono font-semibold">{formatIDR(r.total_billed_idr)}</span> },
+    { key: 'amt', header: 'Billed (Rp)', align: 'right', render: (r) => <span className="font-mono font-semibold">{formatIDR(r.total_billed_idr)}</span> },
     {
       key: 'match',
       header: '3-Way Match',

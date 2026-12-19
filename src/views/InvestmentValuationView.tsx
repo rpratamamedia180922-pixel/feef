@@ -425,7 +425,7 @@ export function InvestmentValuationView({
       {sensitivity && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2">
-            <SectionCard title="WACC × Terminal Growth DCF Sensitivity Matrix (91_Valuation_Sensitivity)" subtitle="Enterprise Value (IDR) across ±2% WACC and ±1% Terminal Growth bands">
+            <SectionCard title="WACC × Terminal Growth DCF Sensitivity Matrix (91_Valuation_Sensitivity)" subtitle="Enterprise Value (Rp) across ±2% WACC and ±1% Terminal Growth bands">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse font-mono tabular-nums">
                   <thead>

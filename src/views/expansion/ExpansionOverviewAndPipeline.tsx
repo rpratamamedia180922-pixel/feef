@@ -68,13 +68,13 @@ export function ExpansionOverviewSubView({
     },
     series: [
       {
-        name: 'Standalone NPV (M IDR)',
+        name: 'Standalone NPV (M (Rp))',
         type: 'bar' as const,
         itemStyle: { color: '#1d4ed8' },
         data: pipelineRankings.map((r) => Number((r.npvIdr / 1e6).toFixed(1))),
       },
       {
-        name: 'Net Incremental NPV (M IDR)',
+        name: 'Net Incremental NPV (M (Rp))',
         type: 'bar' as const,
         itemStyle: { color: '#059669' },
         data: pipelineRankings.map((r) => Number((r.netIncrementalNpvIdr / 1e6).toFixed(1))),
@@ -209,7 +209,7 @@ export function ExpansionOverviewSubView({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard
-          title="NPV Comparison: Standalone vs Net Incremental NPV (IDR M)"
+          title="NPV Comparison: Standalone vs Net Incremental NPV (Rp M)"
           subtitle="Net Incremental NPV reflects only explicitly documented cannibalization assumptions — never auto-penalized by distance."
         >
           <EChartBox
@@ -596,7 +596,7 @@ export function ExpansionPipelineSubView({
               <input type="number" step="0.0001" value={newForm.longitude} onChange={(e) => setNewForm({ ...newForm, longitude: Number(e.target.value) })} className="w-full min-h-[34px] px-2.5 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-500 mb-1">Monthly Rent (IDR)</label>
+              <label className="block text-[11px] text-slate-500 mb-1">Monthly Rent (Rp)</label>
               <input type="number" value={newForm.rent_idr_monthly} onChange={(e) => setNewForm({ ...newForm, rent_idr_monthly: Number(e.target.value) })} className="w-full min-h-[34px] px-2.5 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
@@ -645,7 +645,7 @@ export function ExpansionPipelineSubView({
               <input value={editingSite.name} onChange={(e) => setEditingSite({ ...editingSite, name: e.target.value })} className="w-full min-h-[34px] px-2 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-500 mb-1">Monthly Rent (IDR)</label>
+              <label className="block text-[11px] text-slate-500 mb-1">Monthly Rent (Rp)</label>
               <input type="number" value={editingSite.rent_idr_monthly} onChange={(e) => setEditingSite({ ...editingSite, rent_idr_monthly: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
@@ -653,7 +653,7 @@ export function ExpansionPipelineSubView({
               <input type="number" value={editingSite.mature_daily_tx} onChange={(e) => setEditingSite({ ...editingSite, mature_daily_tx: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-500 mb-1">Base AOV (IDR)</label>
+              <label className="block text-[11px] text-slate-500 mb-1">Base AOV (Rp)</label>
               <input type="number" value={editingSite.base_aov_idr} onChange={(e) => setEditingSite({ ...editingSite, base_aov_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>

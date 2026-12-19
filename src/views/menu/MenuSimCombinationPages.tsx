@@ -336,13 +336,13 @@ export function MenuPriceSimulatorPage({ overview, darkMode, activeRole, onRefre
     });
     return {
       tooltip: { trigger: 'axis' as const },
-      legend: { data: ['Modeled Total CM (IDR)', 'Modeled Revenue (IDR)'], top: 0 },
+      legend: { data: ['Modeled Total CM (Rp)', 'Modeled Revenue (Rp)'], top: 0 },
       grid: { left: 68, right: 20, top: 36, bottom: 28 },
       xAxis: { type: 'category' as const, data: pts.map((x) => x.label) },
       yAxis: { type: 'value' as const },
       series: [
-        { name: 'Modeled Total CM (IDR)', type: 'line' as const, smooth: true, data: pts.map((x) => x.totalCm), itemStyle: { color: '#059669' } },
-        { name: 'Modeled Revenue (IDR)', type: 'line' as const, smooth: true, data: pts.map((x) => x.totalRev), itemStyle: { color: '#2563eb' } },
+        { name: 'Modeled Total CM (Rp)', type: 'line' as const, smooth: true, data: pts.map((x) => x.totalCm), itemStyle: { color: '#059669' } },
+        { name: 'Modeled Revenue (Rp)', type: 'line' as const, smooth: true, data: pts.map((x) => x.totalRev), itemStyle: { color: '#2563eb' } },
       ],
     };
   }, [simResult, elasticity, promoDiscPct]);
@@ -396,7 +396,7 @@ export function MenuPriceSimulatorPage({ overview, darkMode, activeRole, onRefre
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label htmlFor="sim-price" className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Simulated Net Price (IDR)
+                  Simulated Net Price (Rp)
                 </label>
                 <input
                   id="sim-price"

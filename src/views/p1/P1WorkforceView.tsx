@@ -139,12 +139,12 @@ export function P1WorkforceView({ outlets, outletId, darkMode, onChanged }: Prop
   const k = data?.kpis;
   const prodChart = {
     tooltip: { trigger: 'axis' as const },
-    legend: { data: ['Sales/Labor Hr (IDR)', 'Labor Cost %'], textStyle: { fontSize: 11 } },
+    legend: { data: ['Sales/Labor Hr (Rp)', 'Labor Cost %'], textStyle: { fontSize: 11 } },
     grid: { left: 56, right: 48, top: 28, bottom: 30 },
     xAxis: { type: 'category' as const, data: (data?.outletProductivity ?? []).map((o: any) => o.code) },
     yAxis: [{ type: 'value' as const }, { type: 'value' as const, max: 45 }],
     series: [
-      { name: 'Sales/Labor Hr (IDR)', type: 'bar' as const, data: (data?.outletProductivity ?? []).map((o: any) => o.salesPerLaborHourIdr), itemStyle: { color: '#1d4ed8' } },
+      { name: 'Sales/Labor Hr (Rp)', type: 'bar' as const, data: (data?.outletProductivity ?? []).map((o: any) => o.salesPerLaborHourIdr), itemStyle: { color: '#1d4ed8' } },
       { name: 'Labor Cost %', type: 'line' as const, yAxisIndex: 1, data: (data?.outletProductivity ?? []).map((o: any) => o.laborCostPct), itemStyle: { color: '#059669' } },
     ],
   };

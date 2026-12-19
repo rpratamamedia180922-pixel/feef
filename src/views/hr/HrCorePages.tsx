@@ -158,7 +158,7 @@ export function HrCorePages({ page, data, health, darkMode, onRefresh, onNotice,
       grid: { left: 60, right: 50, top: 34, bottom: 26 },
       xAxis: { type: 'category' as const, data: data.staffingRecommendations.map((r) => r.outletCode), axisLabel: { fontSize: 10 } },
       yAxis: [
-        { type: 'value' as const, name: 'IDR M', axisLabel: { fontSize: 10, formatter: (v: number) => `${Math.round(v / 1e6)}M` } },
+        { type: 'value' as const, name: 'Rp M', axisLabel: { fontSize: 10, formatter: (v: number) => `${Math.round(v / 1e6)}M` } },
         { type: 'value' as const, name: 'Labor %', axisLabel: { fontSize: 10, formatter: '{value}%' } },
       ],
       series: [

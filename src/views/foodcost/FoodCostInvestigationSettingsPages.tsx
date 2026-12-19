@@ -463,7 +463,7 @@ export function FoodCostSettingsPage({ overview, activeRole, onRefresh }: PagePr
                 <input type="number" step="0.5" value={varPct} onChange={(e) => setVarPct(Number(e.target.value))} className="w-full px-2.5 py-1.5 font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
               </div>
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1">Variance Alert Floor (IDR)</label>
+                <label className="block text-slate-600 dark:text-slate-400 mb-1">Variance Alert Floor (Rp)</label>
                 <input type="number" step="50000" value={varIdr} onChange={(e) => setVarIdr(Number(e.target.value))} className="w-full px-2.5 py-1.5 font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
               </div>
               <div>

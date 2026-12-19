@@ -345,11 +345,11 @@ export function CapitalManagementView({
                 <input id="m9-cat" value={capForm.category} onChange={(e) => setCapForm({ ...capForm, category: e.target.value })} className="w-full min-h-[34px] px-2 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
               </div>
               <div>
-                <label htmlFor="m9-budget" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Budget CapEx (IDR)</label>
+                <label htmlFor="m9-budget" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Budget CapEx (Rp)</label>
                 <input id="m9-budget" type="number" value={capForm.budget_idr} onChange={(e) => setCapForm({ ...capForm, budget_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
               </div>
               <div>
-                <label htmlFor="m9-cost" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Actual Cost (IDR)</label>
+                <label htmlFor="m9-cost" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Actual Cost (Rp)</label>
                 <input id="m9-cost" type="number" required value={capForm.acquisition_cost_idr} onChange={(e) => setCapForm({ ...capForm, acquisition_cost_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
               </div>
               <div>
@@ -504,7 +504,7 @@ export function CapitalManagementView({
                 <input id="m9-lender" required value={loanForm.lender} onChange={(e) => setLoanForm({ ...loanForm, lender: e.target.value })} placeholder="e.g. BCA Investment Loan" className="w-full min-h-[32px] px-2 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
               </div>
               <div>
-                <label htmlFor="m9-prin" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Principal (IDR)</label>
+                <label htmlFor="m9-prin" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Principal (Rp)</label>
                 <input id="m9-prin" type="number" required value={loanForm.principal_idr} onChange={(e) => setLoanForm({ ...loanForm, principal_idr: Number(e.target.value) })} className="w-full min-h-[32px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
               </div>
               <div>
@@ -613,7 +613,7 @@ export function CapitalManagementView({
                     <th scope="col" className="py-2 text-left">Shareholder</th>
                     <th scope="col" className="py-2 text-left">Investor Type</th>
                     <th scope="col" className="py-2 text-right">Ownership %</th>
-                    <th scope="col" className="py-2 text-right">Paid-In Capital (IDR)</th>
+                    <th scope="col" className="py-2 text-right">Paid-In Capital (Rp)</th>
                     <th scope="col" className="py-2 text-right">Dividend Policy %</th>
                     <th scope="col" className="py-2 text-right">Save</th>
                   </tr>

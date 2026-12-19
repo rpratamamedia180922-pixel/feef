@@ -196,16 +196,16 @@ export function P1CommandCenterView({ outletId, darkMode, onNavigate, onChanged 
 
   const outletChartOption = {
     tooltip: { trigger: 'axis' as const },
-    legend: { data: ['Net Sales (IDR)', 'Approved Waste (IDR)'], textStyle: { fontSize: 11 } },
+    legend: { data: ['Net Sales (Rp)', 'Approved Waste (Rp)'], textStyle: { fontSize: 11 } },
     grid: { left: 56, right: 56, top: 32, bottom: 32 },
     xAxis: { type: 'category' as const, data: (data?.byOutlet ?? []).map((o: any) => o.code) },
     yAxis: [
-      { type: 'value' as const, name: 'Sales (IDR)' },
-      { type: 'value' as const, name: 'Waste (IDR)' },
+      { type: 'value' as const, name: 'Sales (Rp)' },
+      { type: 'value' as const, name: 'Waste (Rp)' },
     ],
     series: [
-      { name: 'Net Sales (IDR)', type: 'bar' as const, data: (data?.byOutlet ?? []).map((o: any) => o.netSalesIdr), itemStyle: { color: '#1d4ed8' } },
-      { name: 'Approved Waste (IDR)', type: 'line' as const, yAxisIndex: 1, data: (data?.byOutlet ?? []).map((o: any) => o.wasteCostIdr), itemStyle: { color: '#d97706' } },
+      { name: 'Net Sales (Rp)', type: 'bar' as const, data: (data?.byOutlet ?? []).map((o: any) => o.netSalesIdr), itemStyle: { color: '#1d4ed8' } },
+      { name: 'Approved Waste (Rp)', type: 'line' as const, yAxisIndex: 1, data: (data?.byOutlet ?? []).map((o: any) => o.wasteCostIdr), itemStyle: { color: '#d97706' } },
     ],
   };
 

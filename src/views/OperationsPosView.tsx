@@ -512,7 +512,7 @@ export function OperationsPosView({
                   </div>
                   <div>
                     <label htmlFor="pos-disc" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      Discount (IDR)
+                      Discount (Rp)
                     </label>
                     <input id="pos-disc" type="number" min={0} value={posForm.discount_idr} onChange={(e) => setPosForm({ ...posForm, discount_idr: Number(e.target.value) })} className="w-full min-h-[36px] px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950 font-mono" />
                   </div>
@@ -622,13 +622,13 @@ export function OperationsPosView({
                   </div>
                   <div>
                     <label htmlFor="chk-exp" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      Expected Cash (IDR)
+                      Expected Cash (Rp)
                     </label>
                     <input id="chk-exp" type="number" value={chkForm.cash_expected_idr} onChange={(e) => setChkForm({ ...chkForm, cash_expected_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                   </div>
                   <div>
                     <label htmlFor="chk-act" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      Actual Cash (IDR)
+                      Actual Cash (Rp)
                     </label>
                     <input id="chk-act" type="number" value={chkForm.cash_actual_idr} onChange={(e) => setChkForm({ ...chkForm, cash_actual_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                   </div>
@@ -655,7 +655,7 @@ export function OperationsPosView({
                   </div>
                   <div>
                     <label htmlFor="chk-waste" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      Daily Waste (IDR)
+                      Daily Waste (Rp)
                     </label>
                     <input id="chk-waste" type="number" value={chkForm.daily_waste_idr} onChange={(e) => setChkForm({ ...chkForm, daily_waste_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                   </div>

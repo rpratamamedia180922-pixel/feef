@@ -155,11 +155,11 @@ export function P2MarketIntelView(_props: Props) {
             <input type="date" required value={obsForm.observation_date} onChange={(e) => setObsForm((f) => ({ ...f, observation_date: e.target.value }))} className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 font-mono" />
           </div>
           <div>
-            <label className="block font-medium mb-1">Dine-In Price (IDR)</label>
+            <label className="block font-medium mb-1">Dine-In Price (Rp)</label>
             <input type="number" required value={obsForm.dine_in_price_idr} onChange={(e) => setObsForm((f) => ({ ...f, dine_in_price_idr: e.target.value }))} className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 font-mono" />
           </div>
           <div>
-            <label className="block font-medium mb-1">Delivery Price (IDR)</label>
+            <label className="block font-medium mb-1">Delivery Price (Rp)</label>
             <input type="number" required value={obsForm.delivery_price_idr} onChange={(e) => setObsForm((f) => ({ ...f, delivery_price_idr: e.target.value }))} className="w-full px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 font-mono" />
           </div>
           <div>

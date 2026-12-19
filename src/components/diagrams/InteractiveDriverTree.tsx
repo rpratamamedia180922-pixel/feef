@@ -19,10 +19,17 @@ interface TreeNodeData {
 }
 
 const NODE_STYLE: Record<NonNullable<TreeNodeData['tone']>, string> = {
-  primary: 'border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30',
-  success: 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/30',
-  warning: 'border-amber-300 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/30',
-  neutral: 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/50',
+  primary: 'border-[#a9c9ed] dark:border-blue-800',
+  success: 'border-[#a9d4b7] dark:border-emerald-800',
+  warning: 'border-[#f5c88a] dark:border-amber-800',
+  neutral: 'border-[#d5dde5] dark:border-slate-800',
+};
+
+const NODE_BG: Record<NonNullable<TreeNodeData['tone']>, string> = {
+  primary: 'linear-gradient(180deg, #f3f9ff 0%, #e6f2fd 100%)',
+  success: 'linear-gradient(180deg, #f3faf6 0%, #e7f4ec 100%)',
+  warning: 'linear-gradient(180deg, #fffaf2 0%, #fdeed8 100%)',
+  neutral: 'linear-gradient(180deg, #fbfcfd 0%, #f1f5f8 100%)',
 };
 
 function DriverNodeCard({
@@ -34,7 +41,7 @@ function DriverNodeCard({
 }) {
   const tone = node.tone ?? 'neutral';
   return (
-    <div className={`p-3 rounded-md border ${NODE_STYLE[tone]} space-y-1`}>
+    <div className={`p-3 rounded-md border ${NODE_STYLE[tone]} space-y-1`} style={{ background: NODE_BG[tone] }}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-[11px] font-semibold text-slate-900 dark:text-white leading-tight">{node.label}</span>
         {onInspectTrace && node.traceKey && (

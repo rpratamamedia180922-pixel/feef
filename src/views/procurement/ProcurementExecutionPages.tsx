@@ -1311,7 +1311,7 @@ export function ProcurementExecutionPages({
                   <th className="py-2 text-right">Qty</th>
                   <th className="py-2 text-right">Std Spend</th>
                   <th className="py-2 text-right">Actual Spend</th>
-                  <th className="py-2 text-right">PPV (IDR)</th>
+                  <th className="py-2 text-right">PPV (Rp)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1361,7 +1361,7 @@ export function ProcurementExecutionPages({
             className="grid grid-cols-2 gap-3 text-xs"
           >
             <div>
-              <label className="block text-[11px] text-slate-500 mb-1">Tier-1 PO Limit (IDR)</label>
+              <label className="block text-[11px] text-slate-500 mb-1">Tier-1 PO Limit (Rp)</label>
               <input
                 type="number"
                 value={cfgDraft.tier1_po_limit_idr}
@@ -1370,7 +1370,7 @@ export function ProcurementExecutionPages({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-500 mb-1">Tier-2 PO Limit (IDR)</label>
+              <label className="block text-[11px] text-slate-500 mb-1">Tier-2 PO Limit (Rp)</label>
               <input
                 type="number"
                 value={cfgDraft.tier2_po_limit_idr}

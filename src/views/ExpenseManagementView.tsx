@@ -155,7 +155,7 @@ export function ExpenseManagementView({
       ),
     },
     { key: 'account_code', header: 'GL Account', render: (r) => <span className="font-mono text-xs">{r.account_code} · {r.category_code}</span> },
-    { key: 'total_idr', header: 'Total (IDR)', align: 'right', render: (r) => <span className="font-mono tabular-nums font-semibold">{formatIDR(r.total_idr)}</span> },
+    { key: 'total_idr', header: 'Total (Rp)', align: 'right', render: (r) => <span className="font-mono tabular-nums font-semibold">{formatIDR(r.total_idr)}</span> },
     {
       key: 'status',
       header: 'Status',
@@ -262,7 +262,7 @@ export function ExpenseManagementView({
               />
             </div>
             <div>
-              <label className="block text-slate-500 mb-1">Amount (IDR)</label>
+              <label className="block text-slate-500 mb-1">Amount (Rp)</label>
               <input
                 required
                 type="number"

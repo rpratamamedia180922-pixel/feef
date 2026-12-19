@@ -664,11 +664,11 @@ export function ExpansionPortfolioPerformanceSubView({
               <input type="number" value={editingOutlet.mature_daily_tx} onChange={(e) => setEditingOutlet({ ...editingOutlet, mature_daily_tx: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-500 mb-1">Base AOV (IDR)</label>
+              <label className="block text-[11px] text-slate-500 mb-1">Base AOV (Rp)</label>
               <input type="number" value={editingOutlet.base_aov_idr} onChange={(e) => setEditingOutlet({ ...editingOutlet, base_aov_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-500 mb-1">Monthly Rent (IDR)</label>
+              <label className="block text-[11px] text-slate-500 mb-1">Monthly Rent (Rp)</label>
               <input type="number" value={editingOutlet.monthly_rent_idr} onChange={(e) => setEditingOutlet({ ...editingOutlet, monthly_rent_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <button type="submit" className="min-h-[34px] inline-flex items-center justify-center gap-1.5 px-4 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded font-medium">
@@ -705,11 +705,11 @@ export function ExpansionPortfolioPerformanceSubView({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">Facility CapEx (IDR)</label>
+                <label className="block text-[11px] text-slate-500 mb-1">Facility CapEx (Rp)</label>
                 <input type="number" value={ckForm.capex_idr} onChange={(e) => setCkForm({ ...ckForm, capex_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">Monthly Opex (IDR)</label>
+                <label className="block text-[11px] text-slate-500 mb-1">Monthly Opex (Rp)</label>
                 <input type="number" value={ckForm.monthly_opex_idr} onChange={(e) => setCkForm({ ...ckForm, monthly_opex_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
               </div>
               <div>

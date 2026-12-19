@@ -172,7 +172,7 @@ export function FoodCostAvtPage({ overview }: PageProps) {
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-slate-500 uppercase">
                     <th className="py-2 pr-3">Costing Line Item</th>
                     <th className="py-2 px-2 text-center">Op</th>
-                    <th className="py-2 pl-3 text-right">Amount (IDR)</th>
+                    <th className="py-2 pl-3 text-right">Amount (Rp)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -251,7 +251,7 @@ export function FoodCostIngredientVariancePage({ overview, darkMode }: PageProps
     },
     series: [
       {
-        name: 'Total Variance (IDR)',
+        name: 'Total Variance (Rp)',
         type: 'bar' as const,
         data: [...filtered].slice(0, 8).reverse().map((r) => ({
           value: r.total_variance_idr,
@@ -286,8 +286,8 @@ export function FoodCostIngredientVariancePage({ overview, darkMode }: PageProps
         </span>
       ),
     },
-    { key: 'waste', header: 'Waste (IDR)', align: 'right', render: (r) => <span className="font-mono tabular-nums">{formatIDR(r.waste_cost_idr)}</span> },
-    { key: 'ppv', header: 'PPV (IDR)', align: 'right', render: (r) => <span className="font-mono tabular-nums">{formatIDR(r.ppv_idr)}</span> },
+    { key: 'waste', header: 'Waste (Rp)', align: 'right', render: (r) => <span className="font-mono tabular-nums">{formatIDR(r.waste_cost_idr)}</span> },
+    { key: 'ppv', header: 'PPV (Rp)', align: 'right', render: (r) => <span className="font-mono tabular-nums">{formatIDR(r.ppv_idr)}</span> },
     {
       key: 'tvar',
       header: 'Total Variance',

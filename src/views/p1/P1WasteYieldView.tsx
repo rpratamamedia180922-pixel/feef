@@ -154,7 +154,7 @@ export function P1WasteYieldView({ outlets, outletId, darkMode, onChanged }: Pro
     yAxis: { type: 'value' as const, name: 'IDR' },
     series: [
       {
-        name: 'Waste Cost (IDR)',
+        name: 'Waste Cost (Rp)',
         type: 'bar' as const,
         data: (data?.wasteByGroup ?? []).map((g: any) => g.costIdr),
         itemStyle: { color: '#d97706' },

@@ -36,13 +36,13 @@ export function ExpansionFeasibilitySubView({
     yAxis: { type: 'value' as const, name: 'IDR (M)', axisLabel: { fontSize: 10, formatter: '{value}M' } },
     series: [
       {
-        name: 'Monthly Net Revenue (M IDR)',
+        name: 'Monthly Net Revenue (M (Rp))',
         type: 'bar' as const,
         itemStyle: { color: '#2563eb', opacity: 0.8 },
         data: monthlySeries.map((m) => Number((m.netRevenue / 1e6).toFixed(1))),
       },
       {
-        name: 'Store EBITDA (M IDR)',
+        name: 'Store EBITDA (M (Rp))',
         type: 'line' as const,
         smooth: true,
         itemStyle: { color: '#059669' },
@@ -91,7 +91,7 @@ export function ExpansionFeasibilitySubView({
     yAxis: { type: 'value' as const, name: 'Cum. FCFF (M)', axisLabel: { fontSize: 10, formatter: '{value}M' } },
     series: [
       {
-        name: 'Cumulative Cash Recovery (M IDR)',
+        name: 'Cumulative Cash Recovery (M (Rp))',
         type: 'line' as const,
         smooth: false,
         areaStyle: { opacity: 0.18 },
@@ -161,7 +161,7 @@ export function ExpansionFeasibilitySubView({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <SectionCard title="36-Month Revenue & Store EBITDA Projection (IDR M)" subtitle="Reuses the RasaOps financial calculation engine, outlet maturity curve, and store cost ratios.">
+        <SectionCard title="36-Month Revenue & Store EBITDA Projection (Rp M)" subtitle="Reuses the RasaOps financial calculation engine, outlet maturity curve, and store cost ratios.">
           <EChartBox option={revenueProjectionChart} height={250} darkMode={darkMode} ariaLabel="Chart showing 36-month projected net revenue bars and EBITDA curve" />
         </SectionCard>
 
@@ -260,7 +260,7 @@ export function ExpansionScenarioSimulatorSubView({
     ],
     series: [
       {
-        name: 'Standalone NPV (M IDR)',
+        name: 'Standalone NPV (M (Rp))',
         type: 'bar' as const,
         itemStyle: { color: '#1d4ed8' },
         data: [
@@ -481,7 +481,7 @@ export function ExpansionSensitivitySubView({
     },
     series: [
       {
-        name: 'NPV (M IDR)',
+        name: 'NPV (M (Rp))',
         type: 'heatmap' as const,
         data: heatmapData,
         label: {
@@ -549,7 +549,7 @@ export function ExpansionSensitivitySubView({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard
-          title="Scenario Sensitivity Heatmap (Two-Way NPV Matrix, IDR M)"
+          title="Scenario Sensitivity Heatmap (Two-Way NPV Matrix, Rp M)"
           subtitle="Visualizes feasibility tipping points across simultaneous cost & revenue stress."
         >
           <EChartBox option={heatmapOption} height={310} darkMode={darkMode} ariaLabel="2D sensitivity heatmap showing NPV across scenario dimensions" />

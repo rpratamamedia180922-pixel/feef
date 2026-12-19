@@ -385,7 +385,7 @@ export function BiMenuEngineeringPage({ overview, darkMode, onRefresh }: SubProp
     tooltip: { trigger: 'item' as const },
     grid: { left: 60, right: 24, top: 24, bottom: 40 },
     xAxis: { type: 'value' as const, name: 'Popularity %' },
-    yAxis: { type: 'value' as const, name: marginBasis === 'GROSS_MARGIN_PCT' ? 'Margin %' : 'CM (IDR)' },
+    yAxis: { type: 'value' as const, name: marginBasis === 'GROSS_MARGIN_PCT' ? 'Margin %' : 'CM (Rp)' },
     series: [
       {
         type: 'scatter' as const,
@@ -426,7 +426,7 @@ export function BiMenuEngineeringPage({ overview, darkMode, onRefresh }: SubProp
             <input type="number" value={popThresh} onChange={(e) => setPopThresh(Number(e.target.value))} className="w-20 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
           </label>
           <select value={marginBasis} onChange={(e) => setMarginBasis(e.target.value as 'CONTRIBUTION_MARGIN_IDR' | 'GROSS_MARGIN_PCT')} className="px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-            <option value="CONTRIBUTION_MARGIN_IDR">Contribution Margin (IDR)</option>
+            <option value="CONTRIBUTION_MARGIN_IDR">Contribution Margin (Rp)</option>
             <option value="GROSS_MARGIN_PCT">Gross Margin (%)</option>
           </select>
           <button onClick={saveConfig} className="px-3 py-1 rounded bg-slate-900 dark:bg-slate-700 text-white font-semibold hover:opacity-90">

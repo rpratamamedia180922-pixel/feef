@@ -318,7 +318,7 @@ export function CostMarginEngineView({
             </div>
             <div>
               <label htmlFor="ce-maint" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                Default Maintenance / Outlet (IDR)
+                Default Maintenance / Outlet (Rp)
               </label>
               <input id="ce-maint" type="number" step="100000" value={cfgForm.maintenance_monthly_per_outlet_idr} onChange={(e) => setCfgForm({ ...cfgForm, maintenance_monthly_per_outlet_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2.5 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>

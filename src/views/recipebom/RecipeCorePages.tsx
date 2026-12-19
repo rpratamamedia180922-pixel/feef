@@ -91,21 +91,21 @@ export function RecipeOverviewPage({
       },
       series: [
         {
-          name: 'Unit Food Cost (IDR)',
+          name: 'Unit Food Cost (Rp)',
           type: 'bar' as const,
           stack: 'price',
           data: list.map((r) => r.unit_food_cost_idr),
           itemStyle: { color: '#1D4ED8' },
         },
         {
-          name: 'Packaging Cost (IDR)',
+          name: 'Packaging Cost (Rp)',
           type: 'bar' as const,
           stack: 'price',
           data: list.map((r) => r.unit_product_cost_idr - r.unit_food_cost_idr),
           itemStyle: { color: '#64748B' },
         },
         {
-          name: 'Contribution Margin (IDR)',
+          name: 'Contribution Margin (Rp)',
           type: 'bar' as const,
           stack: 'price',
           data: list.map((r) => r.contribution_margin_idr),

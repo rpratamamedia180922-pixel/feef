@@ -104,7 +104,7 @@ export function MenuOverviewPage({ overview, darkMode, onSelectSubPage }: PagePr
   const quadChartOption = useMemo(
     () => ({
       tooltip: { trigger: 'axis' as const },
-      legend: { data: ['Net Revenue (IDR)', 'Total Contribution (IDR)'], top: 0 },
+      legend: { data: ['Net Revenue (Rp)', 'Total Contribution (Rp)'], top: 0 },
       grid: { left: 64, right: 20, top: 36, bottom: 28 },
       xAxis: {
         type: 'category' as const,
@@ -113,7 +113,7 @@ export function MenuOverviewPage({ overview, darkMode, onSelectSubPage }: PagePr
       yAxis: { type: 'value' as const },
       series: [
         {
-          name: 'Net Revenue (IDR)',
+          name: 'Net Revenue (Rp)',
           type: 'bar' as const,
           data: (['STAR', 'PLOWHORSE', 'PUZZLE', 'DOG'] as MenuQuadrantType[]).map((q) => ({
             value: overview.items
@@ -123,7 +123,7 @@ export function MenuOverviewPage({ overview, darkMode, onSelectSubPage }: PagePr
           })),
         },
         {
-          name: 'Total Contribution (IDR)',
+          name: 'Total Contribution (Rp)',
           type: 'bar' as const,
           data: (['STAR', 'PLOWHORSE', 'PUZZLE', 'DOG'] as MenuQuadrantType[]).map((q) => ({
             value: overview.items
@@ -150,7 +150,7 @@ export function MenuOverviewPage({ overview, darkMode, onSelectSubPage }: PagePr
       },
       series: [
         {
-          name: 'Total Contribution Margin (IDR)',
+          name: 'Total Contribution Margin (Rp)',
           type: 'bar' as const,
           data: sorted.map((i) => ({
             value: i.total_contribution_idr,
@@ -629,7 +629,7 @@ export function MenuMatrixInteractivePage({ overview, darkMode, activeRole, onRe
         type: 'value' as const,
       },
       yAxis: {
-        name: isPctAxis ? 'Contribution Margin (%)' : 'Unit Contribution Margin (IDR)',
+        name: isPctAxis ? 'Contribution Margin (%)' : 'Unit Contribution Margin (Rp)',
         type: 'value' as const,
       },
       series: (['STAR', 'PLOWHORSE', 'PUZZLE', 'DOG'] as MenuQuadrantType[]).map((q) => ({
@@ -657,7 +657,7 @@ export function MenuMatrixInteractivePage({ overview, darkMode, activeRole, onRe
                   {
                     yAxis: yThreshold,
                     label: {
-                      formatter: isPctAxis ? `CM ${yThreshold.toFixed(1)}%` : `CM IDR ${Math.round(yThreshold).toLocaleString('en-US')}`,
+                      formatter: isPctAxis ? `CM ${yThreshold.toFixed(1)}%` : `CM (Rp) ${Math.round(yThreshold).toLocaleString('en-US')}`,
                       position: 'insideEndTop' as const,
                     },
                   },
@@ -893,7 +893,7 @@ export function MenuMatrixInteractivePage({ overview, darkMode, activeRole, onRe
               onChange={(e) => setMarginBasis(e.target.value as 'CONTRIBUTION_MARGIN_IDR' | 'GROSS_MARGIN_PCT')}
               className="w-full min-h-[34px] px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
             >
-              <option value="CONTRIBUTION_MARGIN_IDR">Unit CM (IDR)</option>
+              <option value="CONTRIBUTION_MARGIN_IDR">Unit CM (Rp)</option>
               <option value="GROSS_MARGIN_PCT">Contribution Margin (%)</option>
             </select>
           </div>

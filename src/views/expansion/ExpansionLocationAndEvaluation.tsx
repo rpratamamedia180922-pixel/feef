@@ -411,7 +411,7 @@ export function ExpansionCapexPlanningSubView({
         data: wfOffsets,
       },
       {
-        name: 'Investment Component (M IDR)',
+        name: 'Investment Component (M (Rp))',
         type: 'bar' as const,
         stack: 'Total',
         itemStyle: {
@@ -460,7 +460,7 @@ export function ExpansionCapexPlanningSubView({
               <input required value={form.item_name} onChange={(e) => setForm({ ...form, item_name: e.target.value })} placeholder="e.g. Combi Oven & Fryer Package" className="w-full min-h-[34px] px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-500 mb-1">Qty × Unit Cost (IDR)</label>
+              <label className="block text-[11px] text-slate-500 mb-1">Qty × Unit Cost (Rp)</label>
               <div className="flex gap-1">
                 <input type="number" min={1} value={form.qty} onChange={(e) => setForm({ ...form, qty: Number(e.target.value) })} className="w-14 min-h-[34px] px-1.5 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                 <input type="number" value={form.unit_cost_idr} onChange={(e) => setForm({ ...form, unit_cost_idr: Number(e.target.value) })} className="flex-1 min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />

@@ -272,7 +272,7 @@ export function FeasibilityMarketView({ darkMode }: { darkMode: boolean }) {
 
   const locationChart = {
     tooltip: { trigger: 'axis' as const },
-    legend: { data: ['Composite Score', 'Monthly Rent (IDR M)'], top: 0, textStyle: { fontSize: 11 } },
+    legend: { data: ['Composite Score', 'Monthly Rent (Rp M)'], top: 0, textStyle: { fontSize: 11 } },
     grid: { left: 48, right: 48, top: 34, bottom: 32 },
     xAxis: { type: 'category' as const, data: locations.map((l) => l.location_name.slice(0, 14)), axisLabel: { fontSize: 10 } },
     yAxis: [
@@ -289,7 +289,7 @@ export function FeasibilityMarketView({ darkMode }: { darkMode: boolean }) {
         })),
       },
       {
-        name: 'Monthly Rent (IDR M)',
+        name: 'Monthly Rent (Rp M)',
         type: 'line' as const,
         yAxisIndex: 1,
         data: locations.map((l) => Number((l.monthly_rent_idr / 1e6).toFixed(1))),
@@ -582,7 +582,7 @@ export function FeasibilityMarketView({ darkMode }: { darkMode: boolean }) {
             </div>
             <div>
               <label htmlFor="nm-som" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                SOM Target (IDR)
+                SOM Target (Rp)
               </label>
               <input id="nm-som" type="number" value={newMkt.som_idr} onChange={(e) => setNewMkt({ ...newMkt, som_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 text-xs font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
             </div>
@@ -976,7 +976,7 @@ export function FeasibilityMarketView({ darkMode }: { darkMode: boolean }) {
                 </div>
                 <div>
                   <label htmlFor="loc-rent" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                    Monthly Rent (IDR)
+                    Monthly Rent (Rp)
                   </label>
                   <input id="loc-rent" type="number" value={locForm.monthly_rent_idr} onChange={(e) => setLocForm({ ...locForm, monthly_rent_idr: Number(e.target.value) })} className="w-full min-h-[36px] px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950 font-mono" />
                 </div>

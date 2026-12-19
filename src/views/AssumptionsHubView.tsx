@@ -1243,9 +1243,9 @@ export function AssumptionsHubView({
                       <thead>
                         <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
                           <th className="py-1.5 text-left">SKU & Menu Item</th>
-                          <th className="py-1.5 text-right">Selling Price (IDR)</th>
+                          <th className="py-1.5 text-right">Selling Price (Rp)</th>
                           <th className="py-1.5 text-right">Sales Mix (%)</th>
-                          <th className="py-1.5 text-right">Packaging (IDR)</th>
+                          <th className="py-1.5 text-right">Packaging (Rp)</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1283,7 +1283,7 @@ export function AssumptionsHubView({
                           <th className="py-1.5 text-right">Mix %</th>
                           <th className="py-1.5 text-right">Commission %</th>
                           <th className="py-1.5 text-right">MDR Fee %</th>
-                          <th className="py-1.5 text-right">Delivery / Tx (IDR)</th>
+                          <th className="py-1.5 text-right">Delivery / Tx (Rp)</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1372,7 +1372,7 @@ export function AssumptionsHubView({
                       <thead>
                         <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
                           <th className="py-1.5 text-left">Staff Member & Role</th>
-                          <th className="py-1.5 text-right">Base Salary (IDR)</th>
+                          <th className="py-1.5 text-right">Base Salary (Rp)</th>
                           <th className="py-1.5 text-right">BPJS & Load (%)</th>
                         </tr>
                       </thead>
@@ -1412,7 +1412,7 @@ export function AssumptionsHubView({
                       <thead>
                         <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
                           <th className="py-1.5 text-left">Ingredient</th>
-                          <th className="py-1.5 text-right">Unit Cost (IDR)</th>
+                          <th className="py-1.5 text-right">Unit Cost (Rp)</th>
                           <th className="py-1.5 text-right">Reorder Pt</th>
                           <th className="py-1.5 text-right">Safety Stock</th>
                           <th className="py-1.5 text-right">Waste %</th>
@@ -1494,7 +1494,7 @@ export function AssumptionsHubView({
                   <input type="number" step="0.5" disabled={isLocked} value={Number(costDraft.marketing_variable_pct ?? hub.modules.costConfig.marketing_variable_pct)} onChange={(e) => setCostDraft({ ...costDraft, marketing_variable_pct: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-500 mb-1">Default Maint / Store (IDR)</label>
+                  <label className="block text-[11px] text-slate-500 mb-1">Default Maint / Store (Rp)</label>
                   <input type="number" step="100000" disabled={isLocked} value={Number(costDraft.maintenance_monthly_per_outlet_idr ?? hub.modules.costConfig.maintenance_monthly_per_outlet_idr)} onChange={(e) => setCostDraft({ ...costDraft, maintenance_monthly_per_outlet_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                 </div>
                 <div>
@@ -1583,7 +1583,7 @@ export function AssumptionsHubView({
                       <thead>
                         <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
                           <th className="py-1.5 text-left">Loan Facility</th>
-                          <th className="py-1.5 text-right">Principal (IDR)</th>
+                          <th className="py-1.5 text-right">Principal (Rp)</th>
                           <th className="py-1.5 text-right">Rate (% p.a.)</th>
                           <th className="py-1.5 text-right">Tenor (M)</th>
                           <th className="py-1.5 text-right">Start M#</th>
@@ -1622,7 +1622,7 @@ export function AssumptionsHubView({
                         <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
                           <th className="py-1.5 text-left">Shareholder</th>
                           <th className="py-1.5 text-right">Ownership (%)</th>
-                          <th className="py-1.5 text-right">Paid-In Capital (IDR)</th>
+                          <th className="py-1.5 text-right">Paid-In Capital (Rp)</th>
                           <th className="py-1.5 text-right">Dividend Policy (%)</th>
                         </tr>
                       </thead>
@@ -1679,7 +1679,7 @@ export function AssumptionsHubView({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500 mb-1">UMKM Turnover Cap (IDR)</label>
+                      <label className="block text-[11px] text-slate-500 mb-1">UMKM Turnover Cap (Rp)</label>
                       <input type="number" step="100000000" disabled={isLocked} value={Number(taxProfileDraft.turnover_threshold_idr ?? hub.modules.taxProfile.turnover_threshold_idr)} onChange={(e) => setTaxProfileDraft({ ...taxProfileDraft, turnover_threshold_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2.5 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                     </div>
                   </div>
@@ -1761,11 +1761,11 @@ export function AssumptionsHubView({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500 mb-1">CK CapEx (IDR)</label>
+                      <label className="block text-[11px] text-slate-500 mb-1">CK CapEx (Rp)</label>
                       <input type="number" step="10000000" disabled={isLocked} value={Number(ckDraft.capex_idr ?? hub.modules.centralKitchen.capex_idr)} onChange={(e) => setCkDraft({ ...ckDraft, capex_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-500 mb-1">Monthly Opex (IDR)</label>
+                      <label className="block text-[11px] text-slate-500 mb-1">Monthly Opex (Rp)</label>
                       <input type="number" step="1000000" disabled={isLocked} value={Number(ckDraft.monthly_opex_idr ?? hub.modules.centralKitchen.monthly_opex_idr)} onChange={(e) => setCkDraft({ ...ckDraft, monthly_opex_idr: Number(e.target.value) })} className="w-full min-h-[34px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                     </div>
                     <div>

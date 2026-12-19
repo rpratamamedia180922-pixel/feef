@@ -386,7 +386,7 @@ export function FinancialStatementsView({
 
       {stmtTab === 'pnl' && (
         <div className="space-y-4">
-          <SectionCard title="36-Month Profit & Loss Bridge (IDR Millions)">
+          <SectionCard title="36-Month Profit & Loss Bridge (Rp Millions)">
             <EChartBox
               option={pnlChart}
               height={250}
@@ -402,7 +402,7 @@ export function FinancialStatementsView({
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                     <th scope="col" className="py-2 text-left sticky left-0 bg-white dark:bg-slate-900 min-w-[165px]">
-                      Line Item (IDR M)
+                      Line Item (Rp M)
                     </th>
                     {slice.map((m) => (
                       <th key={m.monthIndex} scope="col" className="py-2 text-right font-mono min-w-[78px]">
@@ -499,7 +499,7 @@ export function FinancialStatementsView({
 
       {stmtTab === 'bs' && (
         <div className="space-y-4">
-          <SectionCard title="36-Month Balance Sheet Structure: Assets vs Liabilities & Equity (IDR Millions)">
+          <SectionCard title="36-Month Balance Sheet Structure: Assets vs Liabilities & Equity (Rp Millions)">
             <EChartBox
               option={bsChart}
               height={250}
@@ -515,7 +515,7 @@ export function FinancialStatementsView({
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                     <th scope="col" className="py-2 text-left sticky left-0 bg-white dark:bg-slate-900 min-w-[175px]">
-                      Balance Sheet (IDR M)
+                      Balance Sheet (Rp M)
                     </th>
                     {slice.map((m) => (
                       <th key={m.monthIndex} scope="col" className="py-2 text-right font-mono min-w-[78px]">
@@ -573,7 +573,7 @@ export function FinancialStatementsView({
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                     <th scope="col" className="py-2 text-left sticky left-0 bg-white dark:bg-slate-900 min-w-[175px]">
-                      Cash Flow (IDR M)
+                      Cash Flow (Rp M)
                     </th>
                     {slice.map((m) => (
                       <th key={m.monthIndex} scope="col" className="py-2 text-right font-mono min-w-[78px]">
@@ -696,7 +696,7 @@ export function FinancialStatementsView({
             )}
           </SectionCard>
 
-          <SectionCard title="36-Month Working Capital Components & NWC (IDR Millions)">
+          <SectionCard title="36-Month Working Capital Components & NWC (Rp Millions)">
             <EChartBox
               option={wcChart}
               height={240}
@@ -778,7 +778,7 @@ export function FinancialStatementsView({
             ]}
           />
 
-          <SectionCard title="36-Month Capital Structure: Net PP&E, Debt Amortization & Total Equity (IDR Millions)">
+          <SectionCard title="36-Month Capital Structure: Net PP&E, Debt Amortization & Total Equity (Rp Millions)">
             <EChartBox
               option={capitalChart}
               height={240}
@@ -829,7 +829,7 @@ export function FinancialStatementsView({
                     <input id="cap-cat" value={capCategory} onChange={(e) => setCapCategory(e.target.value)} className="w-full min-h-[32px] px-2 py-1 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                   </div>
                   <div>
-                    <label htmlFor="cap-cost" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Cost (IDR)</label>
+                    <label htmlFor="cap-cost" className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Cost (Rp)</label>
                     <input id="cap-cost" type="number" required min="100000" value={capCost} onChange={(e) => setCapCost(e.target.value)} className="w-full min-h-[32px] px-2 py-1 font-mono border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-950" />
                   </div>
                   <div>

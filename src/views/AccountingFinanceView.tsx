@@ -543,7 +543,7 @@ export function AccountingFinanceView({ onChanged, darkMode = false }: { onChang
 
               <div>
                 <label htmlFor="je-dramt" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                  Debit Amount (IDR)
+                  Debit Amount (Rp)
                 </label>
                 <input
                   id="je-dramt"
@@ -578,7 +578,7 @@ export function AccountingFinanceView({ onChanged, darkMode = false }: { onChang
 
               <div>
                 <label htmlFor="je-cramt" className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                  Credit Amount (IDR)
+                  Credit Amount (Rp)
                 </label>
                 <input
                   id="je-cramt"

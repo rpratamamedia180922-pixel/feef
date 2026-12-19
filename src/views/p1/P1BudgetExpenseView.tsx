@@ -133,7 +133,7 @@ export function P1BudgetExpenseView({ outlets, outletId, darkMode, onChanged }: 
         yAxis: { type: 'value' as const, name: 'IDR' },
         series: [
           {
-            name: 'Amount (IDR)',
+            name: 'Amount (Rp)',
             type: 'bar' as const,
             data: [
               { value: k.approvedBudgetIdr, itemStyle: { color: '#1d4ed8' } },
@@ -202,7 +202,7 @@ export function P1BudgetExpenseView({ outlets, outletId, darkMode, onChanged }: 
               </div>
               <input required placeholder="Expense Description" value={expForm.description} onChange={(e) => setExpForm((f) => ({ ...f, description: e.target.value }))} className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" />
               <div className="grid grid-cols-2 gap-2">
-                <input required type="number" min="1000" placeholder="Amount (IDR)" value={expForm.amount_idr} onChange={(e) => setExpForm((f) => ({ ...f, amount_idr: e.target.value }))} className="px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" />
+                <input required type="number" min="1000" placeholder="Amount (Rp)" value={expForm.amount_idr} onChange={(e) => setExpForm((f) => ({ ...f, amount_idr: e.target.value }))} className="px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" />
                 <input placeholder="Invoice # (dup check)" value={expForm.invoice_number} onChange={(e) => setExpForm((f) => ({ ...f, invoice_number: e.target.value }))} className="px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" />
               </div>
               <button type="submit" disabled={busy} className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-blue-700 text-white font-medium">
@@ -224,7 +224,7 @@ export function P1BudgetExpenseView({ outlets, outletId, darkMode, onChanged }: 
             columns={[
               { key: 'num', header: 'Expense #', render: (r: any) => <div><div className="font-mono text-xs">{r.expense_number}</div><div className="text-[11px] text-slate-500">{r.outlet_name} · {r.expense_date}</div></div> },
               { key: 'vendor', header: 'Vendor & Invoice', render: (r: any) => <div><div className="text-xs font-medium">{r.vendor_name}</div><div className="text-[11px] text-slate-500">Inv: {r.invoice_number || r.receipt_ref || 'MISSING DOC'}</div></div> },
-              { key: 'amt', header: 'Total (IDR)', align: 'right', render: (r: any) => <span className="font-mono text-xs">{formatIDR(r.total_idr)}</span> },
+              { key: 'amt', header: 'Total (Rp)', align: 'right', render: (r: any) => <span className="font-mono text-xs">{formatIDR(r.total_idr)}</span> },
               { key: 'stage', header: 'Stage', render: (r: any) => <StatusIndicator kind={statusKind(r.workflow_stage || r.status)} label={r.workflow_stage || r.status} /> },
               {
                 key: 'act',
@@ -256,7 +256,7 @@ export function P1BudgetExpenseView({ outlets, outletId, darkMode, onChanged }: 
             rowKey={(r) => r.id}
             columns={[
               { key: 'tier', header: 'Tier', render: (r: any) => <span className="text-xs font-semibold">{r.tier_name}</span> },
-              { key: 'range', header: 'Amount Range (IDR)', render: (r: any) => <span className="font-mono text-xs">{formatIDR(r.min_amount_idr)} – {formatIDR(r.max_amount_idr)}</span> },
+              { key: 'range', header: 'Amount Range (Rp)', render: (r: any) => <span className="font-mono text-xs">{formatIDR(r.min_amount_idr)} – {formatIDR(r.max_amount_idr)}</span> },
               { key: 'req', header: 'Approver Role', render: (r: any) => <span className="font-mono text-xs">{r.required_approver_role}</span> },
               { key: 'pay', header: 'Payment Role', render: (r: any) => <span className="font-mono text-xs">{r.payment_authorizer_role}</span> },
               { key: 'sod', header: 'SoD Enforced', render: (r: any) => <StatusIndicator kind={r.enforce_sod ? 'success' : 'warning'} label={r.enforce_sod ? 'Strict SoD' : 'Optional'} /> },

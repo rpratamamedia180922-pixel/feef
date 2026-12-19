@@ -76,7 +76,7 @@ export function P1FoodCostView({ outletId, darkMode }: Props) {
         yAxis: { type: 'value' as const, name: 'IDR' },
         series: [
           {
-            name: 'Variance (IDR)',
+            name: 'Variance (Rp)',
             type: 'bar' as const,
             data: [
               fv.priceVarianceIdr,
