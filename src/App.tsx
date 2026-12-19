@@ -12,6 +12,7 @@ import type {
   UserRole,
 } from './types/platform';
 import { CommandPalette, type CommandPaletteNavItem } from './components/CommandPalette';
+import { ModuleFlowCard } from './components/diagrams/ModuleFlowCard';
 import { FormulaTraceModal } from './components/FormulaTraceModal';
 import { FeedbackBanner } from './components/ui';
 import { canReadModule, type ModuleReadPermission } from './lib/moduleAccess';
@@ -1251,13 +1252,14 @@ export default function App() {
             <Suspense
               fallback={
                 <div role="status" aria-live="polite" aria-busy="true" className="space-y-3">
-                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Memuat modul…</p>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Memuat modul...</p>
                   <div className="h-24 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
                 </div>
               }
             >
             <>
-              {/* HUB 01 · Business Command Center */}
+              <ModuleFlowCard moduleId={activeNav} />
+              {/* Business Command Center */}
               {activeNav === 'executive' && (
                 <ExecutiveOverviewView
                   data={modelData}
