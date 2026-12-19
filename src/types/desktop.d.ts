@@ -1,6 +1,11 @@
+export type DesktopUpdateMode = 'release' | 'source';
+
 export interface DesktopUpdateSource {
   owner: string;
   repo: string;
+  mode: DesktopUpdateMode;
+  branch: string;
+  localPath: string;
 }
 
 export type DesktopUpdateStage =
@@ -17,6 +22,14 @@ export interface DesktopUpdateStatus {
   version?: string;
   percent?: number;
   message?: string;
+  sourceMode?: DesktopUpdateMode;
+  localPath?: string;
+  branch?: string;
+  localSha?: string;
+  remoteSha?: string;
+  behind?: number;
+  ahead?: number;
+  remoteMessage?: string;
 }
 
 export interface DesktopUpdateSettings {
@@ -32,6 +45,7 @@ export interface RasaOpsDesktopBridge {
   checkForUpdates(): Promise<void>;
   downloadUpdate(): Promise<void>;
   installUpdate(): Promise<void>;
+  pullSourceUpdate(): Promise<void>;
   onUpdateStatus(callback: (status: DesktopUpdateStatus) => void): () => void;
 }
 

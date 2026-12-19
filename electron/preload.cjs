@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('rasaOpsDesktop', {
   checkForUpdates: () => ipcRenderer.invoke('rasaops-updates:check'),
   downloadUpdate: () => ipcRenderer.invoke('rasaops-updates:download'),
   installUpdate: () => ipcRenderer.invoke('rasaops-updates:install'),
+  pullSourceUpdate: () => ipcRenderer.invoke('rasaops-updates:pull-source'),
   onUpdateStatus: (callback) => {
     const listener = (_event, status) => callback(status);
     ipcRenderer.on('rasaops-updates:status', listener);

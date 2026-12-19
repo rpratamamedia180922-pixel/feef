@@ -76,6 +76,7 @@
       "electron/main.cjs",
       "electron/preload.cjs",
       "electron/update-source.cjs",
+      "electron/source-update.cjs",
       "dist/**/*",
       ".desktop-build/**/*",
       "package.json"

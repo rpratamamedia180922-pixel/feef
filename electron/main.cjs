@@ -4,6 +4,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { DEFAULT_UPDATE_SOURCE, normalizeUpdateSource } = require('./update-source.cjs');
+const { getSourceStatus, pullSourceUpdate } = require('./source-update.cjs');
 
 let backendProcess;
 let mainWindow;
@@ -26,7 +27,7 @@ function readUpdateSource() {
   } catch (error) {
     if (error && error.code === 'ENOENT') return DEFAULT_UPDATE_SOURCE;
     console.error('[updater] Unable to read update source:', error);
-    throw new Error('Sumber pembaruan tidak dapat dibaca. Kembalikan repo bawaan untuk mencoba lagi.');
+    throw new Error('Pengaturan sumber pembaruan rusak. Kembalikan ke repo bawaan lalu coba lagi.');
   }
 }
 
@@ -48,7 +49,7 @@ function reportUpdateError(error) {
   console.error('[updater] Update operation failed:', error);
   publishUpdateStatus({
     stage: 'error',
-    message: 'Pembaruan gagal. Periksa koneksi internet dan sumber rilis, lalu coba lagi.',
+    message: 'Gagal memeriksa pembaruan. Cek koneksi internet dan pengaturan sumber rilis.',
   });
 }
 
@@ -108,30 +109,109 @@ function registerUpdateIpc() {
 
   ipcMain.handle('rasaops-updates:save-source', (event, input) => {
     assertTrustedUpdateRequest(event);
-    if (['checking', 'downloading', 'downloaded'].includes(updateStatus.stage)) {
-      throw new Error('Selesaikan pembaruan yang sedang berjalan sebelum mengganti sumber.');
+    if (['checking', 'downloading'].includes(updateStatus.stage)) {
+      throw new Error('Tunggu proses pembaruan selesai sebelum mengganti sumber.');
     }
     const source = normalizeUpdateSource(input);
     writeUpdateSource(source);
     desktopUpdater?.removeAllListeners();
     desktopUpdater = undefined;
     desktopUpdaterSource = undefined;
-    publishUpdateStatus({ stage: 'idle', message: 'Sumber pembaruan berhasil disimpan.' });
+    publishUpdateStatus({ stage: 'idle', message: 'Pengaturan sumber disimpan.' });
     return { source };
   });
 
   ipcMain.handle('rasaops-updates:check', async (event) => {
     assertTrustedUpdateRequest(event);
+    const source = readUpdateSource();
+
+    if (source.mode === 'source') {
+      try {
+        publishUpdateStatus({ stage: 'checking', message: 'Mengecek commit terbaru di GitHub...' });
+        const result = await getSourceStatus(source.localPath, source.branch);
+        if (result.updateAvailable) {
+          publishUpdateStatus({
+            stage: 'available',
+            version: `${result.remoteShortSha} (${result.behind} commit baru)`,
+            message: `Ada ${result.behind} commit baru di ${source.owner}/${source.repo}#${source.branch}. Lokal ${result.localShortSha}, remote ${result.remoteShortSha}.`,
+            sourceMode: 'source',
+            localPath: result.localPath,
+            branch: result.branch,
+            localSha: result.localShortSha,
+            remoteSha: result.remoteShortSha,
+            behind: result.behind,
+            ahead: result.ahead,
+            remoteMessage: result.remoteMessage,
+          });
+        } else {
+          const aheadNote = result.ahead > 0 ? ` Lokal lebih maju ${result.ahead} commit.` : '';
+          publishUpdateStatus({
+            stage: 'current',
+            message: `Sumber lokal sudah sesuai dengan ${source.owner}/${source.repo}#${source.branch} (${result.localShortSha}).${aheadNote}`,
+            sourceMode: 'source',
+            localPath: result.localPath,
+            branch: result.branch,
+            localSha: result.localShortSha,
+            remoteSha: result.remoteShortSha,
+            behind: result.behind,
+            ahead: result.ahead,
+            remoteMessage: result.remoteMessage,
+          });
+        }
+        return { ok: true, mode: 'source', result };
+      } catch (error) {
+        console.error('[updater] Source check failed:', error);
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : 'Gagal mengecek pembaruan sumber. Periksa folder lokal, branch, dan koneksi Git.';
+        publishUpdateStatus({ stage: 'error', message, sourceMode: 'source' });
+        throw new Error(message);
+      }
+    }
+
     if (!app.isPackaged) {
-      throw new Error('Pemeriksaan pembaruan hanya tersedia pada aplikasi Windows yang sudah dipasang.');
+      throw new Error('Cek pembaruan rilis hanya tersedia di aplikasi Windows yang sudah terpasang.');
     }
 
     try {
       publishUpdateStatus({ stage: 'checking' });
-      await getDesktopUpdater(readUpdateSource()).checkForUpdates();
+      await getDesktopUpdater(source).checkForUpdates();
     } catch (error) {
       reportUpdateError(error);
-      throw new Error('Pembaruan gagal diperiksa. Periksa koneksi internet dan sumber rilis, lalu coba lagi.');
+      throw new Error('Gagal mengecek pembaruan. Cek koneksi internet dan sumber rilis, lalu coba lagi.');
+    }
+  });
+
+  ipcMain.handle('rasaops-updates:pull-source', async (event) => {
+    assertTrustedUpdateRequest(event);
+    const source = readUpdateSource();
+    if (source.mode !== 'source') {
+      throw new Error('Tarik pembaruan hanya tersedia pada mode folder sumber.');
+    }
+    if (updateStatus.stage !== 'available') {
+      throw new Error('Belum ada pembaruan yang siap ditarik. Cek pembaruan dulu.');
+    }
+
+    try {
+      publishUpdateStatus({ stage: 'downloading', percent: 0, message: 'Menarik perubahan dari GitHub...', sourceMode: 'source' });
+      const result = await pullSourceUpdate(source.localPath, source.branch);
+      publishUpdateStatus({
+        stage: 'downloaded',
+        version: result.head,
+        message: `Sumber lokal diperbarui ke commit ${result.head}. Restart aplikasi atau dev server untuk memuat perubahan.`,
+        sourceMode: 'source',
+        localPath: result.localPath,
+        branch: result.branch,
+        localSha: result.head,
+        remoteSha: result.head,
+      });
+      return { ok: true, result };
+    } catch (error) {
+      console.error('[updater] Source pull failed:', error);
+      const message = error instanceof Error && error.message ? error.message : 'Gagal menarik pembaruan sumber.';
+      publishUpdateStatus({ stage: 'error', message, sourceMode: 'source' });
+      throw new Error(message);
     }
   });
 
@@ -170,7 +250,7 @@ function startBackend() {
     const startupTimeout = setTimeout(() => {
       if (!settled) {
         settled = true;
-        reject(new Error('The local application service did not start within 30 seconds.'));
+        reject(new Error('Layanan aplikasi lokal tidak merespons dalam 30 detik.'));
       }
     }, 30_000);
 
@@ -208,9 +288,9 @@ function startBackend() {
       clearTimeout(startupTimeout);
       if (!settled) {
         settled = true;
-        reject(new Error(`The local application service exited before startup (code ${code ?? 'unknown'}).`));
+        reject(new Error(`Layanan aplikasi lokal berhenti sebelum siap (kode ${code ?? 'tidak diketahui'}).`));
       } else if (!isQuitting) {
-        dialog.showErrorBox('RasaOps Business Suite', 'Layanan aplikasi lokal berhenti secara tidak terduga.');
+        dialog.showErrorBox('RasaOps Business Suite', 'Layanan aplikasi lokal berhenti tiba-tiba. Aplikasi akan ditutup.');
         app.quit();
       }
     });
