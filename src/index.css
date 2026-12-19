@@ -24,20 +24,20 @@
 
     /* SAP Horizon-inspired tokens (final system look). */
     --sap-brand-color: #0070f2;
-    --sap-background-color: #f5f6f7;
+    --sap-background-color: #f5f7fb;
     --sap-text-color: #1d2d3e;
 
     /* Layer 2: Semantic Tokens (Light Theme) */
     --bg-canvas: var(--sap-background-color);
     --surface: #ffffff;
-    --surface-subtle: #f7f8f9;
-    --text-primary: #1d2d3e;
+    --surface-subtle: #f7f8fb;
+    --text-primary: #172033;
     --text-on-accent: #ffffff;
     --text-secondary: #475e75;
     --text-muted: #556b82;
-    --border-hairline: #d9d9d9;
-    --border-strong: #bcc3ca;
-    --border-control: #89919a;
+    --border-hairline: #d9e2ef;
+    --border-strong: #bccad9;
+    --border-control: #8997a8;
 
     --accent: #0070f2;
     --accent-hover: #0064d9;
@@ -47,6 +47,14 @@
     --status-success: #107e3e;
     --status-warning: #e9730c;
     --status-danger: #bb0000;
+
+    /* Gradient system */
+    --gradient-primary: linear-gradient(135deg, #2563EB 0%, #4F46E5 55%, #7C3AED 100%);
+    --gradient-ocean: linear-gradient(135deg, #0EA5E9 0%, #2563EB 55%, #1E40AF 100%);
+    --gradient-emerald: linear-gradient(135deg, #34D399 0%, #059669 100%);
+    --gradient-sunset: linear-gradient(135deg, #F59E0B 0%, #F97316 100%);
+    --gradient-violet: linear-gradient(135deg, #818CF8 0%, #7C3AED 100%);
+    --gradient-dark-premium: linear-gradient(135deg, #0F172A 0%, #172554 55%, #312E81 100%);
 
     /* Layer 3: Component Tokens */
     --sidebar-width: 272px;
@@ -60,24 +68,24 @@
   }
 
   .dark {
-    --bg-canvas: #020617;
-    --surface: #0f172a;
-    --surface-subtle: #1e293b;
-    --text-primary: #f1f5f9;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
-    --border-hairline: #1e293b;
-    --border-strong: #334155;
-    --border-control: #7c8798;
+    --bg-canvas: #0B1120;
+    --surface: #111C30;
+    --surface-subtle: #17243A;
+    --text-primary: #F1F5F9;
+    --text-secondary: #A5B4C7;
+    --text-muted: #8FA1B8;
+    --border-hairline: #25344D;
+    --border-strong: #344866;
+    --border-control: #6f8199;
 
-    --accent: #2563eb;
-    --accent-hover: #3b82f6;
-    --accent-soft: rgba(30, 58, 138, 0.35);
-    --ring: #3b82f6;
+    --accent: #3B82F6;
+    --accent-hover: #60A5FA;
+    --accent-soft: rgba(37, 99, 235, 0.18);
+    --ring: #60A5FA;
 
-    --status-success: #4ade80;
-    --status-warning: #fbbf24;
-    --status-danger: #f87171;
+    --status-success: #34D399;
+    --status-warning: #FBBF24;
+    --status-danger: #F87171;
   }
 
   /* RasaOps enterprise shell: a focused, compact workspace with stable semantic tokens. */
@@ -103,12 +111,13 @@
     height: 32px;
     place-items: center;
     flex: 0 0 auto;
-    border-radius: var(--radius-sm);
-    background: var(--accent);
+    border-radius: 8px;
+    background: var(--gradient-primary);
     color: var(--text-on-accent);
     font-family: var(--font-display);
     font-size: 15px;
     font-weight: 700;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.22);
   }
 
   .feef-sidebar-brand {
@@ -144,6 +153,12 @@
     min-height: var(--shell-control-height);
     border-radius: var(--shell-nav-radius);
     text-align: left;
+    transition: background-color var(--duration-ui) var(--ease-ui), color var(--duration-ui) var(--ease-ui), border-color var(--duration-ui) var(--ease-ui);
+  }
+
+  .feef-nav-link[aria-current="page"] {
+    background: linear-gradient(135deg, rgba(37,99,235,0.10) 0%, rgba(124,58,237,0.08) 100%);
+    box-shadow: inset 3px 0 0 #2563EB;
   }
 
   .feef-app--nav-collapsed .feef-sidebar-brand {
