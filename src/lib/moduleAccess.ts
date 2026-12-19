@@ -32,5 +32,8 @@ export function canReadModule(
     if (aliasPermission) return aliasPermission.can_read === 1;
   }
 
+  // Default-open for informational system module when no explicit RBAC row exists.
+  if (moduleId === 'system_info') return true;
+
   return false;
 }

@@ -83,9 +83,9 @@ export function CommandPalette({
       },
       {
         key: 'ver-original',
-        label: 'Use Calculation Version: Original (vA)',
+        label: 'Gunakan Mode Perhitungan: Standar',
         category: 'Workspace Controls',
-        hint: version === 'ORIGINAL' ? 'Active' : 'Switch',
+        hint: version === 'ORIGINAL' ? 'Aktif' : 'Pilih',
         active: version === 'ORIGINAL',
         run: () => {
           onSetVersion('ORIGINAL');
@@ -94,9 +94,9 @@ export function CommandPalette({
       },
       {
         key: 'ver-improved',
-        label: 'Use Calculation Version: Improved (vB)',
+        label: 'Gunakan Mode Perhitungan: Optimasi',
         category: 'Workspace Controls',
-        hint: version === 'IMPROVED' ? 'Active' : 'Switch',
+        hint: version === 'IMPROVED' ? 'Aktif' : 'Pilih',
         active: version === 'IMPROVED',
         run: () => {
           onSetVersion('IMPROVED');

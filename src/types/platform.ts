@@ -51,6 +51,7 @@ export type NavModuleId =
   | 'workforce_intel'
   | 'ai_copilot'
   | 'module_health'
+  | 'system_info'
   | 'approvals'
   | 'reports'
   | 'synthetic'

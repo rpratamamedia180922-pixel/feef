@@ -42,10 +42,10 @@ function DriverNodeCard({
             type="button"
             onClick={() => onInspectTrace(node.traceKey)}
             className="text-[10px] font-medium text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5 shrink-0"
-            title={`Trace formula for ${node.label}`}
+            title={`Lihat rincian perhitungan ${node.label}`}
           >
             <Calculator className="w-3 h-3" aria-hidden="true" />
-            Trace
+            Rincian
           </button>
         )}
       </div>
@@ -206,10 +206,10 @@ export function InteractiveDriverTree({ data, onInspectTrace }: InteractiveDrive
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div>
           <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
-            Interactive Value Driver Tree (15_Value_Driver_Tree)
+            Peta Pemicu Nilai Bisnis
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Live causal decomposition for {version} Engine · {scenario} Scenario · Click Trace on any metric for formula inputs
+            Dekomposisi sebab-akibat metrik utama ({scenario}). Klik node untuk melihat rincian perhitungan.
           </p>
         </div>
 

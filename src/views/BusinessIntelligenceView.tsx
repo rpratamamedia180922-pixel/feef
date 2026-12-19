@@ -390,7 +390,7 @@ export function BusinessIntelligenceView({
                       <td className="py-2.5 font-sans font-medium">{r.label}</td>
                       <td className="py-2.5 text-right">{formatIDR(r.act, true)}</td>
                       <td className="py-2.5 text-right">{formatIDR(r.fc, true)}</td>
-                      <td className="py-2.5 text-right">{r.fc !== 0 ? formatPct((r.act / r.fc) * 100) : '—'}</td>
+                      <td className="py-2.5 text-right">{r.fc !== 0 ? formatPct((r.act / r.fc) * 100) : '-'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -400,12 +400,38 @@ export function BusinessIntelligenceView({
         </SectionCard>
 
         <SectionCard title="Annual Revenue Decomposition (COGS + Opex + EBITDA)">
-          <EChartBox option={costStackOption} height={240} darkMode={darkMode} ariaLabel="Annual revenue decomposition into COGS, Opex, and EBITDA" isEmpty={kpis.total36MRevenue === 0} />
+          <EChartBox
+            option={costStackOption}
+            height={220}
+            darkMode={darkMode}
+            ariaLabel="Annual revenue decomposition into COGS, Opex, and EBITDA"
+            isEmpty={kpis.total36MRevenue === 0}
+            highlights={[
+              { label: 'Revenue 36M', value: formatIDR(kpis.total36MRevenue, true), tone: 'info' },
+              { label: 'EBITDA 36M', value: formatIDR(kpis.total36MEbitda, true), tone: kpis.total36MEbitda >= 0 ? 'positive' : 'negative' },
+              { label: 'EBITDA Margin', value: formatPct(kpis.ebitdaMarginPct), tone: kpis.ebitdaMarginPct >= 15 ? 'positive' : kpis.ebitdaMarginPct >= 0 ? 'warning' : 'negative' },
+            ]}
+            insight={`Dari total revenue 36 bulan ${formatIDR(kpis.total36MRevenue, true)}, porsi terbesar biaya adalah COGS ${formatIDR(kpis.total36MCogs, true)}. EBITDA kumulatif ${formatIDR(kpis.total36MEbitda, true)} (${formatPct(kpis.ebitdaMarginPct)}), jadi fokus kontrol utama ada di COGS dan opex.`}
+          />
         </SectionCard>
       </div>
 
       <SectionCard title="Posted General Ledger Actuals vs Month-1 Forecast Visual Bridge">
-        <EChartBox option={actualVsFcChart} height={230} darkMode={darkMode} ariaLabel="Grouped bar chart comparing posted general ledger actuals against Month-1 forecast" isEmpty={!actual || !m1Forecast || (actual.revenue === 0 && m1Forecast.netRevenue === 0)} />
+        <EChartBox
+          option={actualVsFcChart}
+          height={220}
+          darkMode={darkMode}
+          ariaLabel="Grouped bar chart comparing posted general ledger actuals against Month-1 forecast"
+          isEmpty={!actual || !m1Forecast || (actual.revenue === 0 && m1Forecast.netRevenue === 0)}
+          highlights={actual && m1Forecast ? [
+            { label: 'Revenue Realisasi', value: formatIDR(actual.revenue, true), tone: actual.revenue >= m1Forecast.netRevenue ? 'positive' : 'warning' },
+            { label: 'Forecast M1', value: formatIDR(m1Forecast.netRevenue, true), tone: 'info' },
+            { label: 'Gap Revenue', value: formatPct(m1Forecast.netRevenue !== 0 ? ((actual.revenue / m1Forecast.netRevenue) * 100) : 0), tone: actual.revenue >= m1Forecast.netRevenue ? 'positive' : 'negative' },
+          ] : undefined}
+          insight={actual && m1Forecast
+            ? `Realisasi revenue ${formatIDR(actual.revenue, true)} vs forecast ${formatIDR(m1Forecast.netRevenue, true)} (${m1Forecast.netRevenue !== 0 ? formatPct((actual.revenue / m1Forecast.netRevenue) * 100) : '-'}). Selisih EBITDA ${formatIDR(actual.ebitda - m1Forecast.ebitda, true)}; gunakan gap ini sebagai prioritas review bulan berjalan.`
+            : undefined}
+        />
       </SectionCard>
 
       {intel && (

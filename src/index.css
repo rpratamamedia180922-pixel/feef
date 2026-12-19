@@ -22,31 +22,31 @@
     --ease-ui: cubic-bezier(0.16, 1, 0.3, 1);
     --duration-ui: 160ms;
 
-    /* SAP Horizon base tokens adapted to the RasaOps brand system. */
+    /* SAP Horizon-inspired tokens (final system look). */
     --sap-brand-color: #0070f2;
     --sap-background-color: #f5f6f7;
-    --sap-text-color: #131e29;
+    --sap-text-color: #1d2d3e;
 
     /* Layer 2: Semantic Tokens (Light Theme) */
     --bg-canvas: var(--sap-background-color);
     --surface: #ffffff;
-    --surface-subtle: #f1f5f9;
-    --text-primary: #0f172a;
+    --surface-subtle: #f7f8f9;
+    --text-primary: #1d2d3e;
     --text-on-accent: #ffffff;
-    --text-secondary: #334155;
-    --text-muted: #526174;
-    --border-hairline: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --border-control: #778599;
+    --text-secondary: #475e75;
+    --text-muted: #556b82;
+    --border-hairline: #d9d9d9;
+    --border-strong: #bcc3ca;
+    --border-control: #89919a;
 
-    --accent: #1d4ed8;
-    --accent-hover: #1e40af;
-    --accent-soft: #eff6ff;
-    --ring: #2563eb;
+    --accent: #0070f2;
+    --accent-hover: #0064d9;
+    --accent-soft: #ebf5fe;
+    --ring: #0070f2;
 
-    --status-success: #15803d;
-    --status-warning: #b45309;
-    --status-danger: #dc2626;
+    --status-success: #107e3e;
+    --status-warning: #e9730c;
+    --status-danger: #bb0000;
 
     /* Layer 3: Component Tokens */
     --sidebar-width: 272px;
@@ -180,10 +180,14 @@
 
   .feef-topbar {
     min-height: var(--header-height);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-hairline);
+    box-shadow: 0 1px 2px rgba(29, 45, 62, 0.04);
   }
 
   .feef-contextbar {
     gap: var(--space-3);
+    background: var(--surface);
   }
 
   .feef-context-control {
@@ -427,6 +431,13 @@
   color: #93c5fd;
 }
 
+/* SAP Horizon color harmonization */
+.feef-app .bg-blue-700 { background-color: var(--accent); }
+.feef-app .hover\:bg-blue-800:hover { background-color: var(--accent-hover); }
+.feef-app .text-blue-700 { color: var(--accent); }
+.feef-app .border-blue-700 { border-color: var(--accent); }
+.feef-app .focus-visible\:outline-blue-700:focus-visible { outline-color: var(--ring); }
+
 .feef-app button,
 .feef-app [role="button"] {
   min-width: 24px;
@@ -440,7 +451,7 @@
   flex: 0 0 24px;
 }
 
-/* Reduced motion support per UI/UX Pro Max §13.3 */
+/* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

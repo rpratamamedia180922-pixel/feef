@@ -64,7 +64,7 @@ export function StatCard({
           {statusText && (
             <span className={`font-semibold ${VALUE_TONE_CLASSES[tone]}`}>{statusText}</span>
           )}
-          {statusText && subtext && <span aria-hidden="true">·</span>}
+          {statusText && subtext && <span aria-hidden="true">-</span>}
           {subtext && <span className="truncate">{subtext}</span>}
         </div>
       )}
